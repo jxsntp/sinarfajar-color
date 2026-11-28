@@ -62,15 +62,21 @@ export function currentStation(deviceId: string | undefined, now = Date.now()): 
   return configured?.calibration && age >= 0 && age < 86400000 ? configured as ConfiguredStation : undefined;
 }
 /**
- * The localhost development trial. A manual-mode station entry with a current calibration supplies the
- * camera calibration and settings; otherwise the camera is assumed to be sRGB.
+ * The camera trial on a manual station, offered on localhost in development and on the hosted HTTPS
+ * origin. A manual-mode station entry with a current calibration supplies the camera calibration and
+ * settings; otherwise the camera is assumed to be sRGB.
  */
-export function localCameraTrial(
-  host: string | null,
-  environment: ReturnType<typeof env>["APP_ENV"],
+export function cameraTrialFor(
+  station: Station,
+  host?: string | null,
   configured?: ConfiguredStation,
 ): Station | undefined {
-  if (environment !== "development" || !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host ?? "")) return;
+  if (station.mode !== "manual" || !host) return;
+  const { APP_ENV, APP_ORIGIN } = env();
+  const developmentHost = APP_ENV === "development" && /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host);
+  const hostedOrigin = APP_ORIGIN && new URL(APP_ORIGIN);
+  const hostedHost = hostedOrigin && hostedOrigin.protocol === "https:" && hostedOrigin.host === host.toLowerCase();
+  if (!developmentHost && !hostedHost) return;
   const calibrated = configured?.mode === "manual" ? configured : undefined;
   return {
     mode: "trial", preview: true, paletteVersion, methodVersion: trialMethod,

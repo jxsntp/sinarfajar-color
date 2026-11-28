@@ -181,6 +181,16 @@ Hosted builds now report all missing or invalid environment settings before comp
 
 All 10 approved migrations applied to the initially empty Supabase application schema. The configured Sinar Fajar organization was then created and verified. The completed hosted env file passed preflight. A local production-mode server using the hosted database returned HTTP 200 for readiness, the kiosk, and the staff login page. Lint, 25 unit tests, 14 targeted integration tests, and the full local build passed. Vercel settings and deployment remain pending.
 
+### Kiosk session transaction deadline
+
+A live session-start request with a diagnostic device returned HTTP 500 after 6.6 seconds and committed no session. The diagnostic device was revoked. Session startup now allows up to 15 seconds in its transaction for the device lock, experiment assignment, and event write. Server logs include Prisma error codes when database failures cause a 500. The integration regression holds the device lock past Prisma's five-second default and verifies that the new session persists.
+
+### Hosted camera styling trial
+
+The configured HTTPS kiosk origin now offers the camera trial after an enrolled manual session starts. Session startup and report issuance enforce the same station and origin checks. The existing consent and manual fallback apply, and report issuance uses a 15-second transaction deadline for the additional consent and result writes. The integration checks cover local eligibility, the configured HTTPS origin, an unrelated host, missing consent, and the ranked palette handoff.
+
+The live kiosk confirmed the camera capture and QR creation. The mobile report and discovery screens now accept a stored trial via its report bearer. Registration and explicit recommendation activation use the same trial authorization on hosted deployments. The production-mode integration scenario exercises the trial palette, consent, registration and activation with the isolated development database.
+
 ### 27 November 2026 — Camera measurement quality (color engine part A)
 
 The capture worker now measures skin from both cheeks and, when hair or glasses leave it clear, the forehead. The thin skin strip above each brow is used only for brow contrast. Skin and reference regions use trimmed medians that drop the lightest and darkest 10% of pixels, removing highlights and shadows. Brow lightness uses the darkest half of brow pixels so skin between hairs no longer dilutes the contrast. Cheek-to-cheek lightness replaces the brow strips for the uneven-lighting check, and a capture is rejected when a frame's skin color drifts more than ΔE₀₀ 6 from the capture median.

@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { cookies, headers } from "next/headers";
-import { currentStation, localCameraTrial } from "@/domains/color-analysis/stations";
-import { activeKiosk } from "@/domains/devices/service";
+import { cookies } from "next/headers";
 import { env } from "@/lib/env";
 import type { CSSProperties } from "react";
 import { brandFor, messages } from "@/domains/organizations/branding";
@@ -12,10 +10,6 @@ export default async function Kiosk() {
   const t = messages(brand.locale);
   const environment = env().APP_ENV;
   const cookieStore = await cookies();
-  const host = (await headers()).get("host");
-  // Only look up the device where a trial can run.
-  const device = localCameraTrial(host, environment) ? await activeKiosk(cookieStore.get("inaura_device")?.value) : null;
-  const trialStation = localCameraTrial(host, environment, currentStation(device?.id));
   return (
     <main
       className="shell"
@@ -28,7 +22,7 @@ export default async function Kiosk() {
         {!cookieStore.has("inaura_device") && <Link href="/login">{t.staff}</Link>}
       </header>
       <Studio t={t} locale={brand.locale} enrolled={cookieStore.has("inaura_device")}
-        trialStation={trialStation} showTestReportLink={environment === "development"} />
+        showTestReportLink={environment === "development"} />
     </main>
   );
 }

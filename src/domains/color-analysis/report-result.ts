@@ -1,8 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { HttpError } from "@/lib/http";
 import type { SessionScope } from "../analytics/events";
-import { cameraNotice, currentStation, localCameraTrial, stationFor, trialMethod } from "./stations";
-import { env } from "@/lib/env";
+import { cameraNotice, cameraTrialFor, currentStation, stationFor, trialMethod } from "./stations";
 import { manualMethod, paletteFor, paletteSnapshot, type ColorStyle, type Tone } from "./swatches";
 import { toneInput, type ColorResultInput } from "./result";
 import type { EngineCheck, MetalChoice } from "./draping";
@@ -19,7 +18,7 @@ export async function resolveColorResult(
   check?: EngineCheck,
 ) {
   const station = stationFor(session.deviceId);
-  const trialStation = localCameraTrial(host ?? null, env().APP_ENV, currentStation(session.deviceId));
+  const trialStation = cameraTrialFor(station, host, currentStation(session.deviceId));
   // A confirmation belongs to a camera trial; an overruled trial ends in a comparison result instead.
   if (check && (!trialStation || station.mode !== "manual" || (check === "overruled") === (input.kind === "trial")))
     throw new HttpError(400, "invalid_engine_check");
@@ -37,11 +36,11 @@ export async function resolveColorResult(
       paletteVersion: station.paletteVersion, paletteSnapshot: paletteSnapshot(neutrals),
     };
   }
-  if (station.paletteVersion !== input.paletteVersion)
+  if (input.kind === "trial" && !trialStation)
+    throw new HttpError(403, "trial_unavailable");
+  if ((input.kind === "trial" ? trialStation! : station).paletteVersion !== input.paletteVersion)
     throw new HttpError(400, "palette_revision_unavailable");
   let toneGroups: Tone[];
-  if (input.kind === "trial" && (station.mode !== "manual" || !trialStation))
-    throw new HttpError(403, "trial_unavailable");
   if (input.kind === "automatic" && (station.mode !== "automatic" || station.methodVersion !== input.methodVersion ||
       station.calibration?.revision !== input.calibrationVersion))
     throw new HttpError(403, "automatic_unavailable");

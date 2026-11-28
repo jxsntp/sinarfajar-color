@@ -45,7 +45,7 @@ test("publishes catalog photos and shows one visual pick per jewelry category af
   await db.device.create({
     data: { organizationId: org.id, storeId: store.id, label: "Photo fixture kiosk", keyHash: digest(key, "device") },
   });
-  const session = await startSession(key);
+  const session = await startSession(key, host);
   const consent = await db.consent.create({
     data: { organizationId: org.id, sessionId: session.sessionId, granted: true, purpose: "local_camera", version: cameraNotice },
   });

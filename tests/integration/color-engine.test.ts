@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
-import { cameraNotice, currentStation, localCameraTrial } from "@/domains/color-analysis/stations";
+import { cameraNotice, cameraTrialFor, currentStation, stationFor } from "@/domains/color-analysis/stations";
 import { rankTrial } from "@/domains/color-analysis/trial-ranking";
 import { readTrial } from "@/domains/color-analysis/result";
 import { isRegistered, registerTrial, registrationInput } from "@/domains/sessions/registration";
 import { customerPrivacy } from "@/domains/privacy/service";
 import { db } from "@/lib/db";
+import * as runtimeEnvironment from "@/lib/env";
 import { issue, digest } from "@/lib/credentials";
 import { issueReport, recoverReport, reportInput, reportScope, resetSession, revokeReport, startSession } from "@/domains/sessions/service";
 import { paletteVersion, methodVersion, swatchFor } from "@/domains/color-analysis/swatches";
@@ -18,7 +19,10 @@ import { addCatalogPhoto, analyzeCatalogPhoto, reviewCatalogPhoto } from "@/doma
 import { photoTagInput } from "@/domains/catalog/photo-tags";
 
 afterAll(() => db.$disconnect());
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 async function fixture() {
   const org = await db.organization.create({ data: { slug: "color-" + randomUUID(), name: "Color test" } });
   const store = await db.store.create({ data: { organizationId: org.id, name: "Color test store", code: "TST" } });
@@ -58,7 +62,7 @@ it("imports a photo, stores AI suggestions for review, and chooses one published
   await analyzeCatalogPhoto(admin, draft.id, vision);
   expect(vision).toHaveBeenCalledTimes(2);
   await expect(reviewCatalogPhoto({ ...admin, storeId: otherStore.id }, draft.id, null)).rejects.toMatchObject({ status: 404 });
-  const session = await startSession(key);
+  const session = await startSession(key, "localhost:3000");
   const consent = await db.consent.create({ data: {
     organizationId: org.id, sessionId: session.sessionId, granted: true, purpose: "local_camera", version: cameraNotice,
   } });
@@ -118,13 +122,15 @@ it("imports a photo, stores AI suggestions for review, and chooses one published
   expect(await db.inventory.count({ where: { organizationId: org.id } })).toBe(0);
 });
 
-it("limits the experimental color estimate to localhost in development", () => {
-  expect(localCameraTrial("localhost:3000", "development")).toMatchObject({
+it("allows the camera trial on the kiosk origin and local development", () => {
+  vi.stubEnv("APP_ORIGIN", "https://kiosk.example.test");
+  const manual = stationFor(randomUUID());
+  expect(cameraTrialFor(manual, "localhost:3000")).toMatchObject({
     mode: "trial", paletteVersion, calibration: { revision: "assumed-srgb-d65" },
   });
-  expect(localCameraTrial("kiosk.example.test", "development")).toBeUndefined();
-  expect(localCameraTrial("localhost:3000", "production")).toBeUndefined();
-  expect(localCameraTrial("127.0.0.1:3000", "uat")).toBeUndefined();
+  expect(cameraTrialFor({ ...manual, paletteVersion: null }, "kiosk.example.test")).toMatchObject({ mode: "trial", paletteVersion });
+  expect(cameraTrialFor(manual, "other.example.test")).toBeUndefined();
+  expect(cameraTrialFor({ ...manual, mode: "research" }, "kiosk.example.test")).toBeUndefined();
 });
 
 it("uses a current manual station calibration for the trial and ignores a stale one", () => {
@@ -133,16 +139,17 @@ it("uses a current manual station calibration for the trial and ignores a stale 
     0.41, 0.36, 0.18, 0, 0.21, 0.72, 0.07, 0, 0.02, 0.12, 0.95, 0] };
   const entry = { mode: "manual", checkedAt: new Date().toISOString(), camera: { exposureTime: 120 }, whiteReference: true, calibration };
   vi.stubEnv("COLOR_STATIONS", JSON.stringify({ [id]: entry }));
-  expect(localCameraTrial("localhost:3000", "development", currentStation(id))).toMatchObject({
+  const manual = stationFor(randomUUID());
+  expect(cameraTrialFor(manual, "localhost:3000", currentStation(id))).toMatchObject({
     mode: "trial", calibration: { revision: calibration.revision }, camera: { exposureTime: 120 }, reference: { mode: "required" },
   });
   vi.stubEnv("COLOR_STATIONS", JSON.stringify({ [id]: { ...entry, checkedAt: new Date(Date.now() - 2 * 86400000).toISOString() } }));
   expect(currentStation(id)).toBeUndefined();
-  expect(localCameraTrial("localhost:3000", "development", currentStation(id))).toMatchObject({
+  expect(cameraTrialFor(manual, "localhost:3000", currentStation(id))).toMatchObject({
     calibration: { revision: "assumed-srgb-d65" }, reference: { mode: "auto" },
   });
   vi.stubEnv("COLOR_STATIONS", JSON.stringify({ [id]: { ...entry, mode: "research" } }));
-  expect(localCameraTrial("localhost:3000", "development", currentStation(id))?.calibration?.revision).toBe("assumed-srgb-d65");
+  expect(cameraTrialFor(manual, "localhost:3000", currentStation(id))?.calibration?.revision).toBe("assumed-srgb-d65");
 });
 
 it("gates automatic reports and persists immutable manual swatches with duplicate-safe QR recovery", async () => {
@@ -196,7 +203,7 @@ it("stores the chosen color style and accepts only shades from that style", asyn
   const trialSession = await startSession(key);
   const scope = { organizationId: org.id, sessionId: trialSession.sessionId };
   const consent = await db.consent.create({ data: { ...scope, granted: true, purpose: "local_camera", version: cameraNotice } });
-  const station = localCameraTrial("localhost:3000", "development")!;
+  const station = cameraTrialFor(stationFor(randomUUID()), "localhost:3000")!;
   expect(station.paletteVersion).toBe(paletteVersion);
   const feminine = {
     kind: "trial" as const, paletteVersion, tones: ["vivid" as const, "dark" as const], quality: "stable" as const,
@@ -218,9 +225,9 @@ it("stores the comparison's metal and whether it confirmed the camera trial", as
   expect(await db.colorAnalysis.findFirstOrThrow({ where: { sessionId: manual.sessionId } }))
     .toMatchObject({ metal: "white", engineCheck: null, methodVersion: "manual-drape-v2" });
   expect(reportInput.safeParse({ result, metal: "rose" }).success).toBe(false);
-  // A confirmation needs the local camera trial.
+  // A confirmation needs a host where the camera trial runs.
   const remote = await startSession(key);
-  await expect(issueReport(remote.credential, { result, check: "overruled", reportCredential: issue("report") }, "kiosk.example.test"))
+  await expect(issueReport(remote.credential, { result, check: "overruled", reportCredential: issue("report") }, "other.example.test"))
     .rejects.toMatchObject({ code: "invalid_engine_check" });
   const overruled = await startSession(key);
   await issueReport(overruled.credential, { result, check: "overruled", reportCredential: issue("report") }, "localhost:3000");
@@ -243,8 +250,11 @@ it("stores the comparison's metal and whether it confirmed the camera trial", as
 });
 
 it("hands off ranked camera colors and requires three-field registration before jewelry discovery", async () => {
+  vi.stubEnv("APP_ORIGIN", "https://kiosk.example.test");
+  vi.spyOn(runtimeEnvironment, "env").mockReturnValue({ ...runtimeEnvironment.env(), APP_ENV: "production" });
   const { org, store, key } = await fixture();
-  const session = await startSession(key);
+  const session = await startSession(key, "kiosk.example.test");
+  expect(session.station.paletteVersion).toBeNull();
   const scope = { organizationId: org.id, sessionId: session.sessionId };
   const consent = await db.consent.create({
     data: { ...scope, granted: true, purpose: "local_camera", version: cameraNotice },
@@ -254,9 +264,11 @@ it("hands off ranked camera colors and requires three-field registration before 
   })!;
   const token = issue("report");
   const input = { result, reportCredential: token, cameraConsentId: consent.id };
-  await expect(issueReport(session.credential, input, "kiosk.example.test"))
+  await expect(issueReport(session.credential, input, "other.example.test"))
     .rejects.toMatchObject({ code: "trial_unavailable" });
-  await issueReport(session.credential, input, "localhost:3000");
+  await expect(issueReport(session.credential, { ...input, cameraConsentId: undefined }, "kiosk.example.test"))
+    .rejects.toMatchObject({ code: "camera_consent_required" });
+  await issueReport(session.credential, input, "kiosk.example.test");
   const saved = await db.colorAnalysis.findUniqueOrThrow({ where: { organizationId_sessionId: scope } });
   expect(readTrial(saved.paletteSnapshot)?.swatches.map(({ id }) => id)).toEqual(result.swatchIds);
   expect(readTrial(saved.paletteSnapshot)?.gold).toBe(result.gold);
