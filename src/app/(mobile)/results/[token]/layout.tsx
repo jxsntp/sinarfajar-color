@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { mobileSession } from "@/domains/sessions/report";
-import { brandFor } from "@/domains/organizations/branding";
+import { brandFor, taglineFor } from "@/domains/organizations/branding";
+import { Wordmark } from "@/components/season";
 export const dynamic = "force-dynamic";
 export default async function Layout({
   params,
@@ -18,7 +19,7 @@ export default async function Layout({
       style={{ "--accent": brand.accent } as CSSProperties}
     >
       <header className="mast">
-        <span className="wordmark">{brand.name}</span>
+        <Wordmark name={brand.name} tagline={taglineFor(brand.slug)} />
       </header>
       <section className="panel narrow">{children}</section>
     </main>

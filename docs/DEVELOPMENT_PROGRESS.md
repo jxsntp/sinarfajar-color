@@ -266,3 +266,51 @@ Lint, TypeScript, the production build, 44 unit tests, 38 integration tests and 
 ## 28 November 2026 — Face-metered exposure
 
 Webcam auto exposure meters the whole frame, so a bright background leaves the face dark. On a camera without locked station settings, the kiosk now samples the cheeks and nose inside the face guide twice a second and steers exposure compensation, then a manual exposure time, then brightness, whichever the camera exposes. It corrects only a face clearly too dark (mean luma below 95) or near clipping (above 190), so darker skin is not pushed toward one target. It pauses during a capture, stops when staff move the exposure slider, and never runs on a calibrated station. When no control can move further, the kiosk asks for front light. 47 unit tests, the build and all 8 Playwright specs passed. It has not been tried on a physical webcam yet, and whether it helps depends on which controls the webcam exposes to the browser.
+
+## 4 December 2026 — Camera to 16-season kiosk
+
+The kiosk is now a single camera flow: start, a privacy notice, the camera, and a 16-season result with a QR code to the phone report. The drape comparison, the metal step, the style choice, the staff-assisted toggle, the manual palettes and the research capture button are removed from the kiosk. The report API still accepts the older result kinds, and the QR handoff, phone report, discovery, admin, catalog and calibration pages are unchanged.
+
+- **Classifier:** `seasons.ts` places a face on three axes from the capture summary: temperature from the skin hue angle, depth from skin and brow lightness, and clarity from skin-to-brow contrast and skin chroma. The nearest of 16 prototypes (four seasons, each pure, tint, tone or shade) is the result, with the next two seasons and a clear or close confidence. Its scale constants are starting values, not a validated model, so the kiosk and report call the result a camera estimate (`season-16-v1`).
+- **Palettes:** each season has ten named colors, four colors from the opposite family to avoid, and a best metal (yellow gold for warm, white gold for cool, rose gold for soft variants).
+- **Storage:** the result is stored as the existing camera trial with an optional `season`. Its tone groups and metal follow from the season and are checked on the server (`invalid_season`), so jewelry discovery and registration work unchanged. Method `season-16-v1`; no schema change.
+- **Staff detail:** a collapsed "Detail pengukuran (staf)" panel shows the measurement JSON: axes, nearest seasons, capture summary, frame counts and face-feature medians. The full readout still goes to the browser console.
+- **Stations:** a calibrated station of any mode now supplies its calibration to the camera analysis.
+- **Brand:** warm ivory `#F7F2E9` ground, burgundy `#861E2C` actions, champagne-gold hairlines, Cormorant Garamond and Jost (replacing Instrument Serif and DM Sans), and a serif-capitals wordmark with a script "Signature" line. Migration `202612040013_signature_accent` updates the pilot organization's stored accent from the previous plum.
+- **Phone report:** a season result shows the same season card, and the palette card uses the season's ten colors.
+
+Browser tests use a development-only `window.__seasonFixture` in place of a face, because a fake camera cannot show one. The real capture path is covered up to the faceless-video retake.
+
+## 4 December 2026 — Database latency
+
+The live Supabase database is in `ap-northeast-1` (Tokyo), so each sequential query's round trip adds directly to request time.
+
+- **Region:** `vercel.json` pins functions to `hnd1` next to the database. Vercel's default region is in the US, where kiosk start and report issue each paid about fifteen trans-Pacific round trips.
+- **Local connection:** local development uses the session pooler. Measured from the office network, a query took about 1.3 s through the transaction pooler (`pgbouncer=true`) and about 0.27 s through the session pooler. Migrations use the session pooler because the direct host is IPv6-only.
+- **Fewer round trips:**
+  - Event writes lock the session and read the experiment versions in one statement.
+  - The experiment plan is locked and read in one statement.
+  - Kiosk start locks and touches the device with one `UPDATE … RETURNING`.
+  - The kiosk heartbeat checks and refreshes the device in one statement.
+  - Staff authorization runs its independent lookups in parallel.
+  - The phone report's layout and page share one token lookup and one brand lookup per render through `React.cache`.
+
+Verified: typecheck, lint and 54 unit tests pass. Each rewritten statement was run against the live database in a rolled-back transaction, and its results matched the previous Prisma queries. Not verified: integration and browser suites, which need the local Docker stack (its engine does not start on this machine), and the hosted region change, which takes effect on the next Vercel deploy.
+
+## 4 December 2026 — Hosted Supabase for development and tests
+
+The local Docker stack is gone (see DECISIONS, 2026-12-04).
+- **Removed:** `compose.yaml`, the local storage and photo-bucket scripts, the SQL bootstrap files, and the loopback fallbacks in photo upload, the env schema and the CSP.
+- **Tests:** the test guard (`tests/support/test-env.ts`) now requires `APP_ENV=development`, a hosted `*.supabase.co` Auth URL and `SUPABASE_SECRET_KEY`. Test staff identities are created confirmed through the Auth admin API.
+- **Seed:** the seed creates the demo staff account the same way when `DEMO_STAFF_PASSWORD` is set.
+- **CI:** CI reads the Supabase settings from repository secrets, checks migration status and never applies migrations.
+
+Verified: typecheck, lint, 54 unit tests, the seed against the live project (staff account skipped until the secret key is set), and the test guard's missing-key message. Not yet run: the integration and browser suites, which need `SUPABASE_SECRET_KEY` in `.env`.
+
+**Test run against hosted Supabase (4 December 2026):**
+- **Integration:** 39 of 40 passed. **Browser:** 6 of 8 passed. The three failures are all photo uploads: the hosted project has no `product-photos` Storage bucket yet.
+- **Adjustments:**
+  - Integration files run one at a time, to stay within the pooler's connection limit.
+  - Test timeouts are longer. In development, transactions get at least a minute (`transactionTime` in `src/lib/db.ts`); hosted limits are unchanged.
+  - The kiosk browser test matches the season name exactly, because the staff readout JSON also contains it.
+- **Storage bucket:** with the project owner's approval, the public `product-photos` bucket was created on the hosted project (4 MiB limit; PNG, JPEG and WebP only). The photo integration test and both photo browser tests then passed. All 40 integration and 8 browser tests now pass against hosted Supabase.

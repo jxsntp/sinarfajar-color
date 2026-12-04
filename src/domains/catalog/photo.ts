@@ -24,7 +24,7 @@ export async function uploadPhoto(organizationId: string, file: File) {
   const bytes = Buffer.from(await file.arrayBuffer());
   const { mime, ext } = photoType(bytes);
   const config = env();
-  const key = config.SUPABASE_STORAGE_KEY ?? (config.APP_ENV === "development" && config.SUPABASE_URL === "http://127.0.0.1:25421" ? config.LOCAL_STORAGE_SERVICE_KEY : undefined);
+  const key = config.SUPABASE_STORAGE_KEY;
   if (!key)
     throw new HttpError(503, "storage_unconfigured");
   const path = organizationId + "/" + randomUUID() + "." + ext;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paletteSnapshot, tones } from "./swatches";
+import { seasonIds } from "./seasons";
 
 const revision = z.string().regex(/^[a-z0-9-]{1,64}$/);
 export const toneInput = z.enum(tones);
@@ -9,6 +10,8 @@ const trialInput = z.object({
   kind: z.literal("trial"), tones: toneSelection.length(2), paletteVersion: revision,
   swatchIds: z.array(revision).length(3).refine((items) => new Set(items).size === items.length),
   gold: suggestedGold, quality: z.enum(["stable", "mixed"]),
+  /** The 16-season estimate the tones and gold were derived from. */
+  season: z.enum(seasonIds).optional(),
 }).strict();
 export type TrialResult = z.infer<typeof trialInput>;
 export const resultInput = z.discriminatedUnion("kind", [
@@ -35,6 +38,7 @@ export const snapshotInput = z.array(z.object({
 })).max(64);
 const savedTrial = z.object({
   kind: z.literal("camera-trial"), swatches: snapshotInput.length(3), gold: suggestedGold,
+  season: z.enum(seasonIds).optional(),
 }).strict();
 export function readTrial(snapshot: unknown) {
   const parsed = savedTrial.safeParse(snapshot);

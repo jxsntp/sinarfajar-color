@@ -10,7 +10,6 @@ const settings = z
     SUPABASE_URL: z.url(),
     SUPABASE_PUBLISHABLE_KEY: z.string().min(12),
     SUPABASE_STORAGE_KEY: z.string().min(12).optional(),
-    LOCAL_STORAGE_SERVICE_KEY: z.string().optional(),
     CLIENT_SLUG: z
       .string()
       .regex(/^[a-z0-9-]+$/)
@@ -85,7 +84,7 @@ export function parseEnvironment(input: EnvironmentInput) {
     if (input.APP_ORIGIN && input.REPORT_ORIGIN && input.APP_ORIGIN !== input.REPORT_ORIGIN) {
       issue("REPORT_ORIGIN", "Set REPORT_ORIGIN to the same value as APP_ORIGIN.");
     }
-    if (input.LOCAL_STORAGE_SERVICE_KEY || input.SUPABASE_PUBLISHABLE_KEY?.startsWith("local-")) {
+    if (input.SUPABASE_PUBLISHABLE_KEY?.startsWith("local-")) {
       issue("SUPABASE_PUBLISHABLE_KEY", "Local fixture credentials are development-only.");
     }
     for (const name of ["DATABASE_URL", "DIRECT_URL"] as const) {

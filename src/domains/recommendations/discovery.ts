@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { db } from "@/lib/db";
+import { db, transactionTime } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { readTrial } from "../color-analysis/result";
 import { isRegistered } from "../sessions/registration";
@@ -42,7 +42,7 @@ import {
 
 const hash = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
-const discoveryWriteOptions = { timeout: 15_000 };
+const discoveryWriteOptions = transactionTime(15_000);
 async function event(
   tx: Tx,
   session: SessionScope,

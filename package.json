@@ -22,8 +22,8 @@
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts"
   },
   "dependencies": {
-    "@fontsource/dm-sans": "^5",
-    "@fontsource/instrument-serif": "^5",
+    "@fontsource/cormorant-garamond": "^5",
+    "@fontsource/jost": "^5",
     "@mediapipe/tasks-vision": "0.10.32",
     "@prisma/client": "6.19.x",
     "@supabase/supabase-js": "^2.90.0",

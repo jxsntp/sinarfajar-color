@@ -2,7 +2,8 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { env } from "@/lib/env";
 import type { CSSProperties } from "react";
-import { brandFor, messages } from "@/domains/organizations/branding";
+import { brandFor, messages, taglineFor } from "@/domains/organizations/branding";
+import { Wordmark } from "@/components/season";
 import { Studio } from "./studio";
 export const dynamic = "force-dynamic";
 export default async function Kiosk() {
@@ -12,12 +13,12 @@ export default async function Kiosk() {
   const cookieStore = await cookies();
   return (
     <main
-      className="shell"
+      className="shell kiosk-shell"
       lang={brand.locale}
       style={{ "--accent": brand.accent } as CSSProperties}
     >
       <header className="mast">
-        <span className="wordmark">{brand.name}</span>
+        <Wordmark name={brand.name} tagline={taglineFor(brand.slug)} />
         {/* Enrolled kiosks hide staff sign-in from customers; staff can still open /login directly. */}
         {!cookieStore.has("inaura_device") && <Link href="/login">{t.staff}</Link>}
       </header>

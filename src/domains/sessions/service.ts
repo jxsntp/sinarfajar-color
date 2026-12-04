@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { db, transactionTime } from "@/lib/db";
 import { env, reportOrigin } from "@/lib/env";
 import { issue, digest } from "@/lib/credentials";
 import { HttpError } from "@/lib/http";
@@ -14,7 +14,7 @@ import { colorStyles } from "../color-analysis/swatches";
 import { metalChoices } from "../color-analysis/draping";
 import { resolveColorResult } from "../color-analysis/report-result";
 
-const kioskWriteOptions = { timeout: 15_000 };
+const kioskWriteOptions = transactionTime(15_000);
 
 export async function startSession(deviceKey: string, host?: string | null) {
   const deviceHash = digest(deviceKey, "device");
@@ -25,7 +25,9 @@ export async function startSession(deviceKey: string, host?: string | null) {
     const [device] = await tx.$queryRaw<
       { id: string; organizationId: string; storeId: string }[]
     >`
-      SELECT id, "organizationId", "storeId" FROM "Device" WHERE "keyHash" = ${deviceHash} AND kind = 'KIOSK' AND "revokedAt" IS NULL AND "expiresAt" > now() FOR UPDATE`;
+      UPDATE "Device" SET "lastSeenAt" = now(), "updatedAt" = now()
+      WHERE "keyHash" = ${deviceHash} AND kind = 'KIOSK' AND "revokedAt" IS NULL AND "expiresAt" > now()
+      RETURNING id, "organizationId", "storeId"`;
     if (!device) throw new HttpError(401, "invalid_device");
     // A device serves one customer at a time, including after a browser restart.
     await tx.customerSession.updateMany({
@@ -37,7 +39,6 @@ export async function startSession(deviceKey: string, host?: string | null) {
       data: { endedAt: new Date(), kioskKeyHash: null },
     });
     const now = new Date();
-    await tx.device.update({ where: { id: device.id }, data: { lastSeenAt: now } });
     const campaign = await tx.analyticsCampaign.findFirst({
       where: {
         organizationId: device.organizationId,

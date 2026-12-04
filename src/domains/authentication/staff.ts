@@ -21,24 +21,21 @@ export async function staffScope(
   slug: string,
 ): Promise<StaffScope> {
   if (!token) throw new HttpError(401, "sign_in_required");
-  const { data, error } = await authClient().auth.getUser(token);
+  // The organization lookup does not depend on the user, so it runs alongside the Auth check.
+  const [{ data, error }, organization] = await Promise.all([
+    authClient().auth.getUser(token),
+    db.organization.findUnique({ where: { slug }, select: { id: true } }),
+  ]);
   if (error || !data.user) throw new HttpError(401, "invalid_staff_session");
-  const organization = await db.organization.findUnique({
-    where: { slug },
-    select: { id: true },
-  });
   if (!organization) throw new HttpError(403, "permission_denied");
   const userId = data.user.id;
   const organizationId = organization.id;
-  const profile = await db.userProfile.findUnique({
-    where: { id: userId },
-    select: { platformAdmin: true },
-  });
+  const [profile, membership] = await Promise.all([
+    db.userProfile.findUnique({ where: { id: userId }, select: { platformAdmin: true } }),
+    db.membership.findUnique({ where: { userId_organizationId: { userId, organizationId } } }),
+  ]);
   if (profile?.platformAdmin)
     return { userId, organizationId, role: "PLATFORM_ADMIN", storeId: null };
-  const membership = await db.membership.findUnique({
-    where: { userId_organizationId: { userId, organizationId } },
-  });
   if (!membership) throw new HttpError(403, "permission_denied");
   return {
     userId,

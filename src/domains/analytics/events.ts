@@ -55,6 +55,7 @@ export function checkProducer(channel: Channel, name: string) {
   if (!permitted[channel].includes(name))
     throw new HttpError(403, "event_not_permitted");
 }
+type ExperimentVersion = { experimentId: string; variant: string; experiment: { version: number } };
 type EventData = {
   id: string;
   name: string;
@@ -70,7 +71,18 @@ export async function writeEvent(
   event: EventData,
 ) {
   const { organizationId, id: sessionId } = session;
-  await tx.$queryRaw`SELECT id FROM "CustomerSession" WHERE id = ${sessionId}::uuid AND "organizationId" = ${organizationId}::uuid FOR NO KEY UPDATE`;
+  // One round trip: lock the session and read the experiment versions the event records.
+  const [locked] = await tx.$queryRaw<{ assignments: ExperimentVersion[] }[]>`
+    SELECT COALESCE((
+      SELECT json_agg(json_build_object('experimentId', a."experimentId", 'variant', a.variant,
+        'experiment', json_build_object('version', e.version)) ORDER BY a."createdAt", a.id)
+      FROM "ExperimentAssignment" a
+      JOIN "Experiment" e ON e.id = a."experimentId" AND e."organizationId" = a."organizationId"
+      WHERE a."organizationId" = s."organizationId" AND a."sessionId" = s.id
+    ), '[]'::json) AS assignments
+    FROM "CustomerSession" s WHERE s.id = ${sessionId}::uuid AND s."organizationId" = ${organizationId}::uuid
+    FOR NO KEY UPDATE OF s`;
+  const assignments = locked?.assignments ?? [];
   if (
     [
       "qr_displayed",
@@ -115,14 +127,6 @@ export async function writeEvent(
       else return { recorded: false };
     }
   }
-  const assignments = await tx.experimentAssignment.findMany({
-    where: { organizationId, sessionId },
-    select: {
-      experimentId: true,
-      variant: true,
-      experiment: { select: { version: true } },
-    },
-  });
   const result = await tx.interactionEvent.createMany({
     data: {
       ...event,

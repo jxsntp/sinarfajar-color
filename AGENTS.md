@@ -38,7 +38,7 @@ Inaura owns the recommendation orchestration, customer experience, business logi
 - Implement security and authorization at the server level.
 - Never expose sensitive credentials to the frontend.
 - Never allow AI-generated information to override authoritative product specifications, prices or inventory.
-- Make interactive color visualization a core kiosk feature; camera permission is optional and automated classification stays disabled until validated. Provide manual comparison and uncertain-result paths.
+- The kiosk flow is camera to 16-season result (see docs/DECISIONS.md, 2026-12-04). Label the season as a camera estimate, keep its method versioned, and let customers retry or end the session when the camera cannot read them.
 - Never generate or display personalized SKU recommendations on the kiosk. A QR GET, crawler, preview, or report view alone must never invoke OpenRouter.
 - Keep the kiosk session and mobile report authorization separate; kiosk reset must preserve the report token.
 - Track physical-to-digital QR handoff separately from product CTR and commercial conversion.

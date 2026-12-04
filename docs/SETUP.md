@@ -1,34 +1,25 @@
 # Local development
 
-Use Node.js 22.13 or later, npm and Docker. Run these commands in the application root.
+Development, tests and CI use the hosted Supabase project; there is no local database stack (see [DECISIONS](DECISIONS.md), 4 December 2026). Use Node.js 22.13 or later and npm. Run these commands in the application root.
 
 ```powershell
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm ci
-node scripts/local-storage.mjs
-docker compose up -d
-Invoke-RestMethod http://127.0.0.1:25421/auth/v1/health
-node scripts/local-photo-bucket.mjs
 npm run db:migrate
 npm run db:seed
 npm run dev
 ```
 
-Wait for the Auth health endpoint to report its version before migration. Open `http://localhost:3000/kiosk`. The local Compose fixture runs PostgreSQL 17, Supabase Auth, Supabase Storage and a gateway. It uses synthetic credentials, local email auto-confirmation and loopback ports 25421 and 25422. The Storage script prepares local-only credentials in the ignored environment file. Stop the services with `docker compose stop` to preserve catalog data and photographs.
+Before the first run, fill in `.env` from the Supabase dashboard:
 
-For a hosted Supabase project, set separate database, direct migration and Auth URLs, a publishable key and `APP_ENV` for each environment. Prisma uses the server-side database connection and the migration connection needs DDL privileges. Set up Auth before running migrations. Use a dedicated trusted server role with the required table access and RLS bypass, keep it outside frontend bundles and restrict its network access. Restrict infrastructure logs to redact private report paths. Only development environments accept the synthetic seed command.
+- **Connect:** the session pooler string (port 5432) for both `DATABASE_URL` (add `&connection_limit=5`) and `DIRECT_URL`. The direct `db.<project-ref>.supabase.co` host is IPv6-only and unreachable from many networks. The transaction pooler (port 6543) is for Vercel; from a workstation it is several times slower per query.
+- **Project Settings > API Keys:** the publishable key, and a secret key (`sb_secret_…`) as `SUPABASE_SECRET_KEY`. The secret key stays on developer machines and in CI secrets, never on Vercel or in the browser. Set `SUPABASE_STORAGE_KEY` to the same secret key to upload product photos.
+
+Open `http://localhost:3000/kiosk`. Everything done locally (sessions, reports, events, catalog edits) is written to the shared database and shows in its analytics. `npm run db:migrate` changes the shared schema: apply only reviewed migrations. The seed only adds missing synthetic records and never overwrites existing rows.
 
 ## Staff and device setup
 
-For the local Docker demo, the seed creates `staff@sinar-fajar.test` as an Organization Admin for `sinar-fajar`. The setup script generates the password once per `.env` file. If the local stack is already running and migrated, run these commands from the project folder in CMD to add the account and display its password.
-
-```cmd
-node scripts/local-storage.mjs
-npm run db:seed
-findstr /B "LOCAL_DEMO_STAFF_PASSWORD=" .env
-```
-
-Sign in at `/login` using `sinar-fajar`, the demo email and the text after `=` in the CMD output. The demo account is provisioned only against the loopback Docker Auth and database services.
+With `SUPABASE_SECRET_KEY` and `DEMO_STAFF_PASSWORD` set, `npm run db:seed` creates the confirmed account `staff@sinar-fajar.test` through the Auth admin API and makes it an Organization Admin for `sinar-fajar`. Sign in at `/login` using `sinar-fajar`, that email and the password from `.env`. Without those two settings the seed skips the account.
 
 For other staff accounts, create the identity in Supabase Auth. Use its verified UUID to provision a profile and membership in a trusted database administration session. Replace the parameters in this transaction with the approved identity, organization slug and role. A store manager or sales associate also needs the assigned store ID. Organization-wide roles require a null store. Provision a platform administrator separately by setting the trusted profile flag.
 
@@ -58,11 +49,13 @@ npm run test:e2e
 
 On Windows, the app can keep running while `npm run build` regenerates Prisma Client. A Next.js process started before the Windows engine fix needs one restart to release the generated library.
 
-The integration and browser suites enforce the local Compose database name, host and ports and create uniquely named fixtures. Browser tests start the production build on port 3308. An installed Edge browser can be used with `PLAYWRIGHT_CHANNEL=msedge`. Unit tests require no running database.
+The integration and browser suites run against the Supabase project in `.env` and need `SUPABASE_SECRET_KEY`, because hosted Auth requires email confirmation: test staff identities are created pre-confirmed through the Auth admin API. Each run adds uniquely named fixtures (devices, sessions, products, events and `@example.test` staff accounts) to that project and deletes nothing. Browser tests start the production build on port 3308. An installed Edge browser can be used with `PLAYWRIGHT_CHANNEL=msedge`. Unit tests require no database.
+
+CI reads the same settings from the repository secrets `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`. Without them it runs only the unit tests, lint, typecheck and build. CI checks migration status but never applies migrations.
 
 ## Catalog and discovery configuration
 
-The admin catalog supports an existing tenant-prefixed photo object or a raster upload up to 4 MiB. For hosted Storage, provision the public `product-photos` bucket, restrict uploads to the trusted server and set `SUPABASE_STORAGE_KEY` in that environment. Only public product photography belongs in this bucket.
+The admin catalog supports an existing tenant-prefixed photo object or a raster upload up to 4 MiB. Provision the public `product-photos` bucket, restrict uploads to the trusted server and set `SUPABASE_STORAGE_KEY` in that environment. Only public product photography belongs in this bucket.
 
 Rules are the initial ranking strategy. To enable paid mobile inference in an approved environment, configure the server-side `OPENROUTER_API_KEY`, comma-separated `OPENROUTER_MODELS` and `OPENROUTER_PROVIDERS`. Then select the model and provider and save the OpenRouter strategy in `/admin/ai-lab`. The example environment lists timeout, output token ceiling, attempt limit, provider price ceilings, per-run spend and daily organization budgets. Apply an upstream credit limit to the deployment key. The automated tests use synthetic provider responses.
 

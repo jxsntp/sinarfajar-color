@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import "@fontsource/dm-sans/400.css";
-import "@fontsource/dm-sans/600.css";
-import "@fontsource/instrument-serif/400.css";
+import "@fontsource/jost/400.css";
+import "@fontsource/jost/500.css";
+import "@fontsource/jost/600.css";
+import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/600.css";
+import "@fontsource/cormorant-garamond/500-italic.css";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "Color Studio · Inaura",
+  title: "Analisis Warna · Sinar Fajar Signature",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

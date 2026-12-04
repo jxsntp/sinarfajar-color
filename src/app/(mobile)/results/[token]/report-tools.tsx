@@ -33,18 +33,20 @@ function makeCard(
   card.height = 540;
   const context = card.getContext("2d");
   if (!context) return Promise.resolve(null);
-  context.fillStyle = "#F8F2E8";
+  context.fillStyle = "#F7F2E9";
   context.fillRect(0, 0, 960, 540);
-  context.fillStyle = "#35271D";
+  context.fillStyle = "#2A1D1F";
   context.font = "62px Georgia";
   context.fillText(title, 62, 120, 820);
   context.font = "26px sans-serif";
   context.fillText(label, 64, 174, 820);
   const width = 824 / colors.length;
+  // A season palette has ten colors, so its names need a smaller size.
+  if (colors.length > 6) context.font = "15px sans-serif";
   colors.forEach((color, i) => {
     context.fillStyle = color;
     context.fillRect(64 + i * width, 229, width, 207);
-    context.fillStyle = "#35271D";
+    context.fillStyle = "#2A1D1F";
     context.fillText(names?.[i] ?? color.toUpperCase(), 65 + i * width, 478, width - 4);
   });
   return new Promise((resolve) => card.toBlob(resolve, "image/png"));

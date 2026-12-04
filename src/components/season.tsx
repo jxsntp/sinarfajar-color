@@ -1,0 +1,88 @@
+import type { CSSProperties } from "react";
+import { avoidColors, familyNames, seasonFor, type Metal, type SeasonAxes, type SeasonColor, type SeasonId } from "@/domains/color-analysis/seasons";
+import { seasonCopy } from "@/domains/sessions/season-copy";
+
+const metalSwatch: Record<Metal, string> = { yellow: "#D6B04C", rose: "#D9A08B", white: "#D8DBDF" };
+const lang = (locale: string) => locale === "en-US" ? "en" : "id";
+
+function Colors({ colors, locale, small = false }: { colors: SeasonColor[]; locale: string; small?: boolean }) {
+  return (
+    <ul className={"season-colors" + (small ? " small" : "")}>
+      {colors.map(({ hex, name }) => (
+        <li key={hex + name.en}>
+          <span aria-hidden style={{ "--swatch": hex } as CSSProperties} />
+          {name[lang(locale)]}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The season's name, description, palette, colors to avoid and best metal. */
+export function SeasonResultCard({ season: id, locale, headingLevel = 2 }: {
+  season: SeasonId; locale: string; headingLevel?: 1 | 2;
+}) {
+  const season = seasonFor(id);
+  const text = seasonCopy(locale);
+  const l = lang(locale);
+  const Heading = headingLevel === 1 ? "h1" : "h2";
+  return (
+    <div className="season-card">
+      <p className="eyebrow">{text.resultEyebrow} · {familyNames[season.family][l]}</p>
+      <Heading className="season-name">{season.name.en}</Heading>
+      {l === "id" && <p className="season-local">{season.name.id}</p>}
+      <p className="season-description">{season.description[l]}</p>
+      <section aria-label={text.palette}>
+        <h3>{text.palette}</h3>
+        <Colors colors={season.colors} locale={locale} />
+      </section>
+      <div className="season-extras">
+        <section>
+          <h3>{text.metal}</h3>
+          <p className="season-metal">
+            <span aria-hidden style={{ "--swatch": metalSwatch[season.metal] } as CSSProperties} />
+            {text.metals[season.metal]}
+          </p>
+        </section>
+        <section>
+          <h3>{text.avoid}</h3>
+          <Colors colors={avoidColors(id)} locale={locale} small />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** Where the face sits on each axis, as a labeled marker on a short scale. */
+export function SeasonAxesView({ axes, locale }: { axes: SeasonAxes; locale: string }) {
+  const text = seasonCopy(locale);
+  return (
+    <dl className="season-axes">
+      {(["temperature", "depth", "clarity"] as const).map((axis) => {
+        const value = axes[axis];
+        const level = text.levels[axis][value < -0.35 ? 0 : value > 0.35 ? 2 : 1];
+        return (
+          <div key={axis}>
+            <dt>{text.axes[axis]}</dt>
+            <dd>
+              <span className="axis-track" aria-hidden>
+                <i style={{ left: ((value + 1.5) / 3) * 100 + "%" }} />
+              </span>
+              {level}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/** The organization's wordmark: its name in serif capitals, with an optional script tagline. */
+export function Wordmark({ name, tagline }: { name: string; tagline?: string }) {
+  return (
+    <span className="wordmark" aria-label={tagline ? name + " " + tagline : name}>
+      <span className="wordmark-name">{name}</span>
+      {tagline && <span className="wordmark-script">{tagline}</span>}
+    </span>
+  );
+}

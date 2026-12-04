@@ -29,5 +29,15 @@ function configureWindowsPrismaEngine() {
 
 const shared = globalThis as typeof globalThis & { inauraDb?: PrismaClient };
 configureWindowsPrismaEngine();
-export const db = shared.inauraDb ?? new PrismaClient({ errorFormat: "minimal" });
+// Development and tests reach the hosted database across the network (docs/DECISIONS.md, 2026-12-04),
+// so a transaction needs more time there than next to the database in the hosted region.
+const remote = process.env.APP_ENV === "development";
+/** Transaction options: the given timeout in hosted environments, at least a minute in development. */
+export function transactionTime(timeout = 5_000) {
+  return remote ? { timeout: Math.max(timeout, 60_000), maxWait: 20_000 } : { timeout };
+}
+export const db = shared.inauraDb ?? new PrismaClient({
+  errorFormat: "minimal",
+  ...(remote ? { transactionOptions: transactionTime() } : {}),
+});
 if (process.env.NODE_ENV !== "production") shared.inauraDb = db;

@@ -22,7 +22,7 @@ const config: NextConfig = {
             value: [
               "default-src 'self'", "base-uri 'self'", "object-src 'none'",
               "frame-ancestors 'none'", "form-action 'self'", "font-src 'self' data:",
-              "img-src 'self' data: blob: https:" + (process.env.APP_ENV === "development" ? " http://127.0.0.1:25421" : ""),
+              "img-src 'self' data: blob: https:",
               "style-src 'self' 'unsafe-inline'",
               "worker-src 'self' blob:",
               "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),

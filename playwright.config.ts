@@ -1,10 +1,12 @@
 import { defineConfig } from "@playwright/test";
-import "./tests/support/local-env";
+import "./tests/support/test-env";
 import { researchStations } from "./tests/support/color-station";
 export default defineConfig({
   testDir: "./tests/browser",
   workers: 1,
-  timeout: 60000,
+  // The hosted Supabase database is a network round trip away (docs/DECISIONS.md, 2026-12-04).
+  timeout: 240000,
+  expect: { timeout: 30000 },
   use: {
     baseURL: "http://127.0.0.1:3308",
     browserName: "chromium",

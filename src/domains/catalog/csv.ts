@@ -1,6 +1,6 @@
 import { parse } from "csv-parse/sync";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { db, transactionTime } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import type { StaffScope } from "../authentication/access";
 import { productInput, type ProductInput } from "./input";
@@ -116,6 +116,6 @@ export async function importCatalog(
         imported: input.commit && valid ? preview.rows.length : 0,
       };
     },
-    { timeout: 60000 },
+    transactionTime(60_000),
   );
 }

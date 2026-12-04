@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { db, transactionTime } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { readTrial } from "../color-analysis/result";
 import type { SessionScope } from "../analytics/events";
@@ -38,5 +38,5 @@ export async function registerTrial(token: string, data: z.infer<typeof registra
       ON CONFLICT ("organizationId", "sessionId") DO NOTHING
     `;
     return { registered: true };
-  }, { timeout: 15_000 });
+  }, transactionTime(15_000));
 }

@@ -33,7 +33,7 @@ test("admin imports a mapped CSV, edits inventory, uploads a photo and evaluates
   await page.getByRole("button",{name:"Save changes"}).click();
   await expect.poll(()=>db.inventory.count({where:{organizationId:org.id,onHand:7,displayLocation:"Case 4"}})).toBe(1);
   const photo = await db.productImage.findFirstOrThrow({where:{organizationId:org.id}});
-  const image=await request.get("http://127.0.0.1:25421/storage/v1/object/public/product-photos/"+photo.storagePath);
+  const image=await request.get(process.env.SUPABASE_URL+"/storage/v1/object/public/product-photos/"+photo.storagePath);
   expect(image.ok()).toBeTruthy();expect(await image.body()).toEqual(bytes);
   await page.getByRole("link",{name:"AI laboratory"}).click();
   await page.getByRole("button",{name:"Run local evaluation"}).click();

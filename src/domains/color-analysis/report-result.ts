@@ -4,6 +4,7 @@ import type { SessionScope } from "../analytics/events";
 import { cameraNotice, cameraTrialFor, currentStation, stationFor, trialMethod } from "./stations";
 import { manualMethod, paletteFor, paletteSnapshot, type ColorStyle, type Tone } from "./swatches";
 import { toneInput, type ColorResultInput } from "./result";
+import { seasonFor, seasonMethod, seasonTones } from "./seasons";
 import type { EngineCheck, MetalChoice } from "./draping";
 import { palettes } from "../sessions/palette";
 
@@ -62,12 +63,21 @@ export async function resolveColorResult(
   if (input.kind === "trial") {
     const ranked = input.swatchIds.flatMap((id) => swatches.filter((swatch) => swatch.id === id && swatch.tone !== null));
     if (ranked.length !== 3) throw new HttpError(400, "invalid_palette");
+    // A season estimate fixes its tone groups and metal.
+    if (input.season) {
+      const expected = seasonTones(input.season);
+      if (input.tones.some((tone, i) => tone !== expected[i]) || input.gold !== seasonFor(input.season).metal)
+        throw new HttpError(400, "invalid_season");
+    }
     return {
-      ...base, source: "AUTOMATIC" as const, methodVersion: trialMethod, calibrationVersion: trialStation?.calibration?.revision ?? null,
+      ...base, source: "AUTOMATIC" as const, methodVersion: input.season ? seasonMethod : trialMethod, calibrationVersion: trialStation?.calibration?.revision ?? null,
       toneGroups, paletteVersion: input.paletteVersion, quality: "experimental",
       uncertain: input.quality === "mixed",
       palette: ranked.map(({ display }) => display),
-      paletteSnapshot: { kind: "camera-trial", swatches: paletteSnapshot(ranked), gold: input.gold },
+      paletteSnapshot: {
+        kind: "camera-trial", swatches: paletteSnapshot(ranked), gold: input.gold,
+        ...(input.season ? { season: input.season } : {}),
+      },
     };
   }
   const mixed = input.kind === "mixed" || (input.kind === "automatic" && input.quality === "mixed");

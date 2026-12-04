@@ -10,6 +10,9 @@ import { ReportOpen } from "./report-open";
 import { PrivacyControls } from "./privacy-controls";
 import { ReportTools } from "./report-tools";
 import Link from "next/link";
+import { SeasonResultCard } from "@/components/season";
+import { seasonFor } from "@/domains/color-analysis/seasons";
+import { seasonCopy } from "@/domains/sessions/season-copy";
 
 export default async function Report({
   params,
@@ -41,15 +44,21 @@ export default async function Report({
       + " · " + groups.map((group) => toneLabels[group][lang]).join(" / ")
     : tone === "uncertain" ? t.uncertain : copy.own + " · " + t[tone];
   const style = colorStyles.find((item) => item === analysis.colorStyle && item !== "both");
+  const season = trial?.season ? seasonFor(trial.season) : null;
   return (
     <div className="mobile-report">
-      <h1>{t.result}</h1>
-      <h2>{style ? heading + " · " + styleLabels[style][lang] : heading}</h2>
-      {swatches.length ? <NamedPalette swatches={swatches} locale={brand.locale} />
-        : <Swatches tone={tone} colors={analysis.palette} locale={brand.locale} />}
-      <p>{trial ? copy.trialExplanation : tone === "uncertain" && !groups.length && !analysis.paletteVersion ? copy.unsure : copy.guidance}</p>
-      {/* The camera trial's metal, or the one chosen in the comparison's gold-against-silver step. */}
-      <Gold locale={brand.locale} suggested={trial?.gold ?? (analysis.metal === "yellow" || analysis.metal === "white" ? analysis.metal : undefined)} />
+      {season ? <>
+        <SeasonResultCard season={season.id} locale={brand.locale} headingLevel={1} />
+        <p className="estimate-note">{seasonCopy(brand.locale).estimate}</p>
+      </> : <>
+        <h1>{t.result}</h1>
+        <h2>{style ? heading + " · " + styleLabels[style][lang] : heading}</h2>
+        {swatches.length ? <NamedPalette swatches={swatches} locale={brand.locale} />
+          : <Swatches tone={tone} colors={analysis.palette} locale={brand.locale} />}
+        <p>{trial ? copy.trialExplanation : tone === "uncertain" && !groups.length && !analysis.paletteVersion ? copy.unsure : copy.guidance}</p>
+        {/* The camera trial's metal, or the one chosen in the comparison's gold-against-silver step. */}
+        <Gold locale={brand.locale} suggested={trial?.gold ?? (analysis.metal === "yellow" || analysis.metal === "white" ? analysis.metal : undefined)} />
+      </>}
       <Link
         className="action mobile-action"
         prefetch={false}
@@ -62,9 +71,10 @@ export default async function Report({
         token={token}
         locale={brand.locale}
         tone={tone}
-        colors={analysis.palette}
-        paletteLabel={swatches.length ? heading : undefined}
-        swatchNames={swatches.length ? swatches.map((swatch) => swatch.label[lang]) : undefined}
+        colors={season ? season.colors.map(({ hex }) => hex) : analysis.palette}
+        paletteLabel={season ? season.name.en : swatches.length ? heading : undefined}
+        swatchNames={season ? season.colors.map(({ name }) => name[lang])
+          : swatches.length ? swatches.map((swatch) => swatch.label[lang]) : undefined}
         brand={brand.name}
         social={env().PUBLIC_SOCIAL_URL}
       />

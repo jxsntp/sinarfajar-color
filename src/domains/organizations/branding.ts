@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 
@@ -5,9 +6,14 @@ export const pilot = {
   slug: "sinar-fajar",
   name: "Sinar Fajar",
   locale: "id-ID",
-  accent: "#61394c",
+  accent: "#861E2C",
+  /** The script line under the wordmark. */
+  tagline: "Signature",
 };
-export async function brandFor(organizationId?: string) {
+/** The wordmark tagline for an organization, when it has one. */
+export const taglineFor = (slug: string) => slug === pilot.slug ? pilot.tagline : undefined;
+/** One lookup per server render, shared by a layout and its page. */
+export const brandFor = cache(async (organizationId?: string) => {
   const where = organizationId
     ? { id: organizationId }
     : { slug: env().CLIENT_SLUG };
@@ -15,7 +21,7 @@ export async function brandFor(organizationId?: string) {
     where,
     select: { name: true, locale: true, accent: true, slug: true },
   });
-}
+});
 export const copy = {
   "id-ID": {
     studio: "Studio Warna",

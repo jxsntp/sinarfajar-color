@@ -2,57 +2,34 @@ import { PrismaClient } from "@prisma/client";
 import { createClient } from "@supabase/supabase-js";
 
 const db = new PrismaClient();
-const localAuthUrl = "http://127.0.0.1:25421";
 const demoStaffEmail = "staff@sinar-fajar.test";
+const authOptions = { auth: { persistSession: false, autoRefreshToken: false } };
 
-function isLocalDatabase(value: string | undefined) {
-  const url = URL.parse(value ?? "");
-  return (
-    url?.protocol === "postgresql:" &&
-    url.host === "127.0.0.1:25422" &&
-    url.pathname === "/inaura_dev" &&
-    (url.search === "" || url.search === "?schema=public")
-  );
-}
-
-async function seedLocalStaff(organizationId: string) {
-  const password = process.env.LOCAL_DEMO_STAFF_PASSWORD;
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!password || !publishableKey) {
-    console.error(
-      "Demo staff setup requires the local Supabase key and password. Run node scripts/local-storage.mjs with the .env.example settings.",
-    );
-    throw new Error("Missing demo staff configuration");
+/** Creates or confirms the demo staff account through the Auth admin API, then grants Organization Admin. */
+async function seedDemoStaff(organizationId: string) {
+  // Placeholder values copied from the setup instructions count as unset.
+  const setting = (name: string) => {
+    const value = process.env[name];
+    return value && !value.startsWith("PASTE_") ? value : undefined;
+  };
+  const url = setting("SUPABASE_URL"), secret = setting("SUPABASE_SECRET_KEY");
+  const publishable = setting("SUPABASE_PUBLISHABLE_KEY"), password = setting("DEMO_STAFF_PASSWORD");
+  if (!url || !secret || !publishable || !password) {
+    console.log("Skipping the demo staff account: set SUPABASE_SECRET_KEY and DEMO_STAFF_PASSWORD to create it.");
+    return;
   }
-
-  const { auth } = createClient(localAuthUrl, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const credentials = { email: demoStaffEmail, password };
-  let login = await auth.signInWithPassword(credentials);
-  if (login.error?.code === "invalid_credentials") {
-    const { error } = await auth.signUp(credentials);
-    if (
-      error &&
-      error.code !== "user_already_exists" &&
-      error.code !== "email_exists"
-    ) {
-      console.error(
-        "Demo staff signup failed:",
-        error.code ?? "auth_unavailable",
-      );
-      throw error;
-    }
-    login = await auth.signInWithPassword(credentials);
+  const created = await createClient(url, secret, authOptions).auth.admin
+    .createUser({ ...credentials, email_confirm: true });
+  if (created.error && created.error.code !== "email_exists" && created.error.code !== "user_already_exists") {
+    console.error("Demo staff creation failed:", created.error.code ?? "auth_unavailable");
+    throw created.error;
   }
-  if (login.error || !login.data.session || !login.data.user) {
-    console.error(
-      "Demo staff login failed:",
-      login.error?.code ?? "missing_session",
-    );
+  const login = await createClient(url, publishable, authOptions).auth.signInWithPassword(credentials);
+  if (login.error || !login.data.user) {
+    console.error("Demo staff login failed:", login.error?.code ?? "missing_user");
     throw new Error("Could not verify the demo staff identity");
   }
-
   const userId = login.data.user.id;
   await db.$transaction([
     db.userProfile.createMany({ data: { id: userId }, skipDuplicates: true }),
@@ -61,7 +38,7 @@ async function seedLocalStaff(organizationId: string) {
       skipDuplicates: true,
     }),
   ]);
-  console.log(`Local demo staff account ready: ${demoStaffEmail}`);
+  console.log(`Demo staff account ready: ${demoStaffEmail}`);
 }
 
 async function seed() {
@@ -69,7 +46,7 @@ async function seed() {
     throw new Error("Synthetic seed requires APP_ENV=development");
   const org = await db.organization.upsert({
     where: { slug: "sinar-fajar" },
-    create: { slug: "sinar-fajar", name: "Sinar Fajar", accent: "#61394c" },
+    create: { slug: "sinar-fajar", name: "Sinar Fajar", accent: "#861E2C" },
     update: {},
   });
   const organizationId = org.id;
@@ -145,13 +122,7 @@ async function seed() {
     });
   }
 
-  if (
-    process.env.SUPABASE_URL === localAuthUrl &&
-    isLocalDatabase(process.env.DATABASE_URL) &&
-    isLocalDatabase(process.env.DIRECT_URL)
-  ) {
-    await seedLocalStaff(organizationId);
-  }
+  await seedDemoStaff(organizationId);
 }
 seed()
   .catch(() => {

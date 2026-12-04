@@ -78,3 +78,16 @@ Commission each station camera from a ColorChecker Classic on an administrator p
 ## 2026-11-28 — The comparison judges the effect on the face, not taste
 
 Professional draping judges what a color does to the face, and the analyst narrows by dimension rather than testing every color. The kiosk now asks that question only where someone can see the face (the camera preview, or staff with physical drapes) and labels the unassisted, camera-free path as a preference. The comparisons run metal, depth, clarity, then the leaders. The camera trial proposes and the comparison confirms or overrules it; the outcome is stored as `engineCheck` so later studies can measure how often the engine agrees with the eye. Neither the engine's rule nor seasonal analysis itself is validated, so the result remains guidance.
+
+## 2026-12-04 — The kiosk is camera to 16-season result
+
+At the project owner's direction, the kiosk now offers only the camera analysis and shows a 16-season result directly. This supersedes the earlier rules that automated classification stays disabled until validated and that the kiosk offers a manual comparison. The result is labeled a camera estimate, the classifier and its constants are versioned (`season-16-v1`), and the measurement JSON is available to staff so results can be reviewed. When the camera cannot be opened or a reading is unstable, the customer can retry or end the session. The 16 seasons follow the tint/tone/shade model (pure, light, soft, deep for each season) so every season has the same four variants. The result still never shows products on the kiosk; jewelry discovery stays on the phone after registration.
+
+## 2026-12-04 — Development and tests use the hosted Supabase project
+
+At the project owner's direction, the local Docker stack (PostgreSQL, Auth and Storage) is removed. Development, integration and browser tests, and CI all use the hosted Supabase project `djokaatxnkrbqonvjpvk`. This replaces the isolated loopback fixture and departs from strict development/UAT/production separation, which the owner accepted. Consequences:
+
+- Test runs add uniquely named synthetic records (devices, sessions, products, events, `@example.test` staff accounts) to that project and its analytics. Tests never delete or overwrite existing data.
+- Hosted Auth requires email confirmation, so tests and the seed create confirmed identities with the server-only `SUPABASE_SECRET_KEY` through the Auth admin API rather than weakening sign-up settings.
+- Migrations are applied by hand after review (`npm run db:migrate`); CI only checks their status.
+- Before real customer data is collected, a separate production project, or a separate test project, restores the separation.

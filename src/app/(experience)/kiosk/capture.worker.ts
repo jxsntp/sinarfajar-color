@@ -6,13 +6,14 @@ import type { Station } from "@/domains/color-analysis/stations";
 import type { TrialResult } from "@/domains/color-analysis/result";
 import { rankTrial } from "@/domains/color-analysis/trial-ranking";
 import type { ColorStyle } from "@/domains/color-analysis/swatches";
+import { classifySeason, seasonFor, seasonTones, type SeasonResult } from "@/domains/color-analysis/seasons";
 
 export type CaptureResponse =
   | { kind: "ready" }
   | { kind: "sample"; accepted: boolean; reason?: CaptureFailure }
   | {
       kind: "result"; tones?: ReturnType<typeof scoreTones>; trial?: TrialResult; reason?: CaptureFailure;
-      diagnostics?: TrialDiagnostics;
+      season?: SeasonResult; diagnostics?: TrialDiagnostics;
     }
   | { kind: "error" };
 type Command = { kind: "init"; station: Station; style?: ColorStyle } | { kind: "frame"; bitmap: ImageBitmap } | { kind: "finish" };
@@ -60,12 +61,18 @@ self.onmessage = async ({ data }: MessageEvent<Command>) => {
     }
     if (data.kind === "finish") {
       const summary = station?.limits && summarizeCapture(frames, station.limits, station.reference?.mode);
-      const classified = summary && station?.rule && (station.mode === "automatic" || station.mode === "trial")
+      const classified = summary && station?.rule && station.mode === "automatic"
         ? scoreTones(summary.contrast, station.rule) : undefined;
       const reason = !summary ? (frames.length >= (station?.limits?.minFrames ?? 1) ? "unstable" : lastFailure) : undefined;
-      const trial = station?.mode === "trial" && station.calibration && station.paletteVersion && summary && classified
-        ? rankTrial(summary.skinLab, station.paletteVersion, classified, style)
+      // The camera trial estimates one of 16 seasons, then ranks library colors within the season's tone groups.
+      const season = station?.mode === "trial" && summary ? classifySeason({ skin: summary.skin, contrast: summary.contrast }) : null;
+      const tones = season && seasonTones(season.season);
+      const ranked = season && tones && station?.paletteVersion
+        ? rankTrial(summary!.skinLab, station.paletteVersion, {
+            tones, quality: tones.filter((tone) => tone === "vivid" || tone === "dark").length === 1 ? "mixed" : "stable",
+          }, style)
         : undefined;
+      const trial = ranked && season ? { ...ranked, gold: seasonFor(season.season).metal, season: season.season } : undefined;
       const diagnostics = station?.mode === "trial" ? {
         accepted: frames.length, referenced: frames.filter((frame) => frame.reference).length,
         rejected: { ...rejected }, summary: summary ?? null, ...featureSummary(details), frames: details.splice(0),
@@ -73,7 +80,7 @@ self.onmessage = async ({ data }: MessageEvent<Command>) => {
       frames.length = 0;
       for (const key of Object.keys(rejected)) delete rejected[key as CaptureFailure];
       model?.close();
-      send({ kind: "result", reason, tones: classified, trial, diagnostics });
+      send({ kind: "result", reason, tones: classified, trial, season: season ?? undefined, diagnostics });
       return;
     }
     const { bitmap } = data;

@@ -49,11 +49,19 @@ test("publishes catalog photos and shows one visual pick per jewelry category af
   const consent = await db.consent.create({
     data: { organizationId: org.id, sessionId: session.sessionId, granted: true, purpose: "local_camera", version: cameraNotice },
   });
-  const result = rankTrial([56, 18, 26], paletteVersion, { tones: ["pale", "dull"], quality: "stable" })!;
+  // A Light Autumn season estimate: pale and muted tones with yellow gold.
+  const result = {
+    ...rankTrial([56, 18, 26], paletteVersion, { tones: ["pale", "dull"], quality: "stable" })!,
+    gold: "yellow" as const, season: "light-autumn" as const,
+  };
   const token = issue("report");
   const report = await issueReport(session.credential, { result, reportCredential: token, cameraConsentId: consent.id }, host);
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
+    await phone.goto(baseURL + report.reportPath);
+    await expect(phone.getByRole("heading", { name: "Light Autumn", level: 1 })).toBeVisible();
+    await expect(phone.getByText("Musim Gugur Terang")).toBeVisible();
+    await expect(phone.getByText("Aprikot")).toBeVisible();
     await phone.goto(baseURL + report.reportPath + "/discover");
     await expect(phone.getByRole("img", { name: "earring", exact: true })).toHaveCount(0);
     const sample = await db.photoCatalogItem.findFirstOrThrow({ where: { organizationId: org.id, category: "earring", state: "PUBLISHED" } });

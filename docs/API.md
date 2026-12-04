@@ -118,4 +118,6 @@ The versioned report envelope accepts an optional `style` of `both`, `feminine` 
 
 An enrolled manual kiosk can use the experimental camera trial on its configured HTTPS application origin or on localhost in development. `POST /api/kiosk/sessions` returns `trialStation` when eligible. `POST /api/kiosk/report` checks the same eligibility and current session camera consent before resolving exactly three unique ranked swatch IDs and one suggested gold color from the versioned palette.
 
+A `trial` result may carry an optional `season`, one of the 16 season IDs (for example `light-spring` or `dark-winter`). Its two tone groups must equal the season's tone groups in order and its `gold` must equal the season's metal; otherwise the server returns `400 invalid_season`. A season result is stored with method `season-16-v1`, and its snapshot keeps the `season` for the phone report. Any enrolled kiosk on an eligible origin can issue one; a calibrated station of any mode supplies its calibration.
+
 `POST /api/mobile/registration` accepts only a name, email and phone number with a trial report bearer. Repeated submissions retain the original registration. A trial activation without a registration returns `403 registration_required`. Opening either mobile page generates no recommendations. The registration submit action activates discovery from the saved camera result.

@@ -1,6 +1,6 @@
 # Database design baseline
 
-The [Prisma schema](../prisma/schema.prisma) and versioned migrations implement the foundation model. Composite foreign keys include organization identity and enforce the store/device relationship for customer sessions. The development seed upserts two synthetic brands and two in-stock jewelry SKUs for Puri Mall. With the loopback Docker services, it also provisions the demo staff profile and its Sinar Fajar Organization Admin membership after verifying the Supabase Auth identity.
+The [Prisma schema](../prisma/schema.prisma) and versioned migrations implement the foundation model. Composite foreign keys include organization identity and enforce the store/device relationship for customer sessions. The development seed upserts two synthetic brands and two in-stock jewelry SKUs for Puri Mall. With `SUPABASE_SECRET_KEY` and `DEMO_STAFF_PASSWORD` set, it also creates the confirmed demo staff identity through the Auth admin API and provisions its profile and Sinar Fajar Organization Admin membership. Development, tests and CI use the hosted Supabase project; there is no local database stack.
 
 | Records | Relationship and constraint |
 |---|---|
@@ -60,3 +60,5 @@ Product.visibleColors holds optional verified appearance components and source e
 ## Local camera trial registration
 
 A camera trial stores the three resolved swatches and the suggested metal in a labeled `ColorAnalysis.paletteSnapshot` envelope. Older palette snapshots remain arrays. `ColorAnalysis.colorStyle` records the customer-chosen style direction, `both`, `feminine` or `masculine`, and is null for legacy reports. A check constraint limits the values. The style is a customer preference and never an inference from the camera. `ColorAnalysis.metal` stores the metal chosen in the comparison, `yellow` or `white`, and `ColorAnalysis.engineCheck` stores whether the comparison `confirmed`, `split` or `overruled` a local camera trial. Both are null when not applicable and limited by check constraints. `CustomerRegistration` stores name, email and phone separately on a tenant-scoped session key under row-level security. Session erasure and retention delete the associated registration through the foreign key. Registration fields are excluded from analytics and recommendation provider inputs.
+
+Migration `202612040013_signature_accent` is a data-only change: it sets the pilot organization's `accent` to burgundy `#861E2C` when it still holds the previous plum `#61394c`. A camera season result needs no schema change; it is stored in `ColorAnalysis.paletteSnapshot` as a camera trial with a `season` field and method `season-16-v1`.

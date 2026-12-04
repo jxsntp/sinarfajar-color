@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Experiment, Prisma } from "@prisma/client";
 import type { SessionScope } from "../analytics/events";
 
 export type ExperimentName = "kiosk-reveal" | "mobile-ranking";
@@ -8,12 +8,11 @@ export async function experimentPlan(
   organizationId: string,
   name: ExperimentName,
 ) {
-  const rows = await tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "Experiment" WHERE "organizationId"=${organizationId}::uuid AND name=${name} AND state<>'LEGACY'
+  // Lock and read the current plan in one round trip.
+  const [plan] = await tx.$queryRaw<Experiment[]>`
+    SELECT * FROM "Experiment" WHERE "organizationId"=${organizationId}::uuid AND name=${name} AND state<>'LEGACY'
     ORDER BY version DESC LIMIT 1 FOR SHARE`;
-  return rows.length
-    ? tx.experiment.findFirst({ where: { id: rows[0].id, organizationId } })
-    : null;
+  return plan ?? null;
 }
 export async function mobileAssignment(
   tx: Prisma.TransactionClient,

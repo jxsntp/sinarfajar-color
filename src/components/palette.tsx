@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { PaletteSnapshot } from "@/domains/color-analysis/result";
 import {
   experience,
@@ -7,22 +6,6 @@ import {
   type Tone,
 } from "@/domains/sessions/palette";
 
-export function Draping({ tone }: { tone: Tone }) {
-  const [dark, mid, light] = palettes[tone].colors;
-  return (
-    <div
-      className="art"
-      aria-hidden
-      style={
-        { "--dark": dark, "--mid": mid, "--light": light } as CSSProperties
-      }
-    >
-      <i className="ribbon a" />
-      <i className="ribbon b" />
-      <i className="ribbon c" />
-    </div>
-  );
-}
 export function Swatches({
   tone,
   colors,
@@ -83,12 +66,3 @@ export function Gold({ locale, suggested }: { locale: string; suggested?: "yello
   );
 }
 /** An arch of vertical color bands built from the customer's palette, picks first. */
-export function PaletteArch({ colors }: { colors: readonly string[] }) {
-  const bands = colors.slice(0, 7);
-  if (!bands.length) return null;
-  return (
-    <div className="palette-arch" aria-hidden>
-      {bands.map((color, index) => <i key={color + index} style={{ background: color }} />)}
-    </div>
-  );
-}

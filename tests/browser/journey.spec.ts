@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { identity } from "../support/identity";
 const db = new PrismaClient();
 test.afterAll(() => db.$disconnect());
@@ -39,7 +39,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
     };
   });
   await screen.goto("http://127.0.0.1:3308/kiosk");
-  await screen.getByRole("button", { name: "Mulai sesi" }).click();
+  await screen.getByRole("button", { name: "Mulai", exact: true }).click();
   await screen.getByLabel("Kode perangkat").fill(credential);
   const enrollment = screen.waitForResponse((r) =>
     r.url().endsWith("/api/kiosk/enroll"),
@@ -49,67 +49,33 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   const start = screen.waitForResponse((r) =>
     r.url().endsWith("/api/kiosk/sessions"),
   );
-  await screen.getByRole("button", { name: "Mulai sesi" }).click();
+  await screen.getByRole("button", { name: "Mulai", exact: true }).click();
   const session = (await (await start).json()).data;
-  await screen.getByRole("button", { name: "Bandingkan tanpa kamera" }).click();
-  await expect(screen.getByRole("button", { name: "Simpan palet" })).toHaveCount(0);
-  // Without the camera or staff, the comparison asks for a preference, not for the effect on the face.
-  await expect(screen.getByText("Tanpa kamera atau bantuan staf, pilih warna yang lebih ingin Anda kenakan.")).toBeVisible();
-  await expect(screen.getByText(/Hangat atau sejuk · Perbandingan 1 \/ 7/)).toBeVisible();
-  for (const name of ["Keduanya", /Hijau pinus/, /Merah anggur/, /Biru kobalt/, /Ungu anggrek/, "Keduanya", "Keduanya"]) {
-    await screen.getByRole("button", { name }).click();
-  }
-  await expect(screen.getByRole("heading", { name: /Dua kelompok warna/ })).toBeVisible();
-  await expect(screen.getByText("Putih lembut")).toBeVisible();
-  await expect(
-    screen.getByRole("heading", { name: "Palet pribadi Anda" }),
-  ).toBeVisible();
+  await screen.getByRole("button", { name: "Nyalakan kamera" }).click();
+  await expect(screen.getByText("Kamera tidak dapat dibuka. Periksa izin kamera, lalu coba lagi.")).toBeVisible();
+  await expect.poll(() => db.interactionEvent.count({
+    where: { sessionId: session.sessionId, name: "camera_capture_failed" },
+  })).toBe(1);
   expect(
     await db.recommendationRun.count({
       where: { sessionId: session.sessionId },
     }),
   ).toBe(0);
-  await screen.getByRole("button", { name: "Akhiri sesi" }).click();
-  const newSession = screen.waitForResponse((r) =>
-    r.url().endsWith("/api/kiosk/sessions"),
-  );
-  await screen.getByRole("button", { name: "Mulai sesi" }).click();
-  Object.assign(session, (await (await newSession).json()).data);
-  await screen.getByRole("button", { name: "Izinkan kamera" }).click();
-  await expect(
-    screen.getByText(
-      "Kamera tidak tersedia. Anda tetap bisa membandingkan palet.",
-    ),
-  ).toBeVisible();
-  await screen.getByRole("button", { name: "Belum yakin" }).click();
-  await screen.getByRole("button", { name: "Simpan palet" }).click();
-  await expect(
-    screen.getByRole("heading", { name: "Palet pribadi Anda" }),
-  ).toBeVisible();
-  await expect(
-    screen.getByRole("img", { name: "Pindai untuk membuka laporan" }),
-  ).toHaveCount(0);
-  const handoff = screen.waitForResponse((r) =>
-    r.url().endsWith("/api/kiosk/report"),
-  );
-  await screen
-    .getByRole("button", { name: "Buat laporan untuk ponsel" })
-    .click();
-  const { reportPath, reportUrl } = (await (await handoff).json()).data;
+  // The kiosk offers only the camera analysis. The report API still accepts an uncertain result,
+  // so this journey issues one for a customer whose camera was unavailable and follows it on the phone.
+  const handoff = await request.post("/api/kiosk/report", {
+    headers: { Authorization: "Bearer " + session.credential },
+    data: {
+      result: { kind: "uncertain", reason: "capture_unavailable" },
+      reportCredential: "report_" + randomBytes(32).toString("base64url"),
+    },
+  });
+  expect(handoff.ok()).toBeTruthy();
+  const { reportPath, reportUrl } = (await handoff.json()).data;
   expect(reportUrl).toBe("http://127.0.0.1:3308" + reportPath);
-  await expect(
-    screen.getByRole("img", { name: "Pindai untuk membuka laporan" }),
-  ).toBeVisible();
-  await expect
-    .poll(() =>
-      db.interactionEvent.count({
-        where: { sessionId: session.sessionId, name: "qr_displayed" },
-      }),
-    )
-    .toBe(1);
   await screen.getByRole("button", { name: "Akhiri sesi" }).click();
   await expect(
-    screen.getByRole("heading", { name: "Studio Warna" }),
+    screen.getByRole("heading", { name: "Temukan musim warna Anda" }),
   ).toBeVisible();
   expect(
     (

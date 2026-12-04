@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { cameraNotice, cameraTrialFor, currentStation, stationFor } from "@/domains/color-analysis/stations";
 import { rankTrial } from "@/domains/color-analysis/trial-ranking";
+import { seasonTones } from "@/domains/color-analysis/seasons";
 import { readTrial } from "@/domains/color-analysis/result";
 import { isRegistered, registerTrial, registrationInput } from "@/domains/sessions/registration";
 import { customerPrivacy } from "@/domains/privacy/service";
@@ -130,7 +131,7 @@ it("allows the camera trial on the kiosk origin and local development", () => {
   });
   expect(cameraTrialFor({ ...manual, paletteVersion: null }, "kiosk.example.test")).toMatchObject({ mode: "trial", paletteVersion });
   expect(cameraTrialFor(manual, "other.example.test")).toBeUndefined();
-  expect(cameraTrialFor({ ...manual, mode: "research" }, "kiosk.example.test")).toBeUndefined();
+  expect(cameraTrialFor({ ...manual, mode: "research" }, "kiosk.example.test")).toMatchObject({ mode: "trial" });
 });
 
 it("uses a current manual station calibration for the trial and ignores a stale one", () => {
@@ -149,7 +150,8 @@ it("uses a current manual station calibration for the trial and ignores a stale 
     calibration: { revision: "assumed-srgb-d65" }, reference: { mode: "auto" },
   });
   vi.stubEnv("COLOR_STATIONS", JSON.stringify({ [id]: { ...entry, mode: "research" } }));
-  expect(cameraTrialFor(manual, "localhost:3000", currentStation(id))?.calibration?.revision).toBe("assumed-srgb-d65");
+  // A calibrated research station runs the season analysis with its own calibration.
+  expect(cameraTrialFor(manual, "localhost:3000", currentStation(id))?.calibration?.revision).toBe(calibration.revision);
 });
 
 it("gates automatic reports and persists immutable manual swatches with duplicate-safe QR recovery", async () => {
@@ -247,6 +249,26 @@ it("stores the comparison's metal and whether it confirmed the camera trial", as
   await issueReport(trialSession.credential, { ...input, check: "confirmed" }, "localhost:3000");
   expect(await db.colorAnalysis.findUniqueOrThrow({ where: { organizationId_sessionId: scope } }))
     .toMatchObject({ engineCheck: "confirmed", metal: null });
+});
+
+it("stores a camera season estimate and rejects tones or metals that do not match the season", async () => {
+  const { org, key } = await fixture();
+  const session = await startSession(key, "localhost:3000");
+  const scope = { organizationId: org.id, sessionId: session.sessionId };
+  const consent = await db.consent.create({ data: { ...scope, granted: true, purpose: "local_camera", version: cameraNotice } });
+  const tones = seasonTones("dark-winter");
+  expect(tones).toEqual(["dark", "vivid"]);
+  const ranked = rankTrial([40, 10, 12], paletteVersion, { tones, quality: "stable" })!;
+  const result = { ...ranked, gold: "white" as const, season: "dark-winter" as const };
+  const input = { result, reportCredential: issue("report"), cameraConsentId: consent.id };
+  await expect(issueReport(session.credential, { ...input, result: { ...result, gold: "yellow" } }, "localhost:3000"))
+    .rejects.toMatchObject({ code: "invalid_season" });
+  await expect(issueReport(session.credential, { ...input, result: { ...result, season: "light-spring" } }, "localhost:3000"))
+    .rejects.toMatchObject({ code: "invalid_season" });
+  await issueReport(session.credential, input, "localhost:3000");
+  const saved = await db.colorAnalysis.findUniqueOrThrow({ where: { organizationId_sessionId: scope } });
+  expect(saved).toMatchObject({ methodVersion: "season-16-v1", source: "AUTOMATIC", toneGroups: ["dark", "vivid"] });
+  expect(readTrial(saved.paletteSnapshot)).toMatchObject({ season: "dark-winter", gold: "white" });
 });
 
 it("hands off ranked camera colors and requires three-field registration before jewelry discovery", async () => {
