@@ -82,6 +82,8 @@ export function cameraTrialFor(
     mode: "trial", preview: true, paletteVersion, methodVersion: trialMethod,
     calibration: calibrated?.calibration ?? assumedSrgb,
     limits: fixtureLimits, rule: fixtureRule,
+    // A gray card in the reference square white-balances each frame. It is optional unless the station's
+    // calibration was made with one: without it the camera's own white balance is used.
     reference: { region: grayReferenceRegion, mode: calibrated?.whiteReference ? "required" : "auto" },
     ...(calibrated?.camera ? { camera: calibrated.camera } : {}),
   };

@@ -5,14 +5,19 @@ import QRCode from "qrcode";
 import Image from "next/image";
 import type { messages } from "@/domains/organizations/branding";
 import { visibleEvent, recoverEvents } from "@/lib/client-events";
+import { useInteractionTracking } from "@/lib/interaction-tracking";
 import { Button } from "@/components/ui/button";
 import { SeasonAxesView, SeasonResultCard } from "@/components/season";
 import { seasonCopy } from "@/domains/sessions/season-copy";
-import { seasonFor, seasonIds, type SeasonResult } from "@/domains/color-analysis/seasons";
+import { seasonFor, seasonIds, type SeasonId, type SeasonResult } from "@/domains/color-analysis/seasons";
+import { cameraAgreement, drapeShortlist, recheckShortlist, type DrapePick, type DrapeShortlist } from "@/domains/color-analysis/season-draping";
+import { seasonTrial } from "@/domains/color-analysis/trial-ranking";
+import type { Lab } from "@/domains/color-analysis/swatches";
 import type { Station } from "@/domains/color-analysis/stations";
 import type { CaptureFailure } from "@/domains/color-analysis/measurement";
 import type { TrialResult } from "@/domains/color-analysis/result";
 import { SeasonCamera, type SeasonReadout } from "./season-camera";
+import { SeasonDrape } from "./season-drape";
 
 type Session = {
   sessionId: string;
@@ -24,8 +29,16 @@ type Session = {
   trialStation?: Station;
   cameraNotice: string;
 };
-type Step = "privacy" | "camera" | "result";
-type Outcome = { trial: TrialResult; season: SeasonResult; readout: SeasonReadout };
+type Step = "privacy" | "camera" | "drape" | "result";
+/** The camera's measurement, before the customer confirms a season. */
+type Measured = { trial: TrialResult; season: SeasonResult; readout: SeasonReadout; skin?: Lab; shortlist: DrapeShortlist };
+/** `trial` is the confirmed season's result; `picks` is empty when the comparison could not run. */
+type Outcome = Measured & { picks: DrapePick[]; confirmed: boolean };
+/**
+ * The customer's answer to "do these colors suit you?". The report is issued only once they accept a
+ * result, so the QR always opens the season they are satisfied with; one re-comparison is offered.
+ */
+type Fit = "pending" | "rejected" | "accepted";
 
 async function post<T>(path: string, credential?: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/kiosk/" + path, {
@@ -50,9 +63,11 @@ const wheelStyle = {
     `${hex} ${(i / wheel.length) * 100}% ${((i + 1) / wheel.length) * 100}%`).join(", ") + ")",
 } as CSSProperties;
 
-export function Studio({ t, enrolled, locale, showTestReportLink }: {
+export function Studio({ t, enrolled, autoConnect = false, locale, showTestReportLink }: {
   t: ReturnType<typeof messages>;
   enrolled: boolean;
+  /** Local development only: connect this browser as a kiosk without a device key. */
+  autoConnect?: boolean;
   locale: string;
   showTestReportLink: boolean;
 }) {
@@ -61,7 +76,10 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
   const [connected, setConnected] = useState(enrolled);
   const [session, setSession] = useState<Session | null>(null);
   const [step, setStep] = useState<Step>("privacy");
+  const [measured, setMeasured] = useState<Measured | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [fit, setFit] = useState<Fit>("pending");
+  const [rechecked, setRechecked] = useState(false);
   const [failure, setFailure] = useState<CaptureFailure | "error">();
   // Remounts the camera on retry after it failed to open.
   const [cameraKey, setCameraKey] = useState(0);
@@ -78,6 +96,7 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
   const handoffRef = useRef<HTMLElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const cameraStation = session?.trialStation;
+  useInteractionTracking(session?.credential, session?.sessionId);
 
   function clear() {
     request.current?.abort();
@@ -85,7 +104,10 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
     pendingReport.current = null;
     setSession(null);
     setStep("privacy");
+    setMeasured(null);
     setOutcome(null);
+    setFit("pending");
+    setRechecked(false);
     setFailure(undefined);
     setConsent(undefined);
     setQr(null);
@@ -93,6 +115,13 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
     setBusy(false);
     setError("");
   }
+  // A local development kiosk connects itself once per page load, including after its device is revoked.
+  const autoConnecting = useRef(false);
+  useEffect(() => {
+    if (connected || !autoConnect || autoConnecting.current) return;
+    autoConnecting.current = true;
+    void post("enroll").then(() => setConnected(true)).catch(() => {});
+  }, [autoConnect, connected]);
   useEffect(() => {
     if (!connected) return;
     const ping = () => {
@@ -233,11 +262,43 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
     setFailure(undefined);
     setCameraKey((key) => key + 1);
   }
-  function finish(next: Outcome) {
-    setOutcome(next);
+  function measure(next: Omit<Measured, "shortlist">) {
+    setMeasured({ ...next, shortlist: drapeShortlist(next.season.axes) });
     setFailure(undefined);
+    setStep("drape");
+  }
+  /** Builds the confirmed season's result; the camera's own result when the comparison could not run. */
+  function confirm(season: SeasonId | null, picks: DrapePick[]) {
+    if (!measured) return;
+    const camera = measured.season.season;
+    const chosen = season && season !== camera && measured.skin
+      ? seasonTrial(measured.skin, measured.trial.paletteVersion, season) : undefined;
+    const confirmed = Boolean(season) && (season === camera || Boolean(chosen));
+    const trial = confirmed ? { ...(chosen ?? measured.trial), cameraSeason: camera } : measured.trial;
+    const next = { ...measured, trial, picks, confirmed };
+    setOutcome(next);
+    setFit("pending");
     setStep("result");
-    handoff(false, next.trial);
+  }
+  /** Records the fit answer; a first "not really" offers one more comparison before the report. */
+  function answerFit(suits: boolean) {
+    if (!session || !outcome) return;
+    void visibleEvent(session.credential, suits ? "color_fit_yes" : "color_fit_no", undefined, session.sessionId);
+    if (!suits && !rechecked && measured?.skin && outcome.trial.season) { setFit("rejected"); return; }
+    accept();
+  }
+  function accept() {
+    setFit("accepted");
+    handoff(false, outcome?.trial);
+  }
+  /** Compares again without the rejected season. */
+  function recheck() {
+    if (!measured || !outcome?.trial.season) return;
+    setMeasured({ ...measured, shortlist: recheckShortlist(measured.season.axes, outcome.trial.season) });
+    setRechecked(true);
+    setOutcome(null);
+    setFit("pending");
+    setStep("drape");
   }
   function handoff(recover = false, trial = outcome?.trial) {
     if (!session || !trial) return;
@@ -265,6 +326,7 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
     void post("reset", session.credential).catch(() => {});
   }
   const failureText = failure === "no_face" ? text.noFace
+    : failure === "pose" ? text.poseFailed
     : failure === "reference" ? text.referenceFailed
     : failure === "camera_denied" || failure === "error" ? text.cameraFailed
     : failure ? text.unstable : "";
@@ -285,7 +347,7 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
             <p className="lede">{text.notice}</p>
             <p>{text.estimate}</p>
             {cameraStation
-              ? <Button className="action" onClick={openCamera} disabled={busy}>{text.startCamera}</Button>
+              ? <Button className="action" data-track="camera-start" onClick={openCamera} disabled={busy}>{text.startCamera}</Button>
               : <p role="status">{text.unavailable}</p>}
           </>}
           {session && step === "camera" && <>
@@ -295,14 +357,32 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
             {failure && <div className="season-failure">
               <p role="status">{failureText}</p>
               {/* A capture closes the camera, so every retry reopens it. */}
-              <button className="action" onClick={retry}>{text.retry}</button>
+              <button className="action" data-track="camera-retry" onClick={retry}>{text.retry}</button>
             </div>}
           </>}
-          {session && step === "result" && outcome && <div ref={resultRef}>
-            <SeasonResultCard season={outcome.season.season} locale={locale} headingLevel={1} />
+          {session && step === "drape" && <>
+            <p className="eyebrow">{text.eyebrow}</p>
+            <h1>{text.drapeTitle}</h1>
+            <p className="lede">{text.drapeIntro}</p>
+          </>}
+          {session && step === "result" && outcome?.trial.season && <div ref={resultRef}>
+            <SeasonResultCard season={outcome.trial.season} locale={locale} headingLevel={1} snapshot />
+            {fit === "pending" ? <section className="color-fit" aria-label={text.fitQuestion}>
+              <p>{text.fitQuestion}</p>
+              <div>
+                <button className="action" disabled={busy} data-track="fit-yes" onClick={() => answerFit(true)}>{text.fitYes}</button>
+                <button className="text-button" disabled={busy} data-track="fit-no" onClick={() => answerFit(false)}>{text.fitNo}</button>
+              </div>
+            </section> : fit === "rejected" ? <section className="color-fit" aria-label={text.fitRecheckIntro}>
+              <p>{text.fitRecheckIntro}</p>
+              <div>
+                <button className="action" data-track="fit-recheck" onClick={recheck}>{text.fitRecheck}</button>
+                <button className="text-button" data-track="fit-keep" onClick={accept}>{text.fitKeep}</button>
+              </div>
+            </section> : <p className="color-fit" role="status">{text.fitThanks}</p>}
           </div>}
           {session && <div className="session-footer">
-            <button className="text-button" onClick={reset}>{t.reset}</button>
+            <button className="text-button" data-track="session-end" onClick={reset}>{t.reset}</button>
           </div>}
           {error && <p role="alert">{error}</p>}
         </div>
@@ -314,28 +394,38 @@ export function Studio({ t, enrolled, locale, showTestReportLink }: {
             </figure>
           ) : step === "camera" && cameraStation ? (
             <SeasonCamera key={cameraKey} station={cameraStation} text={text} fixture={showTestReportLink} onFailure={failed}
-              onResult={(trial, season, readout) => finish({ trial, season, readout })} />
+              onResult={(trial, season, readout, skin) => measure({ trial, season, readout, skin })} />
+          ) : step === "drape" && cameraStation && measured ? (
+            <SeasonDrape key={rechecked ? "recheck" : "first"} station={cameraStation} shortlist={measured.shortlist} text={text}
+              onDone={confirm} onFailure={() => confirm(null, [])} />
           ) : step === "result" && outcome ? (
             <div className="result-aside">
               <section className="handoff" tabIndex={-1} ref={handoffRef} aria-label={t.scan}>
-                {qr ? <>
+                {fit !== "accepted" ? <p className="preparing">{text.fitPending}</p> : qr ? <>
                   <Image unoptimized ref={qrRef} className="qr" src={qr.image} width={250} height={250} alt={t.scan} />
                   <p>{text.scan}</p>
                   {showTestReportLink && <a className="text-button" href={qr.url} target="_blank" rel="noopener noreferrer">
                     {text.openTestReport}</a>}
                 </> : recoverable ? <>
-                  <button className="action" disabled={busy} onClick={() => handoff(true)}>{text.recover}</button>
-                  <button className="text-button" disabled={busy} onClick={() => handoff()}>{text.retry}</button>
+                  <button className="action" data-track="qr-recover" disabled={busy} onClick={() => handoff(true)}>{text.recover}</button>
+                  <button className="text-button" data-track="qr-retry" disabled={busy} onClick={() => handoff()}>{text.retry}</button>
                 </> : <p className="preparing">{text.preparing}</p>}
               </section>
               <SeasonAxesView axes={outcome.season.axes} locale={locale} />
-              {outcome.season.confidence === "close" && <p className="season-close">
+              {!outcome.confirmed && outcome.season.confidence === "close" && <p className="season-close">
                 {text.close} {outcome.season.ranked.slice(1, 3).map(({ season }) => seasonFor(season).name.en).join(", ")}
               </p>}
-              <p className="estimate-note">{text.estimate}</p>
+              <p className="estimate-note">{outcome.confirmed ? text.confirmed : text.unconfirmed}</p>
               <details className="readout">
-                <summary>{text.details}</summary>
-                <pre>{JSON.stringify({ ...outcome.readout, name: seasonFor(outcome.season.season).name[lang] }, null, 2)}</pre>
+                <summary data-track="staff-readout">{text.details}</summary>
+                <pre>{JSON.stringify({
+                  ...outcome.readout,
+                  draping: {
+                    shortlist: outcome.shortlist, picks: outcome.picks, confirmed: outcome.trial.season,
+                    agreement: outcome.confirmed && outcome.trial.season ? cameraAgreement(outcome.season.season, outcome.trial.season) : null,
+                  },
+                  name: outcome.trial.season ? seasonFor(outcome.trial.season).name[lang] : null,
+                }, null, 2)}</pre>
               </details>
             </div>
           ) : null}

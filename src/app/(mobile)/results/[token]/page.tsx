@@ -9,6 +9,7 @@ import { colorStyles, styleLabels, toneLabels, tones } from "@/domains/color-ana
 import { ReportOpen } from "./report-open";
 import { PrivacyControls } from "./privacy-controls";
 import { ReportTools } from "./report-tools";
+import { ReportFit } from "./report-fit";
 import Link from "next/link";
 import { SeasonResultCard } from "@/components/season";
 import { seasonFor } from "@/domains/color-analysis/seasons";
@@ -49,7 +50,9 @@ export default async function Report({
     <div className="mobile-report">
       {season ? <>
         <SeasonResultCard season={season.id} locale={brand.locale} headingLevel={1} />
-        <p className="estimate-note">{seasonCopy(brand.locale).estimate}</p>
+        {/* A season confirmed by draping records the camera's agreement. */}
+        <p className="estimate-note">{analysis.engineCheck ? seasonCopy(brand.locale).confirmed : seasonCopy(brand.locale).unconfirmed}</p>
+        <ReportFit token={token} locale={brand.locale} />
       </> : <>
         <h1>{t.result}</h1>
         <h2>{style ? heading + " · " + styleLabels[style][lang] : heading}</h2>
@@ -61,6 +64,7 @@ export default async function Report({
       </>}
       <Link
         className="action mobile-action"
+        data-track="report-discover"
         prefetch={false}
         href={"/results/" + token + "/discover"}
       >

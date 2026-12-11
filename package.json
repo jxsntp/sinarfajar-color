@@ -19,7 +19,9 @@
     "test:e2e": "playwright test",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts"
+    "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
+    "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts",
+    "catalog:samples": "tsx --env-file-if-exists=.env scripts/load-sample-products.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5",

@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { CatalogEditor } from "./editor";
 import { ImportForm } from "./import-form";
 import { visibleColors } from "@/domains/catalog/visible-colors";
+import { photoUrl } from "@/domains/catalog/photo";
+import type { ProductRow } from "./editor";
 export default async function Catalog({
   searchParams,
 }: {
@@ -51,33 +53,46 @@ export default async function Catalog({
       take: 12,
     }),
   ]);
-  const rows = products
+  const rows: ProductRow[] = products
     .slice(0, 30)
     .map((p) => ({
       sku: p.sku,
       barcode: p.barcode ?? "",
       name: p.name,
+      collection: p.collection ?? "",
       archived: p.archived,
       brand: p.brand.name,
       manufacturer: p.manufacturer?.name ?? "",
       category: p.category,
+      jewelryType: p.jewelryType ?? "",
       goldColor: p.goldColor,
-      purity: p.purity,
+      shape: p.shape ?? "",
+      profile: p.profile ?? "",
+      direction: p.direction ?? "",
+      hasStone: p.hasStone === null ? "" : p.hasStone ? "true" : "false",
+      stoneColor: p.stoneColor ?? "",
+      finish: p.finish ?? "",
+      styleTags: p.styleTags,
+      occasionTags: p.occasionTags,
+      material: p.material ?? "",
+      purity: p.purity ?? "",
+      size: p.size ?? "",
+      lengthMm: p.lengthMm?.toString() ?? "",
+      widthMm: p.widthMm?.toString() ?? "",
       weightGrams: p.weightGrams?.toString() ?? "",
       gemstones: p.gemstones ?? "",
       visibleColors: visibleColors(p.visibleColors),
-      styleTags: p.styleTags.join("|"),
-      occasionTags: p.occasionTags.join("|"),
       price: p.stock[0]?.price.toFixed(2) ?? "",
-      onHand: String(p.stock[0]?.onHand ?? 0),
+      onHand: p.stock[0] ? String(p.stock[0].onHand) : "",
       displayLocation: p.stock[0]?.displayLocation ?? "",
+      productUrl: p.productUrl ?? "",
       photoPath: p.images[0]?.storagePath ?? "",
     }));
   const link = (n: number) =>
     "?" + new URLSearchParams({ store: storeId, q, page: String(n) });
   return (
     <>
-      <h2>Product catalog</h2>
+      <h2>Katalog produk</h2>
       <Link href={"/admin/catalog/photos?" + new URLSearchParams({ store: storeId })}>Manage photo catalog</Link>
       <form className="controls">
         <label>
@@ -91,21 +106,22 @@ export default async function Catalog({
           </select>
         </label>
         <label>
-          SKU or product name
+          Cari kode atau nama produk
           <input name="q" defaultValue={q} />
         </label>
-        <button className="text-button">Filter</button>
+        <button className="text-button">Cari</button>
       </form>
       <CatalogEditor
         key={storeId + q + page}
         rows={rows}
         storeId={storeId}
+        photoBase={photoUrl("")}
         brands={brands.map(({ id, name }) => ({ id, name }))}
         makers={makers.map(({ id, name }) => ({ id, name }))}
       />
       <nav>
-        {page > 1 && <Link href={link(page - 1)}>Previous page</Link>}
-        {products.length > 30 && <Link href={link(page + 1)}>Next page</Link>}
+        {page > 1 && <Link href={link(page - 1)}>Halaman sebelumnya</Link>}
+        {products.length > 30 && <Link href={link(page + 1)}>Halaman berikutnya</Link>}
       </nav>
       <ImportForm storeId={storeId} />
       <h2>Recent changes</h2>

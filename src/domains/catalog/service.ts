@@ -90,30 +90,48 @@ export async function saveProduct(
     manufacturerId: maker?.id ?? null,
     category: input.category,
     goldColor: input.goldColor,
-    purity: input.purity,
+    purity: input.purity ?? null,
+    collection: input.collection ?? null,
+    jewelryType: input.jewelryType ?? null,
+    shape: input.shape ?? null,
+    profile: input.profile ?? null,
+    direction: input.direction ?? null,
+    hasStone: input.hasStone ?? null,
+    stoneColor: input.stoneColor ?? null,
+    finish: input.finish ?? null,
+    material: input.material ?? null,
+    size: input.size ?? null,
+    lengthMm: input.lengthMm ?? null,
+    widthMm: input.widthMm ?? null,
+    productUrl: input.productUrl ?? null,
     weightGrams: input.weightGrams ?? null,
     gemstones: input.gemstones ?? null,
     ...(input.visibleColors === undefined ? {} : { visibleColors: snapshot(input.visibleColors) }),
     styleTags: input.styleTags,
     occasionTags: input.occasionTags,
   };
+  if (input.price === undefined && (input.onHand !== undefined || input.displayLocation))
+    throw new HttpError(400, "price_required_for_stock");
   const product = await tx.product.upsert({
     where: { organizationId_sku: key },
     create: { ...key, ...fields },
     update: fields,
   });
-  const inventoryKey = { ...scopeKey, productId: product.id };
-  const stock = {
-    price: input.price,
-    onHand: input.onHand,
-    verifiedAt: new Date(),
-    displayLocation: input.displayLocation ?? null,
-  };
-  await tx.inventory.upsert({
-    where: { organizationId_storeId_productId: inventoryKey },
-    create: { ...inventoryKey, ...stock },
-    update: stock,
-  });
+  // Without a price the product is catalogued only; its store stock is left as it was.
+  if (input.price !== undefined) {
+    const inventoryKey = { ...scopeKey, productId: product.id };
+    const stock = {
+      price: input.price,
+      onHand: input.onHand ?? 0,
+      verifiedAt: new Date(),
+      displayLocation: input.displayLocation ?? null,
+    };
+    await tx.inventory.upsert({
+      where: { organizationId_storeId_productId: inventoryKey },
+      create: { ...inventoryKey, ...stock },
+      update: stock,
+    });
+  }
   if (input.photoPath !== before?.images[0]?.storagePath) {
     await tx.productImage.deleteMany({
       where: { organizationId, productId: product.id },
@@ -244,6 +262,12 @@ export class ProductCatalogService {
       visibleColors: visibleColors(p.visibleColors),
       styleTags: p.styleTags,
       occasionTags: p.occasionTags,
+      jewelryType: p.jewelryType,
+      shape: p.shape,
+      profile: p.profile,
+      direction: p.direction,
+      hasStone: p.hasStone,
+      finish: p.finish,
       photoPath: p.images.at(0)?.storagePath ?? null,
     }));
   }
@@ -258,4 +282,7 @@ export class ProductCatalogService {
   }
 }
 type CatalogCandidate = Awaited<ReturnType<ProductCatalogService["eligible"]>>[number];
-export type Candidate = Omit<CatalogCandidate, "visibleColors"> & { visibleColors?: VisibleColor[] };
+type StyleAttributes = "jewelryType" | "shape" | "profile" | "direction" | "hasStone" | "finish";
+/** Stored evaluation cases predate the styling attributes, so they are optional here. */
+export type Candidate = Omit<CatalogCandidate, "visibleColors" | StyleAttributes> &
+  Partial<Pick<CatalogCandidate, StyleAttributes>> & { visibleColors?: VisibleColor[] };

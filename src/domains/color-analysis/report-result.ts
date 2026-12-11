@@ -6,6 +6,7 @@ import { manualMethod, paletteFor, paletteSnapshot, type ColorStyle, type Tone }
 import { toneInput, type ColorResultInput } from "./result";
 import { seasonFor, seasonMethod, seasonTones } from "./seasons";
 import type { EngineCheck, MetalChoice } from "./draping";
+import { cameraAgreement } from "./season-draping";
 import { palettes } from "../sessions/palette";
 
 export async function resolveColorResult(
@@ -63,6 +64,8 @@ export async function resolveColorResult(
   if (input.kind === "trial") {
     const ranked = input.swatchIds.flatMap((id) => swatches.filter((swatch) => swatch.id === id && swatch.tone !== null));
     if (ranked.length !== 3) throw new HttpError(400, "invalid_palette");
+    // A camera agreement belongs to a confirmed season.
+    if (input.cameraSeason && !input.season) throw new HttpError(400, "invalid_season");
     // A season estimate fixes its tone groups and metal.
     if (input.season) {
       const expected = seasonTones(input.season);
@@ -70,7 +73,9 @@ export async function resolveColorResult(
         throw new HttpError(400, "invalid_season");
     }
     return {
-      ...base, source: "AUTOMATIC" as const, methodVersion: input.season ? seasonMethod : trialMethod, calibrationVersion: trialStation?.calibration?.revision ?? null,
+      ...base, source: "AUTOMATIC" as const, methodVersion: input.season ? seasonMethod : trialMethod,
+      // A draped result records whether the customer kept the camera's season.
+      ...(input.season && input.cameraSeason ? { engineCheck: cameraAgreement(input.cameraSeason, input.season) } : {}), calibrationVersion: trialStation?.calibration?.revision ?? null,
       toneGroups, paletteVersion: input.paletteVersion, quality: "experimental",
       uncertain: input.quality === "mixed",
       palette: ranked.map(({ display }) => display),

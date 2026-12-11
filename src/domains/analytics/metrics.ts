@@ -251,6 +251,12 @@ export function summarize(
         matchesEvent(session, event, second, productIds),
     );
   };
+  // A customer may answer on the kiosk and again on the phone; the latest answer counts.
+  const fitAnswer = (session: SessionFact) => session.events
+    .filter((event) => event.name === "color_fit_yes" || event.name === "color_fit_no")
+    .reduce<{ name: string; at: number } | undefined>((latest, event) => !latest || event.at >= latest.at ? event : latest, undefined)?.name;
+  const fitAnswered = rows.filter((session) => fitAnswer(session)).length;
+  const suited = rows.filter((session) => fitAnswer(session) === "color_fit_yes").length;
   const events = [
     count(
       "Store visitors",
@@ -274,6 +280,8 @@ export function summarize(
       analysis,
     ),
     count("Kiosk starts without a completed analysis", started - completed),
+    count("Color fit answers", fitAnswered),
+    rate("Colors suit me", suited, fitAnswered),
     count(
       "Completed analyses without a mobile open",
       completed - matchingCount(rows, "complete", "open"),

@@ -67,10 +67,21 @@ const cast = (rgb: RGB, gains: RGB): RGB =>
   rgb.map((v, i) => Math.min(255, encode(linear(v / 255) * gains[i]))) as unknown as RGB;
 type Scene = {
   skin?: RGB; brow?: [RGB, RGB]; card?: RGB; rightCheek?: RGB; hair?: boolean; gains?: RGB; lips?: RGB;
+  /** Iris color painted around both iris centers, and a hair color painted in a band above the face. */
+  iris?: RGB; hairBand?: RGB;
 };
+const irisCenters = [{ x: 0.43, y: 0.45 }, { x: 0.57, y: 0.45 }];
+const irisRadius = 0.02;
+/** A face whose iris ring points and upper forehead corners are placed for iris and hair sampling. */
+function featureFace() {
+  const ring = (center: Point, first: number) => Object.fromEntries([0, 1, 2, 3].map((i) => [first + i, {
+    x: center.x + irisRadius * Math.cos((Math.PI * i) / 2), y: center.y + irisRadius * Math.sin((Math.PI * i) / 2),
+  }]));
+  return face({ ...ring(irisCenters[0], 469), ...ring(irisCenters[1], 474), 109: { x: 0.44, y: 0.2 }, 338: { x: 0.56, y: 0.2 } });
+}
 function paint({
   skin = [196, 150, 126], brow = [[52, 40, 36], [120, 92, 80]], card = [128, 128, 128], rightCheek, hair, gains = [1, 1, 1],
-  lips = [168, 92, 96],
+  lips = [168, 92, 96], iris, hairBand,
 }: Scene = {}) {
   const data = new Uint8ClampedArray(size * size * 4);
   const inside = (x: number, y: number, [cx, cy, rx, ry]: readonly number[], grow = 1.15) =>
@@ -80,7 +91,9 @@ function paint({
     for (let x = 0; x < size; x++) {
       const checker = (x + y) % 2 === 0;
       let rgb: RGB = skin;
-      if (inside(x, y, shapes.leftBrow) || inside(x, y, shapes.rightBrow)) rgb = checker ? brow[0] : brow[1];
+      if (iris && irisCenters.some((c) => Math.hypot(x / size - c.x, y / size - c.y) <= irisRadius)) rgb = iris;
+      else if (hairBand && y / size >= 0.02 && y / size <= 0.14 && x / size >= 0.43 && x / size <= 0.57) rgb = hairBand;
+      else if (inside(x, y, shapes.leftBrow) || inside(x, y, shapes.rightBrow)) rgb = checker ? brow[0] : brow[1];
       else if (rightCheek && inside(x, y, shapes.rightCheek)) rgb = rightCheek;
       else if (hair && inside(x, y, shapes.forehead)) rgb = checker ? [30, 24, 20] : skin;
       else if (inside(x, y, [0.5, 0.75, 0.065, 0.022], 1)) rgb = lips;
@@ -160,6 +173,9 @@ describe("face regions", () => {
     expect(sampleFace(image, [], srgb, limits)).toEqual({ error: "no_face" });
     expect(sampleFace(image, [face(), face()], srgb, limits)).toEqual({ error: "multiple_faces" });
     expect(sampleFace(image, [face({ 1: { x: 0.58, y: 0.58 } })], srgb, limits)).toMatchObject({ error: "pose" });
+    // A face narrower than a sixth of the frame is too far away to sample.
+    const far = face({ 234: { x: 0.42, y: 0.5 }, 454: { x: 0.58, y: 0.5 } });
+    expect(sampleFace(image, [far], srgb, limits)).toMatchObject({ error: "pose" });
     expect(sampleFace(paint({ rightCheek: [120, 90, 80] }), [face()], srgb, limits)).toMatchObject({ error: "lighting" });
   });
 
@@ -182,6 +198,31 @@ describe("face regions", () => {
     expect(sampleFace(noCard, [face()], srgb, limits, required)).toMatchObject({ error: "reference" });
     const wide = [face({ 454: { x: 0.78, y: 0.5 } })];
     expect(sampleFace(paint(), wide, srgb, limits, required)).toMatchObject({ error: "reference" });
+  });
+});
+
+describe("hair and eyes", () => {
+  it("measures iris and hair lightness when they are visible", () => {
+    const iris: RGB = [70, 48, 36], hairBand: RGB = [34, 28, 26];
+    const frame = frameOf(sampleFace(paint({ iris, hairBand }), [featureFace()], srgb, limits));
+    expect(frame.eyes).toBeCloseTo(pixelLab(iris, srgb)[0], 1);
+    expect(frame.hair).toBeCloseTo(pixelLab(hairBand, srgb)[0], 1);
+  });
+
+  it("leaves hair unmeasured under a light head covering and eyes unmeasured without iris landmarks", () => {
+    const covered = frameOf(sampleFace(paint({ hairBand: [232, 226, 220] }), [featureFace()], srgb, limits));
+    expect(covered.hair).toBeUndefined();
+    const noIris = frameOf(sampleFace(paint(), [featureFace().slice(0, 468)], srgb, limits));
+    expect(noIris.eyes).toBeUndefined();
+  });
+
+  it("summarizes hair and eyes only when at least half of the frames measured them", () => {
+    const base = { sides: [0.25, 0.25] as [number, number], skin: [62, 12, 18] as Lab };
+    const measured = summarizeCapture([
+      { ...base, eyes: 30, hair: 20 }, { ...base, eyes: 32 }, { ...base, eyes: 34 },
+    ], limits)!;
+    expect(measured.eyes).toBe(32);
+    expect(measured.hair).toBeNull();
   });
 });
 

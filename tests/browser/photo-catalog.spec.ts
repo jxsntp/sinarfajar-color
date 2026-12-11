@@ -62,6 +62,13 @@ test("publishes catalog photos and shows one visual pick per jewelry category af
     await expect(phone.getByRole("heading", { name: "Light Autumn", level: 1 })).toBeVisible();
     await expect(phone.getByText("Musim Gugur Terang")).toBeVisible();
     await expect(phone.getByText("Aprikot")).toBeVisible();
+    // A season saved without draping is labeled as an unconfirmed camera estimate.
+    await expect(phone.getByText("Perkiraan kamera yang belum dibandingkan di wajah Anda.")).toBeVisible();
+    await phone.getByRole("button", { name: "Kurang cocok" }).click();
+    await expect(phone.getByText("Terima kasih atas masukan Anda.")).toBeVisible();
+    await expect.poll(() => db.interactionEvent.count({
+      where: { sessionId: session.sessionId, name: "color_fit_no", channel: "MOBILE" },
+    })).toBe(1);
     await phone.goto(baseURL + report.reportPath + "/discover");
     await expect(phone.getByRole("img", { name: "earring", exact: true })).toHaveCount(0);
     const sample = await db.photoCatalogItem.findFirstOrThrow({ where: { organizationId: org.id, category: "earring", state: "PUBLISHED" } });

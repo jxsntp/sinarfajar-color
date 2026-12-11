@@ -314,3 +314,50 @@ Verified: typecheck, lint, 54 unit tests, the seed against the live project (sta
   - Test timeouts are longer. In development, transactions get at least a minute (`transactionTime` in `src/lib/db.ts`); hosted limits are unchanged.
   - The kiosk browser test matches the season name exactly, because the staff readout JSON also contains it.
 - **Storage bucket:** with the project owner's approval, the public `product-photos` bucket was created on the hosted project (4 MiB limit; PNG, JPEG and WebP only). The photo integration test and both photo browser tests then passed. All 40 integration and 8 browser tests now pass against hosted Supabase.
+
+### Season draping, calibration, hair and eyes, and color fit feedback (9 December 2026)
+
+Customers said their season colors did not suit them, and 13 of the first 15 live results were cool seasons. See DECISIONS.md, 2026-12-09.
+
+- **Draping confirmation:** after the capture, the kiosk shows the live face framed by two seasons' colors, three times (warm against cool, then the nearest seasons of the chosen temperature). `src/domains/color-analysis/season-draping.ts` holds the order; `src/app/(experience)/kiosk/season-drape.tsx` the screen. The kiosk sends the camera's season with the confirmed one and the server stores the agreement in `engineCheck`.
+- **Calibration:** the season analysis requires the gray card in every frame.
+- **Hair and eyes:** `sampleIris` and `sampleHair` in `regions.ts` measure iris and hair lightness; `seasonAxes` uses them for depth and clarity when at least half of the frames measured them. Method `season-16-v2`.
+- **Feedback:** "Do these colors suit you?" on the kiosk result and the phone report, recorded as `color_fit_yes` / `color_fit_no`, with "Colors suit me" and "Color fit answers" in the dashboard metrics.
+
+Not yet done: fitting the scale constants on analyst-labeled customers (step 4 of the plan). The hair and iris midpoints are starting values. Draping and capture have not been tried on real faces or store hardware; automated tests use a face fixture.
+
+### Local kiosk connects itself (9 December 2026)
+
+At the project owner's request, a kiosk opened on localhost in development no longer needs a device key. `POST /api/kiosk/enroll` without a key registers a "Local development kiosk" device and sets the device cookie, only with `APP_ENV=development` on a loopback host (`src/domains/devices/development.ts`). Hosted kiosks are unchanged. `LOCAL_KIOSK_AUTOCONNECT=false` turns it off; the browser tests set it so they still cover manual enrollment. Each new browser profile registers its own device row in the shared database.
+
+Verified in the running app: the kiosk connected without a key and started a session.
+
+### Automatic face-metered exposure removed (9 December 2026)
+
+At the project owner's request, the kiosk no longer steers camera exposure from the face (the "Adjusting to the light…" step). The camera keeps its own automatic exposure, a calibrated station still applies its fixed settings, and the gray card still balances every frame. Removed `src/domains/color-analysis/exposure.ts` and its unit test.
+
+### Capture no longer switches the webcam to manual exposure (9 December 2026)
+
+On the owner's Windows webcam the kiosk picture went dark when a capture started and the capture failed. The capture had switched the camera to manual exposure at its current exposure time, which drops the automatic gain on many webcams. The kiosk now leaves exposure and white balance automatic; a calibrated station still applies its configured settings when the camera opens.
+
+## 10 December 2026 — First-version release changes
+
+- **Device management:** `/admin` lists every kiosk and POS device with store, status, last seen and key expiry, and lets an admin register, rename, issue a new key (the old one stops working) or revoke a device. A new key is shown once, with "Use this browser as this kiosk".
+- **Admin accounts:** `npm run admin:create -- <email>` with `ADMIN_PASSWORD` creates or promotes an Organization Admin.
+- **Kiosk flow:** the result is a snapshot; the report and QR are issued only after the customer answers whether the colors suit them, with one re-comparison without the rejected season. The QR copy points to the full report and jewelry recommendations on the phone.
+- **Interaction tracking:** `ui_interaction` events with a control slug for kiosk and phone controls; "Most used controls" on the dashboard. Migration `202612100014_ui_interaction_target` was applied to the development database.
+- **Tests:** unit tests cover the re-check shortlist and event target rules; integration tests cover device rename, re-key and revocation, and ui_interaction counting; the kiosk browser test covers the snapshot, the fit-gated QR and recorded control presses.
+
+## 11 December 2026 — Product specifications and styling attributes
+
+- **Schema:** migration `202612110015_product_attributes` adds nullable styling and specification columns to `Product` and makes `purity` optional; applied to the development database.
+- **Admin catalog (`/admin/catalog`):** Indonesian product list with photos and status (Belum ada harga, Stok, Diarsipkan) and a grouped form (Identitas; Ciri dan gaya; Spesifikasi; Toko, harga dan foto) using dropdowns and checkboxes from the standard lists. Price is optional.
+- **Recommendations:** the confirmed season is kept in the palette context, and `styleFit` adds a bounded score and an Indonesian/English reason from the product's Tampilan, Batu and Permukaan. The OpenRouter payload includes the attributes.
+- **Sample data:** 24 products (E01–E15, N01–N09) with one PNG each cut from the client's sheets, loaded with `npm run catalog:samples` into the development catalog. Eight rows follow the client table; sixteen record only what the photo shows, with placeholder names and no Kesan or Acara. No price or stock was created.
+- **Tests:** unit tests for style fit; the catalog browser test covers the Indonesian form, attributes and a product saved without a price.
+
+## 11 December 2026 — Camera analysis without a gray card
+
+- A development kiosk rejected every frame: the season analysis required the gray card, and none was held up. The card is now used when it reads and is required only for a station calibrated with one.
+- Faces narrower than a fifth of the frame were rejected as "pose" and shown the generic "unstable" message. The limit is now a sixth, and a pose failure tells the customer to move closer and look straight at the camera.
+- Tests: unit (color regions) and the camera-trial station integration test updated.

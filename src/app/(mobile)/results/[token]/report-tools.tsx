@@ -136,10 +136,10 @@ export function ReportTools({
   return (
     <div className="mobile-tools">
       <div className="controls">
-        <button className="choice" onClick={() => void card(false)}>
+        <button className="choice" data-track="report-save" onClick={() => void card(false)}>
           {copy.save}
         </button>
-        <button className="choice" onClick={() => void card(true)}>
+        <button className="choice" data-track="report-share" onClick={() => void card(true)}>
           {copy.share}
         </button>
       </div>
@@ -147,6 +147,7 @@ export function ReportTools({
         <p>
           <a
             className="text-button"
+            data-track="report-social"
             href={social}
             target="_blank"
             rel="noopener noreferrer"
@@ -224,7 +225,7 @@ export function ReportTools({
       <TryOnConfirmation token={token} locale={locale} />
       <details>
         <summary>{text.checkout}</summary>
-        <Button onClick={() => void act({ action: "checkout" })}>
+        <Button data-track="report-checkout" onClick={() => void act({ action: "checkout" })}>
           {text.checkout}
         </Button>
         {checkout && (

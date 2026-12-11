@@ -83,6 +83,18 @@ Professional draping judges what a color does to the face, and the analyst narro
 
 At the project owner's direction, the kiosk now offers only the camera analysis and shows a 16-season result directly. This supersedes the earlier rules that automated classification stays disabled until validated and that the kiosk offers a manual comparison. The result is labeled a camera estimate, the classifier and its constants are versioned (`season-16-v1`), and the measurement JSON is available to staff so results can be reviewed. When the camera cannot be opened or a reading is unstable, the customer can retry or end the session. The 16 seasons follow the tint/tone/shade model (pure, light, soft, deep for each season) so every season has the same four variants. The result still never shows products on the kiosk; jewelry discovery stays on the phone after registration.
 
+## 2026-12-09 — The camera shortlists seasons and the customer confirms one by draping
+
+Customers reported that their camera season's colors did not suit them. Of the first 15 live results, 13 were cool seasons, mostly Deep Summer and Dark Winter. Published work suggests a camera cannot reliably name one of 16 seasons: the best four-season classifiers are right about 55–70% of the time (Deep Armocromia, Lumina), and uncalibrated phone cameras miss skin color by about 7–8 ΔE. At the project owner's direction, this changes the 2026-12-04 flow:
+
+- **Shortlist, then confirm.** The camera places the face on the three season axes. The kiosk then shows the live face twice, each side framed by one season's colors, three times: the nearest warm season against the nearest cool season, then the nearest seasons of the chosen temperature against each other. The customer's choice is the result. "They look the same" keeps the camera's order. If the camera cannot reopen, the camera's season is shown, labeled as unconfirmed.
+- **Agreement is recorded.** The report stores whether the customer kept the camera's season (`engineCheck`: `confirmed`, `split` for the same temperature, `overruled` for the other temperature), so the camera can be measured.
+- **Gray card.** The gray card is optional (11 December 2026): a frame with a readable card in the reference square is white-balanced against it, and a frame without one uses the camera's own white balance. It is required only when the station's calibration was made with one (`whiteReference`). Requiring it everywhere rejected every frame on kiosks without a card. Faces may be as narrow as a sixth of the frame, and a face that is too far away or tilted now gets its own message instead of "unstable". The camera keeps its own automatic exposure and white balance: switching webcams to manual exposure darkened the picture on Windows (9 December 2026), and the gray card corrects the color cast of each frame.
+- **Hair and eyes.** Iris and hair lightness, where measurable, join skin and brow in the depth and clarity axes. A light head covering leaves hair unmeasured; a dark one cannot be told from dark hair.
+- **Feedback.** The kiosk result and phone report ask "Do these colors suit you?" (`color_fit_yes`, `color_fit_no`).
+
+The method is `season-16-v2`. Its scale constants, including the new hair and iris midpoints, are still starting values and need fitting on analyst-labeled customers.
+
 ## 2026-12-04 — Development and tests use the hosted Supabase project
 
 At the project owner's direction, the local Docker stack (PostgreSQL, Auth and Storage) is removed. Development, integration and browser tests, and CI all use the hosted Supabase project `djokaatxnkrbqonvjpvk`. This replaces the isolated loopback fixture and departs from strict development/UAT/production separation, which the owner accepted. Consequences:
@@ -91,3 +103,15 @@ At the project owner's direction, the local Docker stack (PostgreSQL, Auth and S
 - Hosted Auth requires email confirmation, so tests and the seed create confirmed identities with the server-only `SUPABASE_SECRET_KEY` through the Auth admin API rather than weakening sign-up settings.
 - Migrations are applied by hand after review (`npm run db:migrate`); CI only checks their status.
 - Before real customer data is collected, a separate production project, or a separate test project, restores the separation.
+
+## 2026-12-10 — The QR is issued after the customer accepts their season
+
+The kiosk shows a snapshot of the confirmed season (name, palette, metal) and asks whether the colors suit the customer before it issues the report. "Not really" offers one more comparison without the rejected season, or keeps the result; a second "not really" still issues the report. The QR therefore opens the season the customer accepted, and the phone holds the full report: colors to avoid and the jewelry recommendations. Every fit answer is still recorded, and the latest one counts.
+
+## 2026-12-10 — Interface controls are measured by a fixed slug
+
+Kiosk and phone controls marked `data-track` send one `ui_interaction` event per press with the control's slug in `InteractionEvent.target`. No typed text, label, screen position or extra cookie is recorded; events ride the existing session-scoped, offline-tolerant outbox. The dashboard ranks controls by presses and sessions.
+
+## 2026-12-11 — Product styling attributes live on the product, and the engine judges fit
+
+Product specifications and styling attributes (Jenis, Bentuk, Tampilan, Arah bentuk, Batu, Permukaan, Kesan, Acara) are columns on `Product`, with standard keys and Indonesian labels in `src/domains/catalog/attributes.ts`. Staff describe only the piece; they never enter compatibility with face shape, undertone or season. The recommendation engine derives fit at ranking time (`src/domains/recommendations/style-fit.ts`): high-contrast, clear seasons favor bold pieces and stones, light and muted seasons favor fine pieces and soft finishes, with a weight (`season`, default 2) below the customer's explicit choices. Face shape is not measured yet, so Arah bentuk is recorded but not used. Unknown specifications (purity, material, size, weight, price) stay empty rather than estimated; a product without a price is listed but not recommended.

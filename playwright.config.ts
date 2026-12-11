@@ -16,7 +16,9 @@ export default defineConfig({
   },
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1 --port 3308",
-    env: { OPENROUTER_API_KEY: "", REPORT_ORIGIN: "http://127.0.0.1:3308", COLOR_STATIONS: researchStations },
+    // Browser tests enroll kiosks with real device keys, so the local auto-connect is off.
+    env: { OPENROUTER_API_KEY: "", REPORT_ORIGIN: "http://127.0.0.1:3308", COLOR_STATIONS: researchStations,
+      LOCAL_KIOSK_AUTOCONNECT: "false" },
     url: "http://127.0.0.1:3308/login",
     timeout: 90000,
     reuseExistingServer: false,

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { localKioskAllowed } from "@/domains/devices/development";
 import { env } from "@/lib/env";
 import type { CSSProperties } from "react";
 import { brandFor, messages, taglineFor } from "@/domains/organizations/branding";
@@ -23,6 +24,7 @@ export default async function Kiosk() {
         {!cookieStore.has("inaura_device") && <Link href="/login">{t.staff}</Link>}
       </header>
       <Studio t={t} locale={brand.locale} enrolled={cookieStore.has("inaura_device")}
+        autoConnect={localKioskAllowed((await headers()).get("host"))}
         showTestReportLink={environment === "development"} />
     </main>
   );

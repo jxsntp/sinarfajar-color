@@ -27,6 +27,11 @@ export function stylingReason(reason: string, locale: string) {
       /A styling option to compare with your chosen color palette\./g,
       "Pilihan gaya untuk dibandingkan dengan palet Anda.",
     ],
+    [/Its bold presence suits the strong contrast of your coloring\./g, "Tampilannya yang tegas serasi dengan kontras warna Anda yang kuat."],
+    [/Its delicate scale suits the light, soft contrast of your coloring\./g, "Ukurannya yang halus serasi dengan kontras warna Anda yang lembut."],
+    [/Its balanced scale suits the moderate contrast of your coloring\./g, "Ukurannya yang seimbang serasi dengan kontras warna Anda."],
+    [/Its stones add the sparkle that suits your clear coloring\./g, "Kilau batunya serasi dengan warna Anda yang cerah."],
+    [/Its soft finish suits your muted coloring\./g, "Permukaannya yang lembut serasi dengan warna Anda yang redup."],
     [
       /An option to explore from this store's eligible selection\./g,
       "Pilihan yang sesuai dari koleksi toko ini.",

@@ -13,6 +13,7 @@ import type { Metric } from "@/domains/analytics/metrics";
 import { HttpError } from "@/lib/http";
 import { TrendChart } from "./charts";
 import { ProductTable } from "./products";
+import { controlUsage, type ControlUsage } from "@/domains/analytics/interactions";
 
 const percentage = (n: number | null) =>
   n === null
@@ -56,12 +57,13 @@ export default async function Dashboard({
     saleCount(staff),
   ]);
   let report: Awaited<ReturnType<typeof analyticsReport>> | undefined;
+  let usage: ControlUsage[] = [];
   let message = parsed.success
     ? ""
     : "Choose a valid date range of up to 92 days.";
   if (parsed.success) {
     try {
-      report = await analyticsReport(staff, parsed.data);
+      [report, usage] = await Promise.all([analyticsReport(staff, parsed.data), controlUsage(staff, parsed.data)]);
     } catch (error) {
       if (!(error instanceof HttpError)) throw error;
       message =
@@ -386,6 +388,37 @@ export default async function Dashboard({
             ))}
           </nav>
         </>
+      )}
+      {report && (
+        <section aria-labelledby="control-usage">
+          <h2 id="control-usage">Most used controls</h2>
+          {usage.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Control</th>
+                    <th scope="col">Where</th>
+                    <th scope="col">Presses</th>
+                    <th scope="col">Sessions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usage.map((row) => (
+                    <tr key={row.channel + row.target}>
+                      <td>{row.name}</td>
+                      <td>{row.channel === "KIOSK" ? "Kiosk" : "Phone"}</td>
+                      <td>{row.presses}</td>
+                      <td>{row.sessions}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>No control presses recorded in this range.</p>
+          )}
+        </section>
       )}
       <dl className="ops-metrics">
         <div>

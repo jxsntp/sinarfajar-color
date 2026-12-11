@@ -122,7 +122,13 @@ export type QualityLimits = {
 };
 export type WhiteReferenceMode = "off" | "auto" | "required";
 /** `skin` is the calibrated (and, with `reference`, white-balanced) skin color for the frame. */
-export type AcceptedFrame = { sides: [number, number]; skin: Lab; reference?: Lab };
+/** `eyes` and `hair` are iris and hair lightness (CIELAB L*) when measured. */
+export type AcceptedFrame = { sides: [number, number]; skin: Lab; reference?: Lab; eyes?: number; hair?: number };
+/** Median of an optional feature when at least half of the frames measured it, otherwise null. */
+function optionalMedian(frames: AcceptedFrame[], key: "eyes" | "hair") {
+  const values = frames.flatMap((frame) => typeof frame[key] === "number" ? [frame[key]] : []);
+  return values.length && values.length * 2 >= frames.length ? median(values) : null;
+}
 
 function consistentFrames(frames: AcceptedFrame[], limits: QualityLimits, mode: WhiteReferenceMode) {
   const referenced = frames.filter((frame) => frame.reference);
@@ -146,7 +152,10 @@ export function summarizeCapture(frames: AcceptedFrame[], limits: QualityLimits,
   if (contrast === null || contrasts.some((value) => Math.abs(value - contrast) > limits.maxContrastDeviation)) return null;
   const skin = medianLab(usable.frames.map((frame) => frame.skin));
   if (!skin || usable.frames.some((frame) => deltaE00(frame.skin, skin) > limits.maxSkinDeviation)) return null;
-  return { contrast, skinLab: skin, skin: skinFeatures(skin), balanced: usable.balanced, frames: usable.frames.length };
+  return {
+    contrast, skinLab: skin, skin: skinFeatures(skin), balanced: usable.balanced, frames: usable.frames.length,
+    eyes: optionalMedian(usable.frames, "eyes"), hair: optionalMedian(usable.frames, "hair"),
+  };
 }
 
 export type ToneRule = { low: number; high: number; mixedWidth: number; tieOrder: Tone[] };

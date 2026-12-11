@@ -146,6 +146,7 @@ it("uses a current manual station calibration for the trial and ignores a stale 
   });
   vi.stubEnv("COLOR_STATIONS", JSON.stringify({ [id]: { ...entry, checkedAt: new Date(Date.now() - 2 * 86400000).toISOString() } }));
   expect(currentStation(id)).toBeUndefined();
+  // Without a calibration made with a gray card, the card is used when it reads but is not required.
   expect(cameraTrialFor(manual, "localhost:3000", currentStation(id))).toMatchObject({
     calibration: { revision: "assumed-srgb-d65" }, reference: { mode: "auto" },
   });
@@ -251,7 +252,7 @@ it("stores the comparison's metal and whether it confirmed the camera trial", as
     .toMatchObject({ engineCheck: "confirmed", metal: null });
 });
 
-it("stores a camera season estimate and rejects tones or metals that do not match the season", async () => {
+it("stores a draped season with the camera's agreement and rejects tones or metals that do not match", async () => {
   const { org, key } = await fixture();
   const session = await startSession(key, "localhost:3000");
   const scope = { organizationId: org.id, sessionId: session.sessionId };
@@ -265,9 +266,14 @@ it("stores a camera season estimate and rejects tones or metals that do not matc
     .rejects.toMatchObject({ code: "invalid_season" });
   await expect(issueReport(session.credential, { ...input, result: { ...result, season: "light-spring" } }, "localhost:3000"))
     .rejects.toMatchObject({ code: "invalid_season" });
-  await issueReport(session.credential, input, "localhost:3000");
+  await expect(issueReport(session.credential, { ...input, result: { ...result, season: undefined, cameraSeason: "dark-winter" } },
+    "localhost:3000")).rejects.toMatchObject({ code: "invalid_season" });
+  // The camera estimated Deep Autumn; draping moved the customer to Dark Winter.
+  await issueReport(session.credential, { ...input, result: { ...result, cameraSeason: "dark-autumn" } }, "localhost:3000");
   const saved = await db.colorAnalysis.findUniqueOrThrow({ where: { organizationId_sessionId: scope } });
-  expect(saved).toMatchObject({ methodVersion: "season-16-v1", source: "AUTOMATIC", toneGroups: ["dark", "vivid"] });
+  expect(saved).toMatchObject({
+    methodVersion: "season-16-v2", source: "AUTOMATIC", toneGroups: ["dark", "vivid"], engineCheck: "overruled",
+  });
   expect(readTrial(saved.paletteSnapshot)).toMatchObject({ season: "dark-winter", gold: "white" });
 });
 

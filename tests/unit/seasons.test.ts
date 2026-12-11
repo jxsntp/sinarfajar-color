@@ -75,3 +75,31 @@ describe("16-season classification", () => {
     expect(seasonFor("soft-autumn").metal).toBe("rose");
   });
 });
+
+describe("hair and eyes", () => {
+  const face = inputFor({ temperature: 0.4, depth: 0, clarity: 0 });
+  it("deepens the result for darker hair and eyes", () => {
+    const light = seasonAxes({ ...face, hair: 45, eyes: 45 });
+    const dark = seasonAxes({ ...face, hair: 15, eyes: 20 });
+    expect(dark.depth).toBeLessThan(light.depth);
+    expect(dark.temperature).toBe(light.temperature);
+  });
+  it("raises clarity for stronger skin-to-hair and skin-to-eye contrast", () => {
+    expect(seasonAxes({ ...face, hair: 15, eyes: 18 }).clarity)
+      .toBeGreaterThan(seasonAxes({ ...face, hair: 40, eyes: 40 }).clarity);
+  });
+  it("falls back to brows when hair and eyes are unmeasured", () => {
+    expect(seasonAxes({ ...face, hair: null, eyes: null })).toEqual(seasonAxes(face));
+  });
+});
+
+describe("ui_interaction events", () => {
+  it("require a slug target, and other events may not carry one", async () => {
+    const { eventInput } = await import("@/domains/analytics/events");
+    const base = { id: "7f1b6f0e-4a8e-4b8a-9a55-4c8a4f1b2c3d", occurredAt: new Date().toISOString() };
+    expect(eventInput.safeParse({ ...base, name: "ui_interaction", target: "camera-start" }).success).toBe(true);
+    expect(eventInput.safeParse({ ...base, name: "ui_interaction" }).success).toBe(false);
+    expect(eventInput.safeParse({ ...base, name: "ui_interaction", target: "Hello World" }).success).toBe(false);
+    expect(eventInput.safeParse({ ...base, name: "qr_displayed", target: "camera-start" }).success).toBe(false);
+  });
+});

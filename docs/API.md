@@ -4,12 +4,13 @@ JSON API responses contain either `data` or `error: { code, requestId }`. API re
 
 | Endpoint | Credential and behavior |
 |---|---|
-| POST / DELETE `/api/devices` | Admin cookie. Register a labeled kiosk or POS device for an owned store, or revoke it by ID. Return the raw credential only at registration. |
+| GET / POST / PATCH / DELETE `/api/devices` | Admin cookie. List the organization's devices (no keys), register a labeled kiosk or POS device for an owned store, rename one (`{ id, label }`), replace its key (`{ id, rotate: true }`, renews expiry; the old key stops working), or revoke it by ID. A raw credential is returned only at registration or key replacement. |
 | POST `/api/kiosk/enroll` | Registered device bearer. Set an HTTP-only, same-site device cookie on the kiosk. |
 | POST `/api/kiosk/sessions` | Device bearer or enrolled kiosk cookie. Start a session, return its short-lived kiosk bearer and finalize the previous device session. |
 | POST `/api/kiosk/report` / `/api/kiosk/reset` | Kiosk bearer. Save a manual palette result and issue its report path, or release the kiosk for the next customer. |
 | POST `/api/reports/revoke` | Admin cookie. Revoke an organization's report by session ID. |
-| POST / GET `/api/events` | Write an event with its stable ID, name and time using the producing channel's credential. Read up to 100 most recent events for a session with dashboard permission. |
+| POST `/api/kiosk/enroll` without a key | Development on a loopback host only: registers a "Local development kiosk" device in the client's first store and sets its HTTP-only device cookie. Elsewhere, or with `LOCAL_KIOSK_AUTOCONNECT=false`, it returns `401 credential_required`. |
+| POST / GET `/api/events` | Write an event with its stable ID, name and time using the producing channel's credential. `color_fit_yes` and `color_fit_no` are accepted from both the kiosk and the mobile report. Read up to 100 most recent events for a session with dashboard permission. |
 | GET / POST `/api/stores` | Staff can list assigned stores. Administrators can create stores in their organization. |
 | PATCH `/api/organization` | Admin cookie. Update name, accent color and locale for the selected organization. |
 
@@ -17,7 +18,7 @@ JSON API responses contain either `data` or `error: { code, requestId }`. API re
 
 | Operation | Input and result |
 |---|---|
-| POST `/api/admin/catalog` | Admin cookie. `create` and `edit` accept a store ID and validated product. `archive` takes a SKU. `partner` creates or renames an organization brand or manufacturer. Catalog and audit writes commit together. |
+| POST `/api/admin/catalog` | Admin cookie. `create` and `edit` accept a store ID and validated product, including optional standard styling attributes and verified specifications. `price` is optional: without it the product is catalogued but gets no store stock, so it is not recommended there; stock or a display location requires a price. `archive` takes a SKU. `partner` creates or renames an organization brand or manufacturer. Catalog and audit writes commit together. |
 | POST `/api/admin/catalog/import` | Admin cookie. Send `storeId`, CSV text, a mapping from destination field to source header and `commit`. Preview returns normalized rows and row errors. Commit repeats validation under a database lock and imports the entire file only when every row passes. Maximum 200 records per batch. |
 | POST `/api/admin/catalog/photo` | Admin cookie. Multipart `file` uploads a bounded JPEG, PNG or WebP under the organization's Storage prefix. Attach the returned object path in a product edit. |
 | GET / PATCH / POST `/api/admin/ai-lab` | Lab permission. Read approved settings, configure the ranking strategy, or evaluate rules and validate a supplied candidate ranking locally. |
@@ -118,6 +119,6 @@ The versioned report envelope accepts an optional `style` of `both`, `feminine` 
 
 An enrolled manual kiosk can use the experimental camera trial on its configured HTTPS application origin or on localhost in development. `POST /api/kiosk/sessions` returns `trialStation` when eligible. `POST /api/kiosk/report` checks the same eligibility and current session camera consent before resolving exactly three unique ranked swatch IDs and one suggested gold color from the versioned palette.
 
-A `trial` result may carry an optional `season`, one of the 16 season IDs (for example `light-spring` or `dark-winter`). Its two tone groups must equal the season's tone groups in order and its `gold` must equal the season's metal; otherwise the server returns `400 invalid_season`. A season result is stored with method `season-16-v1`, and its snapshot keeps the `season` for the phone report. Any enrolled kiosk on an eligible origin can issue one; a calibrated station of any mode supplies its calibration.
+A `trial` result may carry an optional `season`, one of the 16 season IDs (for example `light-spring` or `dark-winter`). Its two tone groups must equal the season's tone groups in order and its `gold` must equal the season's metal; otherwise the server returns `400 invalid_season`. A season result is stored with method `season-16-v2`, and its snapshot keeps the `season` for the phone report. When the customer confirmed the season by draping, the kiosk also sends `cameraSeason`, the camera's nearest season; the server stores the agreement in `engineCheck` (`confirmed` when equal, `split` for the same temperature, `overruled` otherwise). `cameraSeason` without `season` returns `400 invalid_season`. Any enrolled kiosk on an eligible origin can issue one; a calibrated station of any mode supplies its calibration.
 
 `POST /api/mobile/registration` accepts only a name, email and phone number with a trial report bearer. Repeated submissions retain the original registration. A trial activation without a registration returns `403 registration_required`. Opening either mobile page generates no recommendations. The registration submit action activates discovery from the saved camera result.

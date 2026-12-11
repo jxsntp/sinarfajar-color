@@ -264,6 +264,7 @@ All events carry unique event ID, originating session, organization/store/device
 | `color_analysis_started` | Begins camera or manual comparison |
 | `color_analysis_completed` | Derived or manual result persisted; method and quality recorded |
 | `color_result_viewed` | Result visible on kiosk |
+| `color_fit_yes` / `color_fit_no` | Customer answers whether the result's colors suit them, on the kiosk or phone |
 | `qr_displayed` | Working report QR actually visible |
 | `mobile_report_opened` | Human-visible report open; exclude previews and deduplicate first open |
 | `mobile_preferences_completed` | Mobile shopping preferences submitted or intentionally skipped |

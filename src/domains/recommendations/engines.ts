@@ -3,6 +3,7 @@ import type { Candidate } from "../catalog/service";
 import type { Preferences, Weights } from "../catalog/input";
 import { paletteFit, type PaletteContext } from "./palette-evidence";
 import { jewelryCategory, type JewelryCategory } from "./jewelry-categories";
+import { styleFit } from "./style-fit";
 
 export type RankingInput = {
   candidates: Candidate[];
@@ -43,6 +44,9 @@ export function evidence(p: Candidate, input: RankingInput) {
     score += profileCap * match.score;
     reasons.push(match.reason);
   }
+  const fit = styleFit(p, input.palette?.season);
+  if (fit.score > 0) score += w.season * fit.score;
+  if (fit.reason) reasons.push(fit.reason);
   if (pref.maxBudget) {
     score += w.budget * Math.max(0, 1 - Number(p.price) / Math.max(1, Number(pref.maxBudget)));
     reasons.push("One of the options within your selected budget.");
@@ -50,6 +54,7 @@ export function evidence(p: Candidate, input: RankingInput) {
   return {
     score, paletteScore: profileCap > 0 ? match.score : 0,
     paletteReason: profileCap > 0 ? match.reason : undefined, paletteKind: profileCap > 0 ? match.kind : undefined,
+    styleReason: fit.reason,
     tier: Number(!!pref.preferredGold && pref.preferredGold === p.goldColor), reasons: [...reasons, neutralReason],
   };
 }
@@ -101,11 +106,11 @@ export const rulesEngine: RecommendationEngine = {
         (a, b) => b.tier - a.tier || adjusted(b) - adjusted(a) || (a.p.sku < b.p.sku ? -1 : 1),
       );
       const chosen = pool.shift()!;
+      const second = [chosen.paletteReason, chosen.styleReason].find((reason) => reason && reason !== chosen.reasons[0]);
       items.push({
         sku: chosen.p.sku,
         rank: items.length + 1,
-        reason: chosen.paletteReason && chosen.paletteReason !== chosen.reasons[0]
-          ? chosen.reasons[0] + " " + chosen.paletteReason : chosen.reasons[0],
+        reason: second ? chosen.reasons[0] + " " + second : chosen.reasons[0],
       });
       brands.add(chosen.p.brand);
       categories.add(chosen.p.category);

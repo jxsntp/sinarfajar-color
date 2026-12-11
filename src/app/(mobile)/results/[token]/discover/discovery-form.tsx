@@ -113,7 +113,7 @@ function Card({
         </Link>
       </h2>
       <p>
-        {item.brand} · {item.goldColor} · {item.purity}
+        {[item.brand, item.goldColor, item.purity].filter(Boolean).join(" · ")}
       </p>
       <dl>
         <dt>{text.sku}</dt>
@@ -288,7 +288,7 @@ export function DiscoveryForm({
           </label>)}</div>
         </details>}
         </>}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" data-track="discover-submit" disabled={pending}>
           {pending
             ? text.loading
             : !registered ? text.registerAndDiscover

@@ -228,7 +228,22 @@ model Product {
   name                String
   category            String
   goldColor           String
-  purity              String
+  purity              String?
+  /// Styling attributes: standard keys from src/domains/catalog/attributes.ts.
+  collection          String?
+  jewelryType         String?
+  shape               String?
+  profile             String?
+  direction           String?
+  hasStone            Boolean?
+  stoneColor          String?
+  finish              String?
+  /// Optional physical specifications, entered only when verified.
+  material            String?
+  size                String?
+  lengthMm            Decimal?             @db.Decimal(8, 2)
+  widthMm             Decimal?             @db.Decimal(8, 2)
+  productUrl          String?
   archived            Boolean              @default(false)
   createdAt           DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
@@ -580,6 +595,8 @@ model InteractionEvent {
   runId              String?            @db.Uuid
   productId          String?            @db.Uuid
   rank               Int?
+  /// The interface control a ui_interaction event records, as a short slug.
+  target             String?
   experimentVersions Json               @default("[]")
   createdAt          DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
@@ -591,6 +608,7 @@ model InteractionEvent {
   @@unique([organizationId, id])
   @@index([organizationId, sessionId])
   @@index([organizationId, sessionId, occurredAt])
+  @@index([organizationId, name, occurredAt])
 }
 
 model ProductInquiry {

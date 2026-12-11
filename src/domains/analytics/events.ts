@@ -14,6 +14,8 @@ export const eventInput = z
     name: z.enum([
       "color_analysis_started",
       "color_result_viewed",
+      "color_fit_yes",
+      "color_fit_no",
       "camera_capture_failed",
       "camera_retake",
       "camera_manual_fallback",
@@ -28,17 +30,26 @@ export const eventInput = z
       "recommendation_impression",
       "recommended_product_clicked",
       "product_detail_viewed",
+      "ui_interaction",
     ]),
     runId: z.uuid().optional(),
     sku: z.string().min(1).max(64).optional(),
     rank: z.number().int().min(1).max(5).optional(),
+    /** The control a ui_interaction records: a fixed slug from the interface, never user text. */
+    target: z.string().regex(/^[a-z0-9][a-z0-9-]{0,47}$/).optional(),
     occurredAt: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
   })
-  .strict();
+  .strict()
+  .refine((event) => (event.name === "ui_interaction") === (event.target !== undefined), {
+    message: "ui_interaction requires a target, and only it may carry one",
+    path: ["target"],
+  });
 const permitted = {
-  KIOSK: ["color_analysis_started", "color_result_viewed", "qr_displayed",
-    "camera_capture_failed", "camera_retake", "camera_manual_fallback"],
+  KIOSK: ["color_analysis_started", "color_result_viewed", "color_fit_yes", "color_fit_no", "qr_displayed",
+    "camera_capture_failed", "camera_retake", "camera_manual_fallback", "ui_interaction"],
   MOBILE: [
+    "color_fit_yes",
+    "color_fit_no",
     "mobile_report_opened",
     "report_share_initiated",
     "results_saved",
@@ -47,6 +58,7 @@ const permitted = {
     "recommendation_impression",
     "recommended_product_clicked",
     "product_detail_viewed",
+    "ui_interaction",
   ],
   STAFF: ["staff_session_reviewed"],
   POS: ["pos_session_link_checked"],
@@ -63,6 +75,7 @@ type EventData = {
   runId?: string;
   rank?: number;
   productId?: string;
+  target?: string;
 };
 export async function writeEvent(
   tx: Prisma.TransactionClient,
@@ -71,6 +84,8 @@ export async function writeEvent(
   event: EventData,
 ) {
   const { organizationId, id: sessionId } = session;
+  // Only ui_interaction names a control, and it always does.
+  if ((event.name === "ui_interaction") !== Boolean(event.target)) throw new HttpError(400, "invalid_event_target");
   // One round trip: lock the session and read the experiment versions the event records.
   const [locked] = await tx.$queryRaw<{ assignments: ExperimentVersion[] }[]>`
     SELECT COALESCE((

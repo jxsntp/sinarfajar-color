@@ -5,6 +5,7 @@ import { hueFamilies, paletteFor, paletteVersion, sameSwatch, swatchFor, swatche
 import { readPalette, readTrial } from "../color-analysis/result";
 import type { Preferences } from "../catalog/input";
 import type { VisibleColor } from "../catalog/visible-colors";
+import { seasonIds } from "../color-analysis/seasons";
 
 const key = z.string().regex(/^[a-z0-9-]{1,64}$/);
 const context = z.object({
@@ -16,6 +17,8 @@ const context = z.object({
   swatches: z.array(z.object({ id: key, evidence: z.enum(["customer_selected", "curated_by_tone"]) })).max(64),
   accentFamily: z.enum(hueFamilies).optional(),
   categoryCoverage: z.literal(true).optional(),
+  /** The customer's confirmed 16-season result, used to judge product style fit. */
+  season: z.enum(seasonIds).optional(),
 }).strict();
 export type PaletteContext = z.infer<typeof context>;
 type Analysis = {
@@ -59,6 +62,7 @@ export function resolvePaletteContext(preferences: Preferences, analysis: Analys
       : analysis.profile ? "legacy_manual" : analysis.paletteVersion ? "manual_drape" : "unavailable",
     toneGroups: useProfile ? tones.filter((tone) => analysis?.toneGroups.includes(tone)) : [],
     ...(trial ? { categoryCoverage: true as const } : {}),
+    ...(trial && trial.season ? { season: trial.season } : {}),
   };
 }
 

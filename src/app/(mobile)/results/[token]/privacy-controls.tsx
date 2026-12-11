@@ -35,9 +35,9 @@ export function PrivacyControls({ token, locale }: { token: string; locale: stri
     <details>
       <summary>{id ? "Privasi dan data" : "Privacy and data"}</summary>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className="text-button" disabled={busy} onClick={() => void update("marketing")}>{id ? "Tarik persetujuan pemasaran" : "Withdraw marketing consent"}</button>
-        <button type="button" className="text-button" disabled={busy} onClick={() => void update("local_camera")}>{id ? "Tarik persetujuan kamera" : "Withdraw camera consent"}</button>
-        <button type="button" className="text-button" disabled={busy} onClick={() => setConfirm(!confirm)}>{id ? "Hapus laporan dan data sesi" : "Delete report and session data"}</button>
+        <button type="button" className="text-button" disabled={busy} data-track="privacy-marketing" onClick={() => void update("marketing")}>{id ? "Tarik persetujuan pemasaran" : "Withdraw marketing consent"}</button>
+        <button type="button" className="text-button" disabled={busy} data-track="privacy-camera" onClick={() => void update("local_camera")}>{id ? "Tarik persetujuan kamera" : "Withdraw camera consent"}</button>
+        <button type="button" className="text-button" disabled={busy} data-track="privacy-delete" onClick={() => setConfirm(!confirm)}>{id ? "Hapus laporan dan data sesi" : "Delete report and session data"}</button>
       </div>
       {confirm && (
         <div>

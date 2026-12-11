@@ -2,6 +2,7 @@ import { metalColors } from "../sessions/palette";
 import { assumedSrgb, pixelLab } from "./measurement";
 import type { TrialResult } from "./result";
 import { paletteFor, type ColorStyle, type Lab, type Tone } from "./swatches";
+import { seasonFor, seasonTones, type SeasonId } from "./seasons";
 
 const goldVariants = ["yellow", "rose", "white"] as const;
 const radians = (degrees: number) => degrees * Math.PI / 180;
@@ -45,4 +46,12 @@ export function rankTrial(
   const metal = goldVariants.map((gold, index) => ({ gold, score: score(metalColors[index]) }))
     .sort((a, b) => b.score - a.score)[0];
   return { kind: "trial", paletteVersion, tones: group.tones, quality: group.quality, swatchIds, gold: metal.gold };
+}
+
+/** The result for a season: its tone groups and metal, with the three library colors that best suit the skin. */
+export function seasonTrial(skin: Lab, paletteVersion: string, season: SeasonId, style: ColorStyle = "both"): TrialResult | undefined {
+  const tones = seasonTones(season);
+  const quality = tones.filter((tone) => tone === "vivid" || tone === "dark").length === 1 ? "mixed" : "stable";
+  const ranked = rankTrial(skin, paletteVersion, { tones, quality }, style);
+  return ranked && { ...ranked, gold: seasonFor(season).metal, season };
 }

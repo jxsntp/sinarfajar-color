@@ -9,14 +9,14 @@ import type { Tone } from "./swatches";
  * - tone: softened with gray (Soft);
  * - shade: deepened with black (Deep, or Dark for autumn and winter).
  *
- * The camera places a face on three axes measured from the capture summary:
+ * The camera places a face on three axes measured from the gray-card-balanced capture summary:
  * - temperature: the skin's CIELAB hue angle (yellower is warmer);
- * - depth: skin and brow lightness;
- * - clarity: skin-to-brow contrast and skin chroma.
- * The nearest of the 16 prototypes is the result. The scale constants are starting values from typical
- * skin measurements, not a validated model, so the result is presented as an estimate.
+ * - depth: skin, hair (or brow) and iris lightness;
+ * - clarity: skin-to-brow, skin-to-hair and skin-to-iris contrast, and skin chroma.
+ * The scale constants are starting values from typical skin measurements, not a fitted model. The camera
+ * therefore only shortlists seasons; the customer confirms one by comparing drapes (see season-draping.ts).
  */
-export const seasonMethod = "season-16-v1";
+export const seasonMethod = "season-16-v2";
 export const seasonFamilies = ["spring", "summer", "autumn", "winter"] as const;
 export type SeasonFamily = (typeof seasonFamilies)[number];
 export const seasonVariants = ["pure", "tint", "tone", "shade"] as const;
@@ -316,17 +316,31 @@ export function seasonTones(id: SeasonId): [Tone, Tone] {
 }
 
 const clamp = (value: number) => Math.max(-1.5, Math.min(1.5, value));
-/** The capture values the season is derived from. */
-export type SeasonInput = { skin: SkinFeatures; contrast: number };
-export function seasonAxes({ skin, contrast }: SeasonInput): SeasonAxes {
+/**
+ * The capture values the season is derived from. `hair` and `eyes` are CIELAB lightness values and are
+ * optional: a head covering, glasses or a closed eye leaves them unmeasured.
+ */
+export type SeasonInput = { skin: SkinFeatures; contrast: number; hair?: number | null; eyes?: number | null };
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+export function seasonAxes({ skin, contrast, hair, eyes }: SeasonInput): SeasonAxes {
   // Brow lightness recovered from the skin-to-brow contrast, |skin − brow| / (skin + brow), brows darker.
   const brow = skin.lightness * (1 - contrast) / (1 + contrast);
+  const feature = typeof hair === "number" ? hair : brow;
+  const skinDepth = (skin.lightness - 60) / 10, featureDepth = (feature - 35) / 12;
+  const depth = typeof eyes === "number"
+    ? 0.6 * skinDepth + 0.2 * featureDepth + 0.2 * (eyes - 30) / 10
+    : 0.7 * skinDepth + 0.3 * featureDepth;
+  // Each contrast is centered on its own typical value, so measuring more features does not shift clarity.
+  const contrasts = [(contrast - 0.24) / 0.1];
+  if (typeof hair === "number") contrasts.push((pairContrast(skin.lightness, hair) - 0.4) / 0.12);
+  if (typeof eyes === "number") contrasts.push((pairContrast(skin.lightness, eyes) - 0.35) / 0.12);
   return {
     temperature: clamp((skin.hue - 57) / 7),
-    depth: clamp(0.7 * (skin.lightness - 60) / 10 + 0.3 * (brow - 35) / 12),
-    clarity: clamp(0.6 * (contrast - 0.24) / 0.1 + 0.4 * (skin.chroma - 20) / 6),
+    depth: clamp(depth),
+    clarity: clamp(0.6 * mean(contrasts) + 0.4 * (skin.chroma - 20) / 6),
   };
 }
+const pairContrast = (a: number, b: number) => Math.abs(a - b) / Math.max(1, a + b);
 export type SeasonResult = {
   season: SeasonId;
   axes: SeasonAxes;
@@ -335,13 +349,19 @@ export type SeasonResult = {
   /** "clear" when the nearest season is well ahead of the next. */
   confidence: "clear" | "close";
 };
+/** Every season with its distance from the axes, nearest first. */
+export function seasonDistances(axes: SeasonAxes) {
+  return seasonIds.map((season) => {
+    const p = prototype(season);
+    return { season, distance: Math.hypot(axes.temperature - p.temperature, axes.depth - p.depth, axes.clarity - p.clarity) };
+  }).sort((a, b) => a.distance - b.distance || seasonIds.indexOf(a.season) - seasonIds.indexOf(b.season));
+}
+/** Warm seasons; summer and winter are cool. */
+export const isWarm = (id: SeasonId) => ["spring", "autumn"].includes(familyOf(id));
 export function classifySeason(input: SeasonInput): SeasonResult | null {
   const axes = seasonAxes(input);
   if (!Object.values(axes).every(Number.isFinite)) return null;
-  const ranked = seasonIds.map((season) => {
-    const p = prototype(season);
-    return { season, distance: Math.hypot(axes.temperature - p.temperature, axes.depth - p.depth, axes.clarity - p.clarity) };
-  }).sort((a, b) => a.distance - b.distance || seasonIds.indexOf(a.season) - seasonIds.indexOf(b.season)).slice(0, 3);
+  const ranked = seasonDistances(axes).slice(0, 3);
   return {
     season: ranked[0].season, axes, ranked,
     confidence: ranked[1].distance - ranked[0].distance >= 0.15 ? "clear" : "close",

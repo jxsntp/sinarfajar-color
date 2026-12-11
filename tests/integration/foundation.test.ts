@@ -213,3 +213,33 @@ it("starts a kiosk session after a device lock outlasts Prisma's default deadlin
     where: { id: session.sessionId, deviceId: device.deviceId, endedAt: null },
   })).toBe(1);
 });
+it("lists, renames and re-keys a device; the old key stops working", async () => {
+  const { listDevices, renameDevice, rotateDeviceKey } = await import("@/domains/devices/service");
+  const device = await registerDevice(admin, storeId, "Rename me", "KIOSK");
+  await renameDevice(admin, device.deviceId, "Front counter kiosk");
+  const listed = (await listDevices(admin)).find((row) => row.id === device.deviceId);
+  expect(listed).toMatchObject({ label: "Front counter kiosk", kind: "KIOSK", status: "active" });
+  expect(JSON.stringify(listed)).not.toContain("keyHash");
+  const rotated = await rotateDeviceKey(admin, device.deviceId);
+  expect(rotated.credential).not.toBe(device.credential);
+  await expect(startSession(device.credential)).rejects.toMatchObject({ status: 401 });
+  const session = await startSession(rotated.credential);
+  expect(session.sessionId).toBeTruthy();
+  await revokeDevice(admin, device.deviceId);
+  await expect(rotateDeviceKey(admin, device.deviceId)).rejects.toMatchObject({ status: 404 });
+  await expect(renameDevice({ ...admin, organizationId: randomUUID() }, device.deviceId, "x")).rejects.toMatchObject({ status: 404 });
+});
+it("records ui_interaction presses with a target and counts them per control", async () => {
+  const { controlUsage } = await import("@/domains/analytics/interactions");
+  const { report, session } = await journey();
+  const press = () => ({ id: randomUUID(), name: "ui_interaction" as const, target: "report-save", occurredAt: new Date() });
+  await ingest(report, { event: press() });
+  await ingest(report, { event: press() });
+  await expect(ingest(report, { event: { id: randomUUID(), name: "ui_interaction", occurredAt: new Date() } } as never))
+    .rejects.toBeTruthy();
+  const rows = await db.interactionEvent.findMany({ where: { sessionId: session.sessionId, name: "ui_interaction" } });
+  expect(rows.map((row) => row.target)).toEqual(["report-save", "report-save"]);
+  const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  const usage = await controlUsage(admin, { from: today, to: today, store: storeId });
+  expect(usage.find((row) => row.target === "report-save")).toMatchObject({ name: "Phone · Save palette card", channel: "MOBILE" });
+});

@@ -19,8 +19,9 @@ function Colors({ colors, locale, small = false }: { colors: SeasonColor[]; loca
 }
 
 /** The season's name, description, palette, colors to avoid and best metal. */
-export function SeasonResultCard({ season: id, locale, headingLevel = 2 }: {
-  season: SeasonId; locale: string; headingLevel?: 1 | 2;
+/** The season result. `snapshot` is the kiosk's summary: the full report, with colors to avoid, is on the phone. */
+export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapshot = false }: {
+  season: SeasonId; locale: string; headingLevel?: 1 | 2; snapshot?: boolean;
 }) {
   const season = seasonFor(id);
   const text = seasonCopy(locale);
@@ -44,11 +45,12 @@ export function SeasonResultCard({ season: id, locale, headingLevel = 2 }: {
             {text.metals[season.metal]}
           </p>
         </section>
-        <section>
+        {!snapshot && <section>
           <h3>{text.avoid}</h3>
           <Colors colors={avoidColors(id)} locale={locale} small />
-        </section>
+        </section>}
       </div>
+      {snapshot && <p className="season-snapshot">{text.snapshot}</p>}
     </div>
   );
 }

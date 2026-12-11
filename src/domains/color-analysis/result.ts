@@ -10,9 +10,11 @@ const trialInput = z.object({
   kind: z.literal("trial"), tones: toneSelection.length(2), paletteVersion: revision,
   swatchIds: z.array(revision).length(3).refine((items) => new Set(items).size === items.length),
   gold: suggestedGold, quality: z.enum(["stable", "mixed"]),
-  /** The 16-season estimate the tones and gold were derived from. */
+  /** The 16-season result the tones and gold were derived from. */
   season: z.enum(seasonIds).optional(),
-}).strict();
+  /** The camera's nearest season, sent when the customer confirmed `season` by draping. */
+  cameraSeason: z.enum(seasonIds).optional(),
+}).strict().refine((trial) => !trial.cameraSeason || trial.season, { path: ["cameraSeason"] });
 export type TrialResult = z.infer<typeof trialInput>;
 export const resultInput = z.discriminatedUnion("kind", [
   trialInput,

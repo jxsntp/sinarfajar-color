@@ -58,6 +58,8 @@ export function providerBody(
       sku: product.sku, category: product.category, brand: product.brand,
       goldColor: product.goldColor, purity: product.purity, priceIDR: product.price,
       style: product.styleTags, occasions: product.occasionTags,
+      type: product.jewelryType ?? null, shape: product.shape ?? null, profile: product.profile ?? null,
+      hasStone: product.hasStone ?? null, finish: product.finish ?? null,
       preferredMetalTier: support.tier, paletteMatch: support.paletteKind,
       paletteScore: support.paletteScore, reasons: support.reasons,
     };

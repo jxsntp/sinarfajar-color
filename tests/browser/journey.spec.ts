@@ -29,7 +29,11 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   await page.getByRole("link", { name: "Administration", exact: true }).click();
   await page.getByLabel("Device name").fill("Browser test kiosk");
   await page.getByRole("button", { name: "Register device" }).click();
-  const credential = await page.getByRole("status").innerText();
+  const key = page.locator(".device-key code");
+  await expect(key).toHaveText(/^device_/);
+  const credential = await key.innerText();
+  // The new device is listed without its key.
+  await expect(page.getByRole("cell", { name: /Browser test kiosk/ }).first()).toBeVisible();
 
   const kiosk = await browser.newContext();
   const screen = await kiosk.newPage();

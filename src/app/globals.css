@@ -348,6 +348,26 @@ dd {
 .season-failure { margin-top: 1.2rem; padding: 12px 16px; border-left: 2px solid var(--accent); background: var(--paper-raised); }
 .season-failure p { margin: 0; }
 
+.gray-card-tip { margin: 0; max-width: 46ch; text-align: center; color: var(--muted); }
+
+/* Draping: the live face framed by two seasons' colors */
+.season-drape { display: grid; justify-items: center; gap: 16px; width: 100%; }
+.drape-round { margin: 0; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.drape-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: min(100%, 720px); }
+.drape-panel { display: grid; justify-items: center; gap: 12px; margin: 0; }
+.drape-mirror { position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 200px 200px 10px 10px; background: #201d1c; box-shadow: 0 0 0 8px var(--drape-a), 0 0 0 9px var(--champagne); }
+.drape-mirror video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+/* A fabric-like collar under the chin, as an analyst drapes a cloth over the shoulders. */
+.drape-collar { position: absolute; left: -10%; right: -10%; bottom: -12%; height: 40%; border-radius: 50% 50% 0 0 / 38% 38% 0 0;
+  background: linear-gradient(90deg, var(--drape-b) 0 18%, var(--drape-a) 18% 82%, var(--drape-c) 82%); }
+.drape-chips { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.drape-chips li { width: 22px; height: 22px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px #2a1d1f1f; }
+.drape-same { justify-self: center; }
+.color-fit { margin-top: 1.4rem; padding: 14px 16px; border-left: 2px solid var(--champagne); background: var(--paper-raised); }
+.color-fit p { margin: 0 0 .7rem; font-weight: 500; }
+.color-fit[role="status"] p, p.color-fit { margin: 1.4rem 0 0; }
+.color-fit div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+
 /* Season result */
 .season-card { animation: arrive .5s ease-out both; }
 .season-name { margin: 0; color: var(--accent); }
@@ -397,3 +417,24 @@ dd {
 /* Phone report */
 .mobile-report .season-colors { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mobile-report .season-name { font-size: clamp(2.6rem, 11vw, 3.6rem); }
+
+/* Admin device management */
+.devices { display: grid; gap: 1rem; }
+.device-key { display: grid; gap: .5rem; padding: 1rem; border: 1px solid var(--line, #d8cfc4); border-radius: .5rem; }
+.device-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.device-rename { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.season-snapshot { margin: 1rem 0 0; font-size: .9rem; color: var(--muted, #6f6259); }
+
+/* Admin product catalog */
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+.product-tile { display: grid; gap: .2rem; padding: .5rem; text-align: left; border: 1px solid var(--line, #d8cfc4); border-radius: .5rem; background: var(--paper-raised, #fff); cursor: pointer; }
+.product-tile.active { outline: 2px solid var(--accent); }
+.product-tile img, .product-tile .no-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .3rem; }
+.product-tile .no-photo { display: grid; place-items: center; background: var(--paper, #f6f1ea); font-size: .8rem; }
+.product-tile.new { place-items: center; min-height: 140px; font-weight: 600; }
+.product-form fieldset { border: 1px solid var(--line, #d8cfc4); border-radius: .5rem; padding: 1rem; margin: 0 0 1rem; }
+.product-form legend { font-weight: 600; padding: 0 .3rem; }
+.product-form small, .form-help { display: block; font-size: .85rem; color: var(--muted, #6f6259); }
+.choice-set { display: flex; flex-wrap: wrap; gap: .4rem 1rem; border: 0 !important; padding: .5rem 0 0 !important; }
+.choice-set .check { display: inline-flex; align-items: center; gap: .35rem; font-weight: 400; }
+.product-photo-preview { width: 140px; aspect-ratio: 1; object-fit: cover; border-radius: .4rem; }

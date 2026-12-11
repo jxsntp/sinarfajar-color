@@ -21,6 +21,8 @@ Open `http://localhost:3000/kiosk`. Everything done locally (sessions, reports, 
 
 With `SUPABASE_SECRET_KEY` and `DEMO_STAFF_PASSWORD` set, `npm run db:seed` creates the confirmed account `staff@sinar-fajar.test` through the Auth admin API and makes it an Organization Admin for `sinar-fajar`. Sign in at `/login` using `sinar-fajar`, that email and the password from `.env`. Without those two settings the seed skips the account.
 
+To create or promote an Organization Admin for `CLIENT_SLUG`, run `npm run admin:create -- <email>` with `ADMIN_PASSWORD` set in the environment for that command. A new account is created pre-confirmed; for an existing account the password is reset only when `ADMIN_PASSWORD` is set. The script needs `SUPABASE_SECRET_KEY`.
+
 For other staff accounts, create the identity in Supabase Auth. Use its verified UUID to provision a profile and membership in a trusted database administration session. Replace the parameters in this transaction with the approved identity, organization slug and role. A store manager or sales associate also needs the assigned store ID. Organization-wide roles require a null store. Provision a platform administrator separately by setting the trusted profile flag.
 
 ```sql
@@ -33,7 +35,9 @@ FROM "Organization" WHERE slug = :organization_slug;
 COMMIT;
 ```
 
-Sign in at `/login`. An organization administrator can register a kiosk for an assigned store in `/admin`. Enter the resulting one-time device key under the device connection control at `/kiosk`. Device revocation is available through the admin API. Staff authorization checks Supabase Auth and the current membership on each protected request. The HTTP-only staff cookie expires with the access token. Sign in again after expiry.
+On `http://localhost:3000/kiosk` in development, the kiosk connects itself: the first visit registers a "Local development kiosk" device in the client's first store and stores its key in an HTTP-only cookie, so no device key is needed. This only happens with `APP_ENV=development` on a loopback host (`localhost`, `127.0.0.1`, `[::1]`); set `LOCAL_KIOSK_AUTOCONNECT=false` to turn it off. Hosted kiosks, and any other address such as a LAN IP, still need a device key.
+
+Sign in at `/login`. An organization administrator manages kiosks and POS devices in `/admin`: register, rename, issue a new key, or revoke. A key is shown once. Either enter it under the device connection control at `/kiosk`, or open `/admin` on the kiosk's own browser and choose "Use this browser as this kiosk". Staff authorization checks Supabase Auth and the current membership on each protected request. The HTTP-only staff cookie expires with the access token. Sign in again after expiry.
 
 ## Verification
 
@@ -60,6 +64,8 @@ The admin catalog supports an existing tenant-prefixed photo object or a raster 
 Rules are the initial ranking strategy. To enable paid mobile inference in an approved environment, configure the server-side `OPENROUTER_API_KEY`, comma-separated `OPENROUTER_MODELS` and `OPENROUTER_PROVIDERS`. Then select the model and provider and save the OpenRouter strategy in `/admin/ai-lab`. The example environment lists timeout, output token ceiling, attempt limit, provider price ceilings, per-run spend and daily organization budgets. Apply an upstream credit limit to the deployment key. The automated tests use synthetic provider responses.
 
 ### Try the photo-only catalog
+
+`npm run catalog:samples` loads the 24 Sinar Fajar sample products from `prisma/sample-products` (photos uploaded to `product-photos`, attributes from the client table or visible in the photo). It never overwrites a product code that already exists and creates no price or stock: enter those per store in `/admin/catalog` (Harga, Stok tersedia) before the products can be recommended.
 
 Open `/admin/catalog/photos` as an organization admin, choose the kiosk's store, and upload one design per image. Use the AI tag option if configured, then review the apparent metal, up to three accent colors, shape and style before publishing. Use at least one photo in each of the four categories to test the full mobile selection. Scan a QR created by the localhost camera trial, register with three fields and activate recommendations. A photo selection shows styling information. Staff can confirm commercial details separately.
 

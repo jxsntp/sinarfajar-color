@@ -9,6 +9,9 @@ Count distinct originating sessions within the same eligible cohort and reportin
 | Product CTR | Sessions with a visible recommendation and a voluntary click on a recommended SKU | Sessions with a visible recommendation | ≥40% |
 | Mobile inquiry | Human report sessions with a voluntary product inquiry | Human report sessions | ≥20% |
 | Try-on to purchase | Confirmed try-on sessions with a verified linked purchase | Confirmed try-on sessions | ≥25% |
+| Most used controls | `ui_interaction` presses per control slug (`target`) and channel in the date range, with distinct sessions | Not a rate | Dashboard table only; repeated presses within one second count once |
+| Colors suit me | Sessions whose latest color fit answer is `color_fit_yes` | Sessions with a `color_fit_yes` or `color_fit_no` answer, on the kiosk or the phone | To be set after a baseline |
+| Camera agreement | `season-16-v2` results with `engineCheck = confirmed` | `season-16-v2` results confirmed by draping | Tracks camera accuracy; not a customer target |
 
 A QR displayed on the kiosk measures exposure. Record the handoff when the report becomes visible to a human and deduplicate repeated opens. Product CTR begins at a visible recommendation impression. Tie the click to its run and SKU. A report open or generated ranking alone cannot establish an impression.
 

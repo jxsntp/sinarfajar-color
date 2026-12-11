@@ -5,6 +5,7 @@ import type { TrialResult } from "@/domains/color-analysis/result";
 import type { CaptureFailure } from "@/domains/color-analysis/measurement";
 import { seasonMethod, type SeasonResult } from "@/domains/color-analysis/seasons";
 import type { SeasonText } from "@/domains/sessions/season-copy";
+import type { Lab } from "@/domains/color-analysis/swatches";
 import { CameraVideo, useCamera } from "./camera-runtime";
 import type { TrialDiagnostics } from "./capture.worker";
 
@@ -23,7 +24,7 @@ function readout(season: SeasonResult, diagnostics?: TrialDiagnostics) {
     nearest: season.ranked,
     capture: summary ? {
       frames: summary.frames, grayCardBalanced: summary.balanced, skinToBrowContrast: summary.contrast,
-      skin: summary.skin,
+      skin: summary.skin, hairLightness: summary.hair, irisLightness: summary.eyes,
     } : null,
     frames: diagnostics ? { accepted: diagnostics.accepted, rejected: diagnostics.rejected, neutral: diagnostics.neutralFrames } : null,
     face: diagnostics ? Object.fromEntries(Object.entries(diagnostics.features).map(([key, { median }]) => [key, median])) : null,
@@ -36,7 +37,7 @@ function logReadout(diagnostics: TrialDiagnostics) {
 }
 
 /** Browser tests set this in development to stand in for a face, which a fake camera cannot provide. */
-type FixtureWindow = Window & { __seasonFixture?: { trial: TrialResult; season: SeasonResult } };
+type FixtureWindow = Window & { __seasonFixture?: { trial: TrialResult; season: SeasonResult; skin?: Lab } };
 
 export function SeasonCamera({ station, text, fixture = false, onFailure, onResult }: {
   station: Station;
@@ -44,9 +45,10 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
   /** Development only: accept a result from `window.__seasonFixture` instead of measuring. */
   fixture?: boolean;
   onFailure: (reason?: CaptureFailure) => void;
-  onResult: (trial: TrialResult, season: SeasonResult, readout: SeasonReadout) => void;
+  /** `skin` is the balanced skin color, for ranking colors in whichever season the customer confirms. */
+  onResult: (trial: TrialResult, season: SeasonResult, readout: SeasonReadout, skin?: Lab) => void;
 }) {
-  const { stream, open, capture, exposure } = useCamera({ meterFace: true });
+  const { stream, open, capture } = useCamera();
   const video = useRef<HTMLVideoElement | null>(null);
   const alive = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -63,7 +65,7 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
     try {
       const injected = fixture ? (window as FixtureWindow).__seasonFixture : undefined;
       if (injected) {
-        onResult(injected.trial, injected.season, readout(injected.season));
+        onResult(injected.trial, injected.season, readout(injected.season), injected.skin);
         return;
       }
       const value = await capture(video.current, station);
@@ -73,7 +75,7 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
         onFailure(value.kind === "result" ? value.reason ?? "unstable" : undefined);
         return;
       }
-      onResult(value.trial, value.season, readout(value.season, value.diagnostics));
+      onResult(value.trial, value.season, readout(value.season, value.diagnostics), value.skin);
     } catch { if (alive.current) onFailure(); }
     finally { if (alive.current) setBusy(false); }
   }
@@ -85,8 +87,8 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
         {station.reference && <span className="gray-reference" aria-hidden />}
         {busy && <span className="camera-scan" aria-hidden />}
       </div>
-      {exposure === "limit" && <p role="status">{text.tips[0]}</p>}
-      <button className="action season-analyze" disabled={!stream || busy} onClick={() => void measure()}>
+      {station.reference && <p className="gray-card-tip">{text.grayCard}</p>}
+      <button className="action season-analyze" data-track="camera-analyze" disabled={!stream || busy} onClick={() => void measure()}>
         {busy ? text.analyzing : text.analyze}
       </button>
     </section>

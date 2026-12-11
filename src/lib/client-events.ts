@@ -1,4 +1,4 @@
-type Reference = { runId: string; sku: string; rank: number } | { runId: string };
+type Reference = { runId: string; sku: string; rank: number } | { runId: string } | { target: string };
 type Entry = {
   id: string;
   bucket: string;

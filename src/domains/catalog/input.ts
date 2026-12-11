@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { hueFamilies } from "../color-analysis/swatches";
 import { visibleColorsInput } from "./visible-colors";
+import {
+  directionOptions, finishOptions, materialOptions, profileOptions, shapeOptions, stoneColorOptions, typeOptions, values,
+} from "./attributes";
 const label = z.string().trim().min(1).max(90);
 export const tag = z
   .string()
@@ -26,7 +29,20 @@ export const productInput = z
     manufacturer: label.optional(),
     category: tag,
     goldColor: tag,
-    purity: tag,
+    purity: tag.optional(),
+    collection: label.optional(),
+    jewelryType: z.enum(values(typeOptions)).optional(),
+    shape: z.enum(values(shapeOptions)).optional(),
+    profile: z.enum(values(profileOptions)).optional(),
+    direction: z.enum(values(directionOptions)).optional(),
+    hasStone: z.boolean().optional(),
+    stoneColor: z.enum(values(stoneColorOptions)).optional(),
+    finish: z.enum(values(finishOptions)).optional(),
+    material: z.enum(values(materialOptions)).optional(),
+    size: z.string().trim().min(1).max(60).optional(),
+    lengthMm: z.string().regex(/^\d{1,5}(?:\.\d{1,2})?$/).optional(),
+    widthMm: z.string().regex(/^\d{1,5}(?:\.\d{1,2})?$/).optional(),
+    productUrl: z.url({ protocol: /^https?$/ }).max(500).optional(),
     weightGrams: z
       .string()
       .regex(/^\d{1,7}(?:\.\d{1,3})?$/)
@@ -35,8 +51,9 @@ export const productInput = z
     visibleColors: visibleColorsInput.optional(),
     styleTags: tags,
     occasionTags: tags,
-    price,
-    onHand: z.number().int().min(0).max(1000000),
+    /** Store price and stock. A product without a price is listed but not recommended in this store. */
+    price: price.optional(),
+    onHand: z.number().int().min(0).max(1000000).optional(),
     displayLocation: z.string().trim().max(100).optional(),
     photoPath: z
       .string()
@@ -91,6 +108,8 @@ export const weightSchema = z
     gold: z.number().min(0).max(10).default(3),
     budget: z.number().min(0).max(10).default(1),
     color: z.number().min(0).max(10).default(1),
+    /** Style fit between the product's attributes and the confirmed color season (style-fit.ts). */
+    season: z.number().min(0).max(10).default(2),
     diversity: z.number().min(0).max(10).default(1),
   })
   .strict();

@@ -37,6 +37,11 @@ const settings = z
       .enum(["true", "false"])
       .default("true")
       .transform((value) => value === "true"),
+    /** In development on localhost, the kiosk connects itself as a local device unless this is "false". */
+    LOCAL_KIOSK_AUTOCONNECT: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
   });
 
 const loopback = ["localhost", "127.0.0.1", "[::1]"];

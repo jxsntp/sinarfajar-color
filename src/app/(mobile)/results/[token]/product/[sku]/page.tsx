@@ -59,7 +59,7 @@ export default async function Product({
         />
       )}
       <p>
-        {p.brand} · {p.sku} · {p.purity}
+        {[p.brand, p.sku, p.purity].filter(Boolean).join(" · ")}
       </p>
       <p>
         {p.goldColor} {p.weightGrams && " · " + p.weightGrams + " g"}

@@ -24,6 +24,8 @@ const lipMasks = [
   [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191, 78],
   [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95, 78],
 ] as const;
+// Iris centers followed by their four ring points; present when the model returns 478 landmarks.
+const irises = [[468, 469, 470, 471, 472], [473, 474, 475, 476, 477]] as const;
 /** Share of the lightest and of the darkest skin pixels discarded as highlights and shadows. */
 export const skinTrim = 0.1;
 const maxSkinVariation = 14;
@@ -105,6 +107,57 @@ export function sampleReference(
   return { lab: color.lab };
 }
 
+/**
+ * Median iris color from a ring around each iris center, skipping the pupil and the part under the upper
+ * lid. The lightest quarter is dropped as catchlights and white of the eye. Null when the irises are too
+ * small, closed or missing.
+ */
+export function sampleIris(image: ImageData, points: Point[], calibration: Calibration): Lab | null {
+  if (points.length < 478) return null;
+  const { width, height, data } = image;
+  const pixels: Pixels = { l: [], a: [], b: [] };
+  for (const [center, ...ring] of irises) {
+    const c = points[center];
+    const radius = ring.reduce((sum, i) => sum + Math.hypot(points[i].x - c.x, points[i].y - c.y), 0) / ring.length;
+    if (!Number.isFinite(radius) || radius < 2.5) return null;
+    for (let y = Math.floor(c.y - 0.3 * radius); y <= Math.ceil(c.y + 0.85 * radius); y++) {
+      for (let x = Math.floor(c.x - 0.85 * radius); x <= Math.ceil(c.x + 0.85 * radius); x++) {
+        const distance = Math.hypot(x - c.x, y - c.y);
+        if (distance < 0.35 * radius || distance > 0.85 * radius || x < 0 || y < 0 || x >= width || y >= height) continue;
+        const i = (y * width + x) * 4;
+        const rgb = [data[i], data[i + 1], data[i + 2]] as const;
+        if (Math.min(...rgb) > 247) continue;
+        const [l, a, b] = pixelLab(rgb, calibration);
+        pixels.l.push(l); pixels.a.push(a); pixels.b.push(b);
+      }
+    }
+  }
+  if (pixels.l.length < 16) return null;
+  const kept = byLightness(pixels).slice(0, Math.floor(pixels.l.length * 0.75));
+  return medianLab(kept.map((i) => [pixels.l[i], pixels.a[i], pixels.b[i]] as const));
+}
+
+/**
+ * Hair color from a band above the top of the face mesh, using the darker half of its pixels so gaps and
+ * highlights between strands are excluded. Null when the band leaves the frame or is not darker than the
+ * skin, which happens with a light head covering, a bare forehead or a background behind short hair.
+ * A dark head covering cannot be told apart from dark hair.
+ */
+export function sampleHair(
+  image: ImageData, points: Point[], faceHeight: number, skinLightness: number,
+  calibration: Calibration, limits: QualityLimits,
+): Lab | null {
+  const top = points[10].y - 0.22 * faceHeight, bottom = points[10].y - 0.08 * faceHeight;
+  const left = Math.min(points[109].x, points[338].x), right = Math.max(points[109].x, points[338].x);
+  if (!(top >= 1 && right - left >= 8 && bottom - top >= 4)) return null;
+  const band = collect(image, [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }],
+    calibration, limits, 0);
+  if ("error" in band) return null;
+  const kept = byLightness(band).slice(0, Math.ceil(band.l.length / 2));
+  const lab = medianLab(kept.map((i) => [band.l[i], band.a[i], band.b[i]] as const));
+  return lab && lab[0] <= skinLightness - 10 ? lab : null;
+}
+
 type Region = { lab: Lab; variation: number };
 /** Everything measured in a frame, including values that led to rejection. Diagnostic use only. */
 export type FrameDetail = {
@@ -116,6 +169,9 @@ export type FrameDetail = {
   /** Combined lip color and its lightness contrast and a* (redness) difference against the skin. */
   lips?: (Region & { contrast: number | null; redness: number }) | null;
   skin?: SkinFeatures;
+  /** Iris and hair colors when they could be measured. */
+  eyes?: Lab | null;
+  hair?: Lab | null;
   /** Added by the capture worker from the landmark model's expression scores. */
   expression?: Expression | null;
 };
@@ -137,7 +193,7 @@ export function sampleFace(
   const geometry = faceGeometry(faces[0].map(({ x, y, z }) => ({ x: x * image.width, y: y * image.height,
     ...(z === undefined ? {} : { z: z * image.width }) })), image.width);
   if (geometry) detail.geometry = geometry;
-  if (!Number.isFinite(roll + yaw + faceWidth + faceHeight) || faceWidth < image.width / 5 ||
+  if (!Number.isFinite(roll + yaw + faceWidth + faceHeight) || faceWidth < image.width / 6 ||
       faceHeight < image.height / 4 || faceHeight > image.height * 0.9 || roll > 0.16 || yaw > 0.14 ||
       points[10].y < 2 || points[152].y > image.height - 2 ||
       Math.min(points[234].x, points[454].x) < 2 || Math.max(points[234].x, points[454].x) > image.width - 2) {
@@ -201,8 +257,15 @@ export function sampleFace(
     ? trimmedColor({ l: lipPixels.flatMap(({ l }) => l), a: lipPixels.flatMap(({ a }) => a), b: lipPixels.flatMap(({ b }) => b) })
     : null;
   detail.lips = lip && { ...lip, contrast: regionContrast(skin[0], lip.lab[0]), redness: lip.lab[1] - skin[1] };
+  const eyes = sampleIris(image, points, measured);
+  const hair = sampleHair(image, points, faceHeight, skin[0], measured, limits);
+  detail.eyes = eyes;
+  detail.hair = hair;
   return {
-    frame: { sides: [sides[0], sides[1]], skin, ...(referenceLab ? { reference: referenceLab } : {}) },
+    frame: {
+      sides: [sides[0], sides[1]], skin, ...(referenceLab ? { reference: referenceLab } : {}),
+      ...(eyes ? { eyes: eyes[0] } : {}), ...(hair ? { hair: hair[0] } : {}),
+    },
     detail,
   };
 }

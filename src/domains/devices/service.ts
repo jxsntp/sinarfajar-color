@@ -58,3 +58,46 @@ export async function activeKiosk(deviceKey: string | undefined) {
     select: { id: true },
   });
 }
+
+/** The organization's kiosks and POS devices for the admin dashboard, newest first. Keys are never returned. */
+export async function listDevices(scope: StaffScope) {
+  allow(scope, "admin");
+  const devices = await db.device.findMany({
+    where: { organizationId: scope.organizationId },
+    orderBy: [{ revokedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
+    take: 200,
+    select: {
+      id: true, label: true, kind: true, createdAt: true, lastSeenAt: true, expiresAt: true, revokedAt: true,
+      store: { select: { name: true } },
+    },
+  });
+  const now = Date.now();
+  return devices.map(({ store, ...device }) => ({
+    ...device,
+    store: store.name,
+    status: device.revokedAt ? "revoked" as const : device.expiresAt.getTime() <= now ? "expired" as const : "active" as const,
+  }));
+}
+export async function renameDevice(scope: StaffScope, id: string, label: string) {
+  allow(scope, "admin");
+  const result = await db.device.updateMany({ where: { id, organizationId: scope.organizationId }, data: { label } });
+  if (!result.count) throw new HttpError(404, "unknown_device");
+  return { id, label };
+}
+/**
+ * Replaces a device's key and renews its expiry. The old key stops working at once, so the kiosk or POS
+ * must be connected again with the new key. A revoked device cannot be renewed; register a new one.
+ */
+export async function rotateDeviceKey(scope: StaffScope, id: string) {
+  allow(scope, "admin");
+  const device = await db.device.findFirst({
+    where: { id, organizationId: scope.organizationId, revokedAt: null },
+    select: { kind: true },
+  });
+  if (!device) throw new HttpError(404, "unknown_device");
+  const prefix = device.kind === "KIOSK" ? "device" : "pos";
+  const credential = issue(prefix);
+  const expiresAt = new Date(Date.now() + env().DEVICE_TTL_DAYS * 86400000);
+  await db.device.update({ where: { id }, data: { keyHash: digest(credential, prefix), expiresAt } });
+  return { deviceId: id, expiresAt, credential };
+}
