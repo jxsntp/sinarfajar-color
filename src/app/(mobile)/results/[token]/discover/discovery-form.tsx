@@ -131,15 +131,6 @@ function Card({
           </>
         )}
       </dl>
-      <p>
-        <strong>
-          {new Intl.NumberFormat(locale, {
-            style: "currency",
-            currency: item.currency,
-          }).format(Number(item.price))}
-        </strong>{" "}
-        · {text.available}
-      </p>
       <p>{stylingReason(item.reason, locale)}</p>
     </article>
   );
@@ -250,8 +241,6 @@ export function DiscoveryForm({
         <div className="form-grid">
           {Object.entries({
             category: text.category,
-            minBudget: text.minimum,
-            maxBudget: text.maximum,
             requiredBrand: text.brand,
             requiredGold: text.gold,
             requiredPurity: text.purity,

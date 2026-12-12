@@ -1,10 +1,11 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import type { productIntelligence } from "@/domains/analytics/metrics";
 const format = (n: number | null) =>
   n === null ? "Unavailable" : (n * 100).toFixed(1) + "%";
 type Data = ReturnType<typeof productIntelligence>;
-export function ProductTable({ data }: { data: Data }) {
+export function ProductTable({ data, photos = {} }: { data: Data; photos?: Record<string, string | null> }) {
   const [sort, setSort] = useState<
     "recommended" | "viewed" | "inquiries" | "tryOns" | "purchased" | "ctr"
   >("recommended");
@@ -48,8 +49,10 @@ export function ProductTable({ data }: { data: Data }) {
             <tbody>
               {rows.slice(0, 100).map((p) => (
                 <tr key={p.id}>
-                  <th scope="row">
+                  <th scope="row" className="product-cell">
+                    {photos[p.id] ? <Image unoptimized src={photos[p.id]!} alt="" width={44} height={44} /> : null}
                     {p.sku} · {p.name}
+                    {!(p.id in photos) && <> (archived)</>}
                     <br />
                     {p.brand} · {p.category}
                     {p.lowConversion && (

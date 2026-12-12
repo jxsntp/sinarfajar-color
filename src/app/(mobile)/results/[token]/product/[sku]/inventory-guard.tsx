@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { inventoryUnavailable, useCurrentInventory, type InventoryResult } from "@/lib/use-current-inventory";
 
 export function InventoryGuard({ token, baseline, sku, price, currency, locale, children }: {
-  token: string; baseline: InventoryResult; sku: string; price: string; currency: string; locale: string; children: ReactNode;
+  token: string; baseline: InventoryResult; sku: string; price: string | null; currency: string; locale: string; children: ReactNode;
 }) {
   const current = useCurrentInventory(token, baseline)?.items.find((item) => item.sku === sku);
   if (!current) return <p role="status">{inventoryUnavailable(locale)}</p>;

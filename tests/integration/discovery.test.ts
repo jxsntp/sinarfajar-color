@@ -124,7 +124,8 @@ it("previews, imports, edits and archives with scoped audit history", async () =
   ).toBe(3);
   const service = new ProductCatalogService(),
     scope = { organizationId: admin.organizationId, storeId };
-  expect(await service.eligible(scope, { maxBudget: "100.49" })).toEqual([]);
+  // Recommendations come from the active catalog: budget, stock and store do not limit them.
+  expect((await service.eligible(scope, { maxBudget: "100.49" })).map((p) => p.sku)).toEqual(["TEST-A"]);
   expect(await service.eligible(scope, { requiredGold: "white" })).toEqual([]);
   expect(
     (
@@ -137,8 +138,8 @@ it("previews, imports, edits and archives with scoped audit history", async () =
     ).map((p) => p.sku),
   ).toEqual(["TEST-A"]);
   expect(
-    await service.eligible({ ...scope, storeId: randomUUID() }, {}),
-  ).toEqual([]);
+    (await service.eligible({ ...scope, storeId: randomUUID() }, {})).map((p) => p.sku),
+  ).toEqual(["TEST-A"]);
 });
 it("coalesces concurrent paid requests, binds idempotency to input and rechecks live facts", async () => {
   setupMock();
@@ -177,21 +178,15 @@ it("coalesces concurrent paid requests, binds idempotency to input and rechecks 
   expect(run.schemaValid).toBe(true);
   expect(run.inputTokens).toBe(100);
   expect(Number(run.inferenceCost)).toBe(0.0004);
-  await db.$transaction((tx) =>
-    saveProduct(tx, admin, storeId, { ...sample, price: "103.00" }, "edit"),
-  );
-  expect((await readResult(token, result.runId)).items[0].price).toBe("103.00");
-  await db.$transaction((tx) =>
-    saveProduct(tx, admin, storeId, { ...sample, onHand: 0 }, "edit"),
-  );
+  // Prices are quoted in store, so none is shown; archiving a product withdraws it from live results.
+  expect((await readResult(token, result.runId)).items[0].price).toBeNull();
+  await db.product.updateMany({ where: { organizationId: admin.organizationId, sku: "TEST-A" }, data: { archived: true } });
   expect((await activate(token, key, prefs, transport)).items).toEqual([]);
   const changed = await activate(token, randomUUID(), prefs, transport);
   expect(changed.runId).not.toBe(result.runId);
   expect(changed.items).toEqual([]);
   expect(transport).toHaveBeenCalledTimes(1);
-  await db.$transaction((tx) =>
-    saveProduct(tx, admin, storeId, sample, "edit"),
-  );
+  await db.product.updateMany({ where: { organizationId: admin.organizationId, sku: "TEST-A" }, data: { archived: false } });
 });
 it("rejects invalid rankings, accounts for their cost and reuses deterministic fallback", async () => {
   setupMock();
@@ -273,14 +268,12 @@ it("keeps unknown charges unknown on timeout and never retries an ambiguous paid
   expect(transport).toHaveBeenCalledTimes(1);
 });
 
-it("withholds a SKU that sells out during inference", async () => {
+it("withholds a SKU that is archived during inference", async () => {
   setupMock();
   const { token } = await report();
   const transport = vi.fn(
     async (url: RequestInfo | URL, init?: RequestInit) => {
-      await db.$transaction((tx) =>
-        saveProduct(tx, admin, storeId, { ...sample, onHand: 0 }, "edit"),
-      );
+      await db.product.updateMany({ where: { organizationId: admin.organizationId, sku: "TEST-A" }, data: { archived: true } });
       return validReply(url, init);
     },
   );
@@ -302,9 +295,7 @@ it("withholds a SKU that sells out during inference", async () => {
       }),
     ).toBe(1);
   } finally {
-    await db.$transaction((tx) =>
-      saveProduct(tx, admin, storeId, sample, "edit"),
-    );
+    await db.product.updateMany({ where: { organizationId: admin.organizationId, sku: "TEST-A" }, data: { archived: false } });
   }
 });
 
@@ -358,13 +349,13 @@ it("assigns an eligible activation once and keeps its arm across preference edit
 });
 
 
-it("excludes stale stock and excludes ungrounded preference text from provider data", async () => {
+it("ignores stock age and excludes ungrounded preference text from provider data", async () => {
   setupMock();
   vi.stubEnv("INVENTORY_MAX_AGE_MINUTES", "5");
   const scope = { organizationId: admin.organizationId, storeId };
   await db.inventory.updateMany({ where: scope, data: { verifiedAt: new Date(0) } });
   try {
-    expect(await new ProductCatalogService().eligible(scope, {})).toEqual([]);
+    expect((await new ProductCatalogService().eligible(scope, {})).map((p) => p.sku)).toEqual(["TEST-A"]);
   } finally {
     await db.$transaction((tx) => saveProduct(tx, admin, storeId, sample, "edit"));
   }

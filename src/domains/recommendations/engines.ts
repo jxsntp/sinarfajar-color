@@ -47,7 +47,8 @@ export function evidence(p: Candidate, input: RankingInput) {
   const fit = styleFit(p, input.palette?.season);
   if (fit.score > 0) score += w.season * fit.score;
   if (fit.reason) reasons.push(fit.reason);
-  if (pref.maxBudget) {
+  // Unpriced pieces are quoted in store at the day's gold rate, so the budget neither helps nor hurts them.
+  if (pref.maxBudget && p.price !== null) {
     score += w.budget * Math.max(0, 1 - Number(p.price) / Math.max(1, Number(pref.maxBudget)));
     reasons.push("One of the options within your selected budget.");
   }

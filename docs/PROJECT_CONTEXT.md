@@ -119,7 +119,7 @@ The architecture direction was agreed in the project discussion; client sign-off
 2. View personal color palette and styling guidance. Select or correct preferences: style, occasion, category, budget and preferred gold colors. Nonessential inputs may be skipped.
 3. Explicitly activate jewelry discovery. Only this authorized mobile action can initiate customer inference; report opens, previews and kiosk events never trigger OpenRouter.
 4. Retrieve eligible products from Sinar Fajar's catalog; rank through OpenRouter or the deterministic control/fallback engine.
-5. Validate SKU, availability, current price and specifications before display. Show personalized reasons as styling guidance.
+5. Validate SKU and specifications before display. Show personalized reasons as styling guidance. (Decision 2026-12-12: no price or stock is shown or required; prices follow the daily gold rate and are quoted in store.)
 6. Explore products, voluntarily inquire, request a try-on, save/share a public-safe result or opt in to marketing separately.
 7. For customers no longer in-store, distinguish later contact from immediate staff fulfillment requests.
 

@@ -54,6 +54,6 @@ export function useCurrentInventory(token: string, baseline: InventoryResult | n
 
 export function inventoryUnavailable(locale: string) {
   return locale.startsWith("id")
-    ? "Harga dan stok belum dapat diverifikasi. Sambungkan kembali untuk memperbarui."
-    : "Prices and availability cannot be verified. Reconnect to refresh.";
+    ? "Rekomendasi belum dapat diperbarui. Sambungkan kembali internet Anda."
+    : "Recommendations cannot be refreshed. Reconnect to the internet.";
 }

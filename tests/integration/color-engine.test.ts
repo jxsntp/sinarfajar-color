@@ -334,12 +334,13 @@ it("hands off ranked camera colors and requires three-field registration before 
     categoryCoverage: true,
     swatches: result.swatchIds.map((id) => ({ id, evidence: "curated_by_tone" })),
   });
-  await db.inventory.updateMany({
+  // Archived products leave recommendations; stock does not limit them.
+  await db.product.updateMany({
     where: {
-      organizationId: org.id, storeId: store.id,
-      productId: { in: products.filter((product) => ["TEST-RING", "TEST-BRACELET"].includes(product.sku)).map(({ id }) => id) },
+      organizationId: org.id,
+      id: { in: products.filter((product) => ["TEST-RING", "TEST-BRACELET"].includes(product.sku)).map(({ id }) => id) },
     },
-    data: { onHand: 0 },
+    data: { archived: true },
   });
   const refreshed = await activate(token, randomUUID(), {});
   expect(refreshed.runId).not.toBe(response.runId);
@@ -392,7 +393,7 @@ it("scores the filtered catalog before bounding candidates and preserves explici
   const noColor = await activate(token, randomUUID(), { useColorProfile: false });
   expect(noColor.items.some((item) => item.sku === "Z-MATCH")).toBe(false);
   const sku = await db.product.findFirstOrThrow({ where: { organizationId: org.id, sku: "Z-MATCH" } });
-  await db.inventory.updateMany({ where: { productId: sku.id, storeId: store.id }, data: { onHand: 0 } });
+  await db.product.update({ where: { id: sku.id }, data: { archived: true } });
   const refreshed = await readResult(token, match.runId);
   expect(refreshed.items.map((item) => item.sku)).not.toContain(sku.sku);
 });

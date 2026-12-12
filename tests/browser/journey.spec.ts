@@ -3,7 +3,26 @@ import { PrismaClient } from "@prisma/client";
 import { randomBytes, randomUUID } from "node:crypto";
 import { identity } from "../support/identity";
 const db = new PrismaClient();
-test.afterAll(() => db.$disconnect());
+test.afterAll(async () => {
+  // Archive the fixture again so it never shows in the real catalog or recommendations.
+  await db.product.updateMany({ where: { sku: fixtureSku, organization: { slug: "sinar-fajar" } }, data: { archived: true } });
+  await db.$disconnect();
+});
+
+/** The journey needs one known necklace; it brings its own instead of relying on catalog data. */
+const fixtureSku = "TEST-JOURNEY-N01";
+const fixtureName = "Journey Test Pendant";
+const fixtureBrand = "Browser Test Atelier";
+async function fixtureProduct(organizationId: string, archived: boolean) {
+  const brandKey = { organizationId, name: fixtureBrand };
+  const brand = await db.brand.upsert({ where: { organizationId_name: brandKey }, create: brandKey, update: {} });
+  const key = { organizationId, sku: fixtureSku };
+  await db.product.upsert({
+    where: { organizationId_sku: key },
+    create: { ...key, brandId: brand.id, name: fixtureName, category: "necklace", goldColor: "yellow", purity: "18K", archived },
+    update: { archived },
+  });
+}
 
 test("registered kiosk hands off a private mobile report and staff can retrieve its channel history", async ({
   page,
@@ -13,6 +32,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   const org = await db.organization.findUniqueOrThrow({
     where: { slug: "sinar-fajar" },
   });
+  await fixtureProduct(org.id, false);
   const operator = await identity(db, org.id);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login$/);
@@ -119,7 +139,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
     )
     .toBe(1);
   expect((await request.get(reportPath + "/discover")).ok()).toBeTruthy();
-  expect((await request.get(reportPath + "/product/DEMO-A01")).status()).toBe(
+  expect((await request.get(reportPath + "/product/" + fixtureSku)).status()).toBe(
     404,
   );
   expect((await request.get("/api/mobile/recommendations")).status()).toBe(405);
@@ -152,17 +172,19 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   expect(await db.consent.count({ where: { sessionId: session.sessionId, purpose: "marketing", granted: true } })).toBe(1);
   await mobile.getByRole("link", { name: "Jelajahi perhiasan" }).press("Enter");
   await mobile.getByLabel("Kategori", { exact: true }).fill("necklace");
+  // The real necklaces are recommendable too; the brand keeps the test on its own piece.
+  await mobile.getByLabel("Merek", { exact: true }).fill(fixtureBrand);
   await mobile.getByRole("button", { name: "Temukan perhiasan saya" }).click();
   await expect(
     mobile.getByRole("heading", { name: "Pilihan Anda" }),
   ).toBeVisible();
   await phone.setOffline(true);
-  await expect(mobile.getByText("Harga dan stok belum dapat diverifikasi.", { exact: false })).toBeVisible();
-  await expect(mobile.getByRole("link", { name: "Aurora Pendant" })).toHaveCount(0);
+  await expect(mobile.getByText("Rekomendasi belum dapat diperbarui.", { exact: false })).toBeVisible();
+  await expect(mobile.getByRole("link", { name: fixtureName })).toHaveCount(0);
   await phone.setOffline(false);
-  await mobile.getByRole("link", { name: "Aurora Pendant" }).click();
+  await mobile.getByRole("link", { name: fixtureName }).click();
   await expect(
-    mobile.getByRole("heading", { name: "Aurora Pendant" }),
+    mobile.getByRole("heading", { name: fixtureName }),
   ).toBeVisible();
   await expect
     .poll(() =>
@@ -172,9 +194,9 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
     )
     .toBe(1);
   await phone.setOffline(true);
-  await expect(mobile.getByRole("heading", { name: "Aurora Pendant" })).toHaveCount(0);
+  await expect(mobile.getByRole("heading", { name: fixtureName })).toHaveCount(0);
   await phone.setOffline(false);
-  await expect(mobile.getByRole("heading", { name: "Aurora Pendant" })).toBeVisible();
+  await expect(mobile.getByRole("heading", { name: fixtureName })).toBeVisible();
   await mobile.getByLabel("Tanyakan produk ini").selectOption("later");
   await mobile
     .getByLabel("Email untuk tindak lanjut")

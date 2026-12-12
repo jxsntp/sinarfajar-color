@@ -106,6 +106,10 @@ The management application reads scoped session cohorts, interaction events, aut
 Kiosk and mobile plans persist independent assignments. Their lifecycle controls enrollment while observation continues for previously assigned participants. Mobile plans snapshot ranking settings, model/provider routing and prompt reference. The evaluation lab compares rules and approved model variants on reviewed synthetic cases. It stores historical metrics and reserves from the same organization provider budget as customer activation. Lab calls never create customer sessions or customer conversion events.
 
 
+### Customers view
+
+`/dashboard/customers` lists every kiosk session (newest first, 50 per page, filtered by date, store and registration), and `/dashboard/customers/[id]` shows one session: season and how it was chosen, the "colors suit me" answer, palette, preferences, recommended products with photos, inquiries, try-ons, purchases, feedback and an event timeline. Data comes from `src/domains/customers/sessions.ts`. Contact details (the name, email and phone a customer entered on their phone before recommendations) are shown in full to platform admins, organization admins and store managers, and masked for marketing analysts; contact search is available only to the roles that see them. Opening a registered customer's details writes a `customer_contact_viewed` privacy audit row (actor, organization, store and time; no customer identifier). Marketing use still requires the separate marketing opt-in shown on the page.
+
 ## Phase 6 release boundary
 
 ```mermaid

@@ -373,3 +373,18 @@ On the owner's Windows webcam the kiosk picture went dark when a capture started
 
 - Staff sessions now refresh through `src/proxy.ts` (refresh token in an HTTP-only cookie, 12-hour session). Before, the access token expired after about an hour and staff were signed out.
 - Unit tests in `tests/unit/staff-session.test.ts`. Checked against hosted Supabase: an expired token with a valid refresh token gets new cookies, and a bogus refresh token clears them and redirects to sign-in. The analytics, catalog and operations browser specs (which sign in) pass.
+
+## 12 December 2026 — Dashboard scorecard, customers and client catalog
+
+- Dashboard rebuilt around the project-context KPI scorecard (targets and status), a kiosk → phone → store journey, recent customers and a catalog gallery with photos and price/stock status. Product intelligence shows photos.
+- New `/dashboard/customers` list and `/dashboard/customers/[id]` detail with contact details (role-gated, audited), season, palette, preferences, recommendations, inquiries, try-ons, purchases, feedback and timeline.
+- Hosted dev catalog: the 24 client SKUs with their Supabase Storage photos are active; the 4 `DEMO-` products are archived.
+- Unit tests in `tests/unit/scorecard.test.ts`. Checked on a production build against hosted Supabase with a temporary org admin (deleted afterwards): scorecard, journey, 127 sessions with 3 registered customers, customer detail, and all 24 catalog photos loading.
+- `tests/browser/journey.spec.ts` no longer relies on the seeded `DEMO-A01`: it un-archives its own test necklace (`TEST-JOURNEY-N01`, brand "Browser Test Atelier") for the run, filters the phone form by that brand, and archives it again afterwards. The analytics, catalog and journey browser specs pass.
+
+## 12 December 2026 — Recommendations without stock or price
+
+- Phone recommendations now come from all active catalog products; stock, price, stock age and budget no longer filter them. All 24 client SKUs are recommendable.
+- The phone no longer shows a price or "available at this store", and no longer asks for a budget. The offline notice now says recommendations cannot be refreshed instead of mentioning price and stock.
+- The dashboard catalog section shows the 24 products with photos and gold color; stock status is gone.
+- Tests: an unpriced candidate ranks without budget effects (`tests/unit/ranking.test.ts`); discovery and color-engine integration tests now withdraw products by archiving them instead of setting stock to zero.

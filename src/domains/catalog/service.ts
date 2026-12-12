@@ -1,5 +1,4 @@
 import { Prisma } from "@prisma/client";
-import { verifiedInventory } from "../inventory/freshness";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { allow, type StaffScope } from "../authentication/access";
@@ -219,35 +218,23 @@ export class ProductCatalogService {
       equals: value,
       mode: "insensitive" as const,
     });
-    const rows = await this.connection.inventory.findMany({
+    // Recommendations come from the active catalog alone: stock and prices are handled in store
+    // (gold prices follow the daily rate), so neither limits what the phone may suggest.
+    const rows = await this.connection.product.findMany({
       where: {
         organizationId: scope.organizationId,
-        storeId: scope.storeId,
-        currency: "IDR",
-        onHand: { gt: 0 },
-        ...verifiedInventory(),
-        price: { gte: prefs.minBudget, lte: prefs.maxBudget },
-        product: {
-          organizationId: scope.organizationId,
-          archived: false,
-          sku: { in: skus, gt: afterSku },
-          category: prefs.category ? matches(prefs.category) : undefined,
-          goldColor: prefs.requiredGold
-            ? matches(prefs.requiredGold)
-            : undefined,
-          purity: prefs.requiredPurity
-            ? matches(prefs.requiredPurity)
-            : undefined,
-          brand: prefs.requiredBrand
-            ? { name: matches(prefs.requiredBrand) }
-            : undefined,
-        },
+        archived: false,
+        sku: { in: skus, gt: afterSku },
+        category: prefs.category ? matches(prefs.category) : undefined,
+        goldColor: prefs.requiredGold ? matches(prefs.requiredGold) : undefined,
+        purity: prefs.requiredPurity ? matches(prefs.requiredPurity) : undefined,
+        brand: prefs.requiredBrand ? { name: matches(prefs.requiredBrand) } : undefined,
       },
-      include: { product: { include: details } },
-      orderBy: { product: { sku: "asc" } },
+      include: details,
+      orderBy: { sku: "asc" },
       take: candidateLimit,
     });
-    return rows.map(({ price, currency, product: p }) => ({
+    return rows.map((p) => ({
       id: p.id,
       sku: p.sku,
       name: p.name,
@@ -255,8 +242,9 @@ export class ProductCatalogService {
       brand: p.brand.name,
       goldColor: p.goldColor.toLowerCase(),
       purity: p.purity,
-      price: price.toFixed(2),
-      currency,
+      /** Not used for recommendations: prices are quoted in store. */
+      price: null as string | null,
+      currency: "IDR",
       weightGrams: p.weightGrams?.toString() ?? null,
       gemstones: p.gemstones,
       visibleColors: visibleColors(p.visibleColors),

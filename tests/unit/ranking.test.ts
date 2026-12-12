@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { weights } from "@/domains/catalog/input";
 import {
+  evidence,
   rulesEngine,
   validateRanking,
   type RankingInput,
@@ -81,4 +82,15 @@ it("accepts raster file signatures and rejects active document formats", () => {
     "png",
   );
   expect(() => photoType(Buffer.from("<svg>"))).toThrow("unsupported_photo");
+});
+
+it("ranks unpriced pieces without letting a budget help or hurt them", async () => {
+  const unpriced = { ...piece, price: null };
+  const priced = evidence(piece, input);
+  const quoted = evidence(unpriced, input);
+  expect(Number.isFinite(quoted.score)).toBe(true);
+  expect(quoted.reasons.join(" ")).not.toContain("budget");
+  expect(priced.reasons.join(" ")).toContain("budget");
+  const ranked = await rulesEngine.rank({ ...input, candidates: [unpriced] });
+  expect(ranked.items.map((item) => item.sku)).toEqual(["S1"]);
 });
