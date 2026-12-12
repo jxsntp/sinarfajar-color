@@ -43,7 +43,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
     };
   });
   await screen.goto("http://127.0.0.1:3308/kiosk");
-  await screen.getByRole("button", { name: "Mulai", exact: true }).click();
+  await screen.getByRole("button", { name: "Temukan musim saya", exact: true }).click();
   await screen.getByLabel("Kode perangkat").fill(credential);
   const enrollment = screen.waitForResponse((r) =>
     r.url().endsWith("/api/kiosk/enroll"),
@@ -53,7 +53,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   const start = screen.waitForResponse((r) =>
     r.url().endsWith("/api/kiosk/sessions"),
   );
-  await screen.getByRole("button", { name: "Mulai", exact: true }).click();
+  await screen.getByRole("button", { name: "Temukan musim saya", exact: true }).click();
   const session = (await (await start).json()).data;
   await screen.getByRole("button", { name: "Nyalakan kamera" }).click();
   await expect(screen.getByText("Kamera tidak dapat dibuka. Periksa izin kamera, lalu coba lagi.")).toBeVisible();
@@ -79,7 +79,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   expect(reportUrl).toBe("http://127.0.0.1:3308" + reportPath);
   await screen.getByRole("button", { name: "Akhiri sesi" }).click();
   await expect(
-    screen.getByRole("heading", { name: "Temukan musim warna Anda" }),
+    screen.getByRole("heading", { name: "Anda musim yang mana?" }),
   ).toBeVisible();
   expect(
     (

@@ -40,7 +40,7 @@ test("a calibrated station analyzes with its own calibration and asks for a reta
   });
   await page.goto("/kiosk");
   const session = page.waitForResponse((response) => response.url().endsWith("/api/kiosk/sessions"));
-  await page.getByRole("button", { name: "Mulai", exact: true }).click();
+  await page.getByRole("button", { name: "Temukan musim saya", exact: true }).click();
   const data = (await (await session).json()).data;
   expect(data.station.mode).toBe("research");
   // The season analysis uses the station's calibration rather than assuming an sRGB camera.

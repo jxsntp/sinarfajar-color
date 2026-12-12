@@ -2,11 +2,13 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { authClient, staffScope } from "@/domains/authentication/staff";
 import {
-  authClient,
+  cookieOptions,
+  organizationCookie,
   staffCookie,
-  staffScope,
-} from "@/domains/authentication/staff";
+  staffRefreshCookie,
+} from "@/domains/authentication/staff-session";
 import { navigation, destinations } from "@/domains/authentication/access";
 import { env } from "@/lib/env";
 import { HttpError } from "@/lib/http";
@@ -40,20 +42,16 @@ export async function signIn(form: FormData) {
     throw error;
   });
   const jar = await cookies();
-  const options = {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: env().APP_ENV !== "development",
-    path: "/",
-    maxAge: data.session.expires_in,
-  };
+  const options = cookieOptions(env().APP_ENV);
   jar.set(staffCookie, token, options);
-  jar.set("inaura_org", organization, options);
+  jar.set(staffRefreshCookie, data.session.refresh_token, options);
+  jar.set(organizationCookie, organization, options);
   redirect(destinations[navigation(scope.role)[0]]);
 }
 export async function signOut() {
   const jar = await cookies();
   jar.delete(staffCookie);
-  jar.delete("inaura_org");
+  jar.delete(staffRefreshCookie);
+  jar.delete(organizationCookie);
   redirect("/login");
 }

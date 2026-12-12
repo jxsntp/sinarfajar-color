@@ -37,7 +37,7 @@ COMMIT;
 
 On `http://localhost:3000/kiosk` in development, the kiosk connects itself: the first visit registers a "Local development kiosk" device in the client's first store and stores its key in an HTTP-only cookie, so no device key is needed. This only happens with `APP_ENV=development` on a loopback host (`localhost`, `127.0.0.1`, `[::1]`); set `LOCAL_KIOSK_AUTOCONNECT=false` to turn it off. Hosted kiosks, and any other address such as a LAN IP, still need a device key.
 
-Sign in at `/login`. An organization administrator manages kiosks and POS devices in `/admin`: register, rename, issue a new key, or revoke. A key is shown once. Either enter it under the device connection control at `/kiosk`, or open `/admin` on the kiosk's own browser and choose "Use this browser as this kiosk". Staff authorization checks Supabase Auth and the current membership on each protected request. The HTTP-only staff cookie expires with the access token. Sign in again after expiry.
+Sign in at `/login`. An organization administrator manages kiosks and POS devices in `/admin`: register, rename, issue a new key, or revoke. A key is shown once. Either enter it under the device connection control at `/kiosk`, or open `/admin` on the kiosk's own browser and choose "Use this browser as this kiosk". Staff authorization checks Supabase Auth and the current membership on each protected request. Sign-in keeps the Supabase access token and refresh token in HTTP-only cookies for 12 hours. `src/proxy.ts` renews the access token shortly before it expires, so staff stay signed in through a shift. Sign in again after 12 hours, after signing out, or when Supabase revokes the session.
 
 ## Verification
 

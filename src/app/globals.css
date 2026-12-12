@@ -327,7 +327,8 @@ dd {
 .season-studio .action { padding-inline: 2.2rem; margin-top: .6rem; }
 .season-studio .text-button { min-height: 48px; font-size: 1rem; }
 .studio-stage { min-width: 0; display: grid; justify-items: center; }
-.session-footer { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .9rem; }
+.session-footer { grid-column: 1; padding-top: 14px; border-top: 1px solid var(--line); font-size: .9rem; }
+.kiosk-shell .action { border-radius: 999px; }
 .enroll { margin-bottom: 32px; }
 
 /* Attract and privacy: the 16-season wheel */
@@ -335,6 +336,42 @@ dd {
 .season-wheel::after { content: ""; position: absolute; inset: 27%; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--champagne); }
 .season-wheel span { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font-family: var(--serif); font-size: clamp(3rem, 6vw, 4.6rem); color: var(--accent); animation: wheel-turn 90s linear infinite reverse; }
 @keyframes wheel-turn { to { transform: rotate(360deg); } }
+
+/* Attract: a draped mirror that asks the passer-by which of the 16 seasons they are */
+@property --drape-a { syntax: "<color>"; inherits: true; initial-value: #c9a96e; }
+@property --drape-b { syntax: "<color>"; inherits: true; initial-value: #c9a96e; }
+@property --drape-c { syntax: "<color>"; inherits: true; initial-value: #c9a96e; }
+.attract-showcase { margin: 0; display: grid; justify-items: center; gap: 1.6rem; width: min(100%, 420px);
+  transition: --drape-a 1.4s ease, --drape-b 1.4s ease, --drape-c 1.4s ease; }
+.attract-mirror { position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; isolation: isolate;
+  border-radius: 50% 50% 14px 14px / 40% 40% 14px 14px;
+  background: radial-gradient(120% 90% at 50% 30%, color-mix(in oklab, var(--drape-a) 18%, #fffaf3) 0 32%, color-mix(in oklab, var(--drape-a) 62%, var(--drape-c)) 100%);
+  box-shadow: 0 0 0 10px var(--paper), 0 0 0 11px var(--champagne), 0 2.5rem 5rem color-mix(in oklab, var(--drape-a) 38%, transparent); }
+.attract-figure { position: absolute; inset: auto 0 0; width: 100%; height: 100%; fill: #fffaf3; opacity: .92;
+  filter: drop-shadow(0 10px 18px #2a1d1f26); }
+.attract-collar { bottom: -14%; height: 34%; box-shadow: 0 -6px 18px #2a1d1f2e; }
+/* A slow light sweep across the glass. */
+.attract-glint { position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, #ffffff59 50%, transparent 58%);
+  transform: translateX(-60%); animation: glint 6.4s ease-in-out infinite; pointer-events: none; }
+.attract-caption { display: grid; justify-items: center; gap: .25rem; text-align: center; animation: arrive .8s ease-out both; }
+.attract-teaser { font-size: .82rem; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+.attract-season { font-family: var(--serif); font-size: clamp(2.4rem, 4.6vw, 3.6rem); line-height: 1.05; color: var(--accent); }
+.attract-local { font-family: var(--serif); font-style: italic; font-size: 1.2rem; color: var(--muted); }
+.attract-chips { display: flex; gap: .45rem; margin-top: .6rem; }
+.attract-chips i { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px #2a1d1f1f, 0 0 0 2px var(--paper), 0 0 0 3px var(--champagne-soft); }
+.attract-benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; list-style: none; padding: 0; margin: .4rem 0 1.4rem; max-width: 34rem; }
+.attract-benefits li { display: grid; justify-items: center; gap: .5rem; text-align: center; font-family: var(--serif); font-size: 1.1rem; line-height: 1.2; color: var(--ink); }
+.attract-benefits svg { width: 4.2rem; height: 4.2rem; padding: .55rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--champagne) 22%, transparent), transparent 70%); fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.attract-benefits svg .fill { fill: var(--accent); stroke: none; }
+.attract-benefits svg .glow { stroke: var(--champagne); animation: twinkle 2.4s ease-in-out infinite; }
+.attract-benefits li:nth-child(2) .glow { animation-delay: .8s; }
+.attract-benefits li:nth-child(3) .glow { animation-delay: 1.6s; }
+@keyframes twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.attract-perks { display: flex; flex-wrap: wrap; gap: .4rem 0; list-style: none; padding: 0; margin: 0 0 1.4rem; font-size: .95rem; color: var(--muted); }
+.attract-perks li + li::before { content: "◆"; margin: 0 .8em; font-size: .55em; vertical-align: .25em; color: var(--champagne); }
+.season-studio .attract-start { min-height: 60px; padding-inline: 2.8rem; font-size: 1.05rem; animation: invite 2.8s ease-in-out infinite; }
+@keyframes glint { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+@keyframes invite { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 40%, transparent); } 50% { box-shadow: 0 0 0 12px transparent; } }
 
 /* Camera */
 .season-camera { display: grid; justify-items: center; gap: 18px; width: 100%; }
@@ -406,13 +443,107 @@ dd {
   .season-studio.step-camera .studio-stage, .season-studio.attract .studio-stage { order: -1; }
   .season-wheel { width: min(70vw, 320px); }
 }
+/*
+ * Kiosk on a portrait screen (a TV on its side). Everything is sized from the screen width, so a
+ * 1080×1920 and a 2160×3840 screen look the same and read from a step or two away. The page fills
+ * the screen without scrolling; the picture leads, with words and buttons below it.
+ */
 @media (orientation: portrait) and (min-width: 901px) {
-  .season-studio { grid-template-columns: 1fr; align-content: center; }
-  .season-studio.step-camera .studio-stage, .season-studio.attract .studio-stage, .season-studio.step-privacy .studio-stage { order: -1; }
-  .season-studio { font-size: 1.12rem; }
+  html:has(.kiosk-shell) { font-size: 2.2vw; }
+  body:has(.kiosk-shell) { overflow: hidden; }
+  .kiosk-shell { max-width: none; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 0 6vw; font-size: 1rem; }
+  .kiosk-shell .mast { min-height: 6.5vh; justify-content: center; position: relative; }
+  .kiosk-shell .mast > a { position: absolute; right: 0; font-size: .7rem; }
+  .kiosk-shell .wordmark-name { font-size: 1.9rem; }
+  .kiosk-shell .wordmark-script { font-size: 1.25rem; }
+  .kiosk-shell .enroll { margin-bottom: 2vh; font-size: .8rem; }
+
+  .season-studio { grid-template-columns: 1fr; align-content: safe center; justify-items: center; gap: 3.5vh; padding: 3vh 0;
+    min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .season-studio::-webkit-scrollbar { display: none; }
+  .season-studio :is(.studio-copy, .studio-stage) { width: 100%; }
+  .season-studio:is(.attract, .step-privacy, .step-camera) .studio-stage { order: -1; }
+  .season-studio:not(.step-result) .studio-copy { display: grid; justify-items: center; text-align: center; }
+  .season-studio p { max-width: 36ch; }
+  .season-studio h1 { font-size: 3.6rem; margin: .1em 0 .25em; }
+  .season-studio .lede { font-size: 1.3rem; }
+  .season-studio .eyebrow { font-size: .75rem; max-width: none; white-space: nowrap; }
+  .season-studio:not(.step-result) .eyebrow::after { content: ""; display: inline-block; width: 28px; height: 1px; margin-left: 12px; vertical-align: middle; background: var(--champagne); }
+  .season-studio :is(button, a.action) { min-height: 3.4rem; }
+  .season-studio .action { font-size: 1rem; padding-inline: 2.6rem; }
+  .season-studio .text-button { min-height: 3rem; font-size: .9rem; }
+  .session-footer { width: 30%; padding-top: 1vh; text-align: center; font-size: .8rem; }
+
+  /* Attract */
+  .season-studio.attract { gap: 2.4vh; }
+  .attract-showcase { width: min(46vw, 24vh); gap: 1.6vh; }
+  .attract-season { font-size: 3.4rem; }
+  .attract-teaser { font-size: .8rem; }
+  .attract-local { font-size: 1.15rem; }
+  .attract-chips i { width: 1.6rem; height: 1.6rem; }
+  .season-studio.attract h1 { font-size: 5.6rem; line-height: 1; max-width: 11ch; margin: .05em 0 .35em; }
+  .attract-benefits { width: 100%; max-width: none; gap: 1.2rem; margin-bottom: 1.6vh; }
+  .attract-benefits li { font-size: 1.35rem; }
+  .attract-benefits svg { width: 6.4rem; height: 6.4rem; padding: .9rem; }
+  .attract-perks { justify-content: center; font-size: .9rem; margin-bottom: 2.4vh; }
+  .season-studio .attract-start { min-height: 4rem; padding-inline: 3.4rem; font-size: 1.15rem; }
+
+  /* Privacy */
+  .season-wheel { width: min(50vw, 30vh); }
+  .season-wheel span { font-size: 3.6rem; }
+
+  /* Camera: a tall mirror under the camera, so customers look close to the lens, then the tips, then the button */
+  .season-studio.step-camera { gap: 2.2vh; }
+  .season-studio.step-camera :is(.studio-stage, .season-camera) { display: contents; }
+  .season-studio.step-camera .camera-preview { order: -3; }
+  .season-studio.step-camera .gray-card-tip { order: -2; }
+  .season-studio.step-camera .studio-copy { order: -1; }
+  .season-studio.step-camera h1 { font-size: 3rem; }
+  .season-studio .season-analyze { min-height: 4rem; padding-inline: 3.4rem; font-size: 1.15rem; }
+  .season-camera .camera-preview { width: 76vw; max-height: 52vh; aspect-ratio: 4 / 5; border-radius: 38vw 38vw 12px 12px; }
+  .camera-tips { text-align: left; margin-inline: auto; font-size: .95rem; }
+  .season-failure { text-align: left; }
+  .gray-card-tip { font-size: .85rem; }
+
+  /* Draping: two mirrors side by side, as large as the width allows */
+  .season-studio.step-drape h1 { font-size: 3rem; }
+  .season-drape { gap: 2.2vh; padding-inline: 1rem; }
+  .drape-round { font-size: .75rem; }
+  .drape-pair { width: 100%; gap: 4vw; }
+  .drape-mirror { max-height: 50vh; border-radius: 20vw 20vw 12px 12px; box-shadow: 0 0 0 .7rem var(--drape-a), 0 0 0 calc(.7rem + 1px) var(--champagne); }
+  .drape-panel { gap: 1.4rem; }
+  .drape-chips li { width: 1.3rem; height: 1.3rem; }
+
+  /* Result: the season card, then the QR beside the season scales */
+  .season-studio.step-result { align-content: start; }
+  .season-studio.step-result .studio-copy { max-width: 100%; }
+  .season-studio .season-description { font-size: 1.1rem; }
+  .season-local { font-size: 1.4rem; }
+  .season-studio.step-result { gap: 2.5vh; }
+  .season-studio .season-name { font-size: 4rem; }
+  .season-local { margin-bottom: .3rem; }
+  .season-studio .season-card h3 { margin: 1rem 0 .6rem; font-size: .7rem; }
+  .season-studio .season-colors { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .8rem .6rem; padding-inline: .3rem; }
+  .season-colors li { font-size: .55rem; text-align: center; justify-items: center; }
+  .season-studio .season-colors span { width: 100%; max-width: 3.8rem; }
+  .season-studio .season-snapshot { font-size: .8rem; }
+  .season-studio .color-fit { margin-top: 1.2rem; }
+  .result-aside { width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 5vw; }
+  .result-aside > :not(.handoff) { grid-column: 2; }
+  .result-aside > .handoff { grid-row: span 4; }
+  .handoff .qr { width: 13rem; }
+  .handoff p { font-size: .9rem; }
+  .season-axes div { grid-template-columns: 6.5rem 1fr; }
+  .season-axes dt { font-size: .65rem; }
+  .season-axes dd { font-size: .85rem; grid-template-columns: 1fr 5rem; }
 }
 @media (max-width: 520px) { .season-colors { grid-template-columns: repeat(4, minmax(0, 1fr)); } .season-extras { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .season-wheel, .season-wheel span, .camera-scan, .season-card { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .season-wheel, .season-wheel span, .camera-scan, .season-card, .attract-glint,
+  .attract-caption, .season-studio .attract-start, .attract-benefits svg .glow { animation: none; }
+  .attract-showcase { transition: none; }
+  .attract-glint { display: none; }
+}
 
 /* Phone report */
 .mobile-report .season-colors { grid-template-columns: repeat(5, minmax(0, 1fr)); }

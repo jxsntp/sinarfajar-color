@@ -5,7 +5,8 @@ import { env } from "@/lib/env";
 import { HttpError } from "@/lib/http";
 import { allow, type Area, type StaffScope } from "./access";
 
-export const staffCookie = "inaura_staff";
+import { organizationCookie, staffCookie } from "./staff-session";
+export { staffCookie } from "./staff-session";
 export function authClient() {
   const config = env();
   return createClient(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, {
@@ -50,7 +51,7 @@ export async function currentStaff(area?: Area) {
   if (!token) throw new HttpError(401, "sign_in_required");
   const scope = await staffScope(
     token,
-    jar.get("inaura_org")?.value ?? env().CLIENT_SLUG,
+    jar.get(organizationCookie)?.value ?? env().CLIENT_SLUG,
   );
   if (area) allow(scope, area);
   return scope;

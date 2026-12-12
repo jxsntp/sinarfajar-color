@@ -361,3 +361,15 @@ On the owner's Windows webcam the kiosk picture went dark when a capture started
 - A development kiosk rejected every frame: the season analysis required the gray card, and none was held up. The card is now used when it reads and is required only for a station calibrated with one.
 - Faces narrower than a fifth of the frame were rejected as "pose" and shown the generic "unstable" message. The limit is now a sixth, and a pose failure tells the customer to move closer and look straight at the camera.
 - Tests: unit (color regions) and the camera-trial station integration test updated.
+
+## 11 December 2026 — Portrait TV kiosk and attract screen
+
+- Portrait layout for the kiosk (every step), sized from the screen width; checked at 1080×1920 for attract, privacy, camera, draping, result and QR, and at 1440×900 for landscape.
+- New attract screen: curiosity headline, a draped mirror cycling through the 16 seasons with blended colors, three facts about the flow and a pulsing start button. The headline is larger (two lines on a portrait TV) and the intro paragraph is replaced by three icons with short labels: Kulit tampak cerah, Mata lebih hidup, Perhiasan bersinar. Reduced motion stops the cycling and animations.
+- The gray card square follows the real camera frame (mirrored, cropped); new unit tests in `tests/unit/preview-geometry.test.ts`.
+- "Akhiri sesi" moved to the bottom of every step; kiosk buttons are pills; the fit prompt no longer says the question is "beside" the QR.
+
+## 12 December 2026 — Staff sign-in stays valid through a shift
+
+- Staff sessions now refresh through `src/proxy.ts` (refresh token in an HTTP-only cookie, 12-hour session). Before, the access token expired after about an hour and staff were signed out.
+- Unit tests in `tests/unit/staff-session.test.ts`. Checked against hosted Supabase: an expired token with a valid refresh token gets new cookies, and a bogus refresh token clears them and redirects to sign-in. The analytics, catalog and operations browser specs (which sign in) pass.

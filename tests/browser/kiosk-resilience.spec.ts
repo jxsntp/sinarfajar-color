@@ -69,9 +69,9 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   await expect(page.getByRole("link", { name: "Masuk staf" })).toHaveCount(0);
   await expect(page.getByText("Hubungkan perangkat")).toHaveCount(0);
   await expect(page.getByLabel("Sinar Fajar Signature")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Temukan musim warna Anda" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Anda musim yang mana?" })).toBeVisible();
   const started = page.waitForResponse((response) => response.url().endsWith("/api/kiosk/sessions"));
-  await page.getByRole("button", { name: "Mulai", exact: true }).click();
+  await page.getByRole("button", { name: "Temukan musim saya", exact: true }).click();
   const session = (await (await started).json()).data;
   expect(session.trialStation.mode).toBe("trial");
   await expect(page.getByRole("heading", { name: "Sebelum mulai" })).toBeVisible();
@@ -109,7 +109,7 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   await expect(page.getByRole("heading", { name: "Kurang cocok untuk Anda" })).toHaveCount(0);
   await expect(page.getByText("Ini ringkasan.", { exact: false })).toBeVisible();
   // The report is issued only after the customer answers whether the colors suit them.
-  await expect(page.getByText("Jawab pertanyaan di samping", { exact: false })).toBeVisible();
+  await expect(page.getByText("Jawab pertanyaan singkat", { exact: false })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-camera-stopped", "true");
   await expect(page.locator("video")).toHaveCount(0);
   // The measurement JSON stays in a collapsed staff panel.
@@ -157,7 +157,7 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   expect(analysis.paletteSnapshot).toMatchObject({ kind: "camera-trial", season: "light-spring", gold: "yellow" });
 
   await page.clock.fastForward(61000);
-  await expect(page.getByRole("heading", { name: "Temukan musim warna Anda" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Anda musim yang mana?" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Pindai untuk membuka laporan" })).toHaveCount(0);
   await expect(testLink).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));

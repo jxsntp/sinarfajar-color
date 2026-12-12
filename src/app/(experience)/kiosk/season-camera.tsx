@@ -8,6 +8,7 @@ import type { SeasonText } from "@/domains/sessions/season-copy";
 import type { Lab } from "@/domains/color-analysis/swatches";
 import { CameraVideo, useCamera } from "./camera-runtime";
 import type { TrialDiagnostics } from "./capture.worker";
+import { regionInPreview, type Size } from "./preview-geometry";
 
 const round = (value: number) => Math.round(value * 100) / 100;
 const rounded = (value: unknown) => JSON.parse(JSON.stringify(value, (_, item) => typeof item === "number" ? round(item) : item));
@@ -52,7 +53,35 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
   const video = useRef<HTMLVideoElement | null>(null);
   const alive = useRef(false);
   const [busy, setBusy] = useState(false);
-  const setVideo = useCallback((element: HTMLVideoElement | null) => { video.current = element; }, []);
+  // The preview crops the video to fit its frame, so the gray card square is placed from the real sizes.
+  const preview = useRef<HTMLDivElement>(null);
+  const [sizes, setSizes] = useState<{ video: Size; box: Size } | null>(null);
+  const measureSizes = useCallback(() => {
+    const element = video.current, frame = preview.current;
+    if (!element?.videoWidth || !frame) return;
+    setSizes({
+      video: { width: element.videoWidth, height: element.videoHeight },
+      box: { width: frame.clientWidth, height: frame.clientHeight },
+    });
+  }, []);
+  useEffect(() => {
+    const frame = preview.current;
+    if (!frame) return;
+    const observer = new ResizeObserver(measureSizes);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [measureSizes]);
+  const setVideo = useCallback((element: HTMLVideoElement | null) => {
+    video.current?.removeEventListener("resize", measureSizes);
+    video.current = element;
+    element?.addEventListener("resize", measureSizes);
+    measureSizes();
+  }, [measureSizes]);
+  // A station that requires the card shows the whole frame, so the square is never cropped out.
+  const whole = station.reference?.mode === "required" && sizes
+    ? { aspectRatio: sizes.video.width / sizes.video.height } : undefined;
+  const card = station.reference && sizes ? regionInPreview(station.reference.region, sizes.video, sizes.box) : null;
+  const percent = (value: number) => (value * 100).toFixed(2) + "%";
   useEffect(() => {
     alive.current = true;
     void open(station.camera).catch(() => { if (alive.current) onFailure("camera_denied"); });
@@ -81,13 +110,15 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
   }
   return (
     <section className="season-camera" aria-label={text.cameraTitle}>
-      <div className="camera-preview">
+      <div className="camera-preview" ref={preview} style={whole}>
         {stream && <CameraVideo stream={stream} videoRef={setVideo} />}
         <span className="face-guide" aria-hidden />
-        {station.reference && <span className="gray-reference" aria-hidden />}
+        {card && <span className="gray-reference" aria-hidden style={{
+          left: percent(card.left), top: percent(card.top), width: percent(card.width), height: percent(card.height),
+        }} />}
         {busy && <span className="camera-scan" aria-hidden />}
       </div>
-      {station.reference && <p className="gray-card-tip">{text.grayCard}</p>}
+      {card && <p className="gray-card-tip">{text.grayCard}</p>}
       <button className="action season-analyze" data-track="camera-analyze" disabled={!stream || busy} onClick={() => void measure()}>
         {busy ? text.analyzing : text.analyze}
       </button>

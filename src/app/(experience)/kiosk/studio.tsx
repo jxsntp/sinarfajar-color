@@ -18,6 +18,8 @@ import type { CaptureFailure } from "@/domains/color-analysis/measurement";
 import type { TrialResult } from "@/domains/color-analysis/result";
 import { SeasonCamera, type SeasonReadout } from "./season-camera";
 import { SeasonDrape } from "./season-drape";
+import { AttractShowcase } from "./attract-showcase";
+import { AttractBenefits } from "./attract-benefits";
 
 type Session = {
   sessionId: string;
@@ -338,8 +340,9 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
           {!session && <>
             <p className="eyebrow">{text.eyebrow}</p>
             <h1>{text.title}</h1>
-            <p className="lede">{text.intro}</p>
-            <Button className="action" onClick={start} disabled={busy}>{text.start}</Button>
+            <AttractBenefits labels={text.benefits} />
+            <ul className="attract-perks">{text.perks.map((perk) => <li key={perk}>{perk}</li>)}</ul>
+            <Button className="action attract-start" data-track="attract-start" onClick={start} disabled={busy}>{text.start}</Button>
           </>}
           {session && step === "privacy" && <>
             <p className="eyebrow">{text.eyebrow}</p>
@@ -381,14 +384,13 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
               </div>
             </section> : <p className="color-fit" role="status">{text.fitThanks}</p>}
           </div>}
-          {session && <div className="session-footer">
-            <button className="text-button" data-track="session-end" onClick={reset}>{t.reset}</button>
-          </div>}
           {error && <p role="alert">{error}</p>}
         </div>
 
         <div className="studio-stage">
-          {!session || step === "privacy" ? (
+          {!session ? (
+            <AttractShowcase teaser={text.teaser} locale={locale} />
+          ) : step === "privacy" ? (
             <figure className="season-wheel" style={wheelStyle} aria-hidden>
               <span>16</span>
             </figure>
@@ -430,6 +432,9 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
             </div>
           ) : null}
         </div>
+        {session && <div className="session-footer">
+          <button className="text-button" data-track="session-end" onClick={reset}>{t.reset}</button>
+        </div>}
       </section>
       {!session && !connected && (
         <details className="enroll" ref={settings}>
