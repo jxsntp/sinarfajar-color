@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { avoidColors, familyNames, seasonFor, type Metal, type SeasonAxes, type SeasonColor, type SeasonId } from "@/domains/color-analysis/seasons";
+import { avoidColors, familyNames, metalOrder, seasonFor, type Metal, type SeasonAxes, type SeasonColor, type SeasonId } from "@/domains/color-analysis/seasons";
 import { seasonCopy } from "@/domains/sessions/season-copy";
 
 const metalSwatch: Record<Metal, string> = { yellow: "#D6B04C", rose: "#D9A08B", white: "#D8DBDF" };
@@ -18,7 +18,6 @@ function Colors({ colors, locale, small = false }: { colors: SeasonColor[]; loca
   );
 }
 
-/** The season's name, description, palette, colors to avoid and best metal. */
 /** The season result. `snapshot` is the kiosk's summary: the full report, with colors to avoid, is on the phone. */
 export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapshot = false }: {
   season: SeasonId; locale: string; headingLevel?: 1 | 2; snapshot?: boolean;
@@ -40,10 +39,15 @@ export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapsho
       <div className="season-extras">
         <section>
           <h3>{text.metal}</h3>
-          <p className="season-metal">
-            <span aria-hidden style={{ "--swatch": metalSwatch[season.metal] } as CSSProperties} />
-            {text.metals[season.metal]}
-          </p>
+          <ol className="season-metals">
+            {metalOrder(id).map((metal, rank) => (
+              <li key={metal} className={rank === 0 ? "best" : undefined}>
+                <span aria-hidden style={{ "--swatch": metalSwatch[metal] } as CSSProperties} />
+                <strong>{text.metals[metal]}</strong>
+                <small>{text.metalRanks[rank]}</small>
+              </li>
+            ))}
+          </ol>
         </section>
         {!snapshot && <section>
           <h3>{text.avoid}</h3>

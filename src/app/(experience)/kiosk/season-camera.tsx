@@ -8,8 +8,14 @@ import type { SeasonText } from "@/domains/sessions/season-copy";
 import type { Lab } from "@/domains/color-analysis/swatches";
 import { CameraVideo, useCamera } from "./camera-runtime";
 import type { TrialDiagnostics } from "./capture.worker";
-import { regionInPreview, type Size } from "./preview-geometry";
+import { placeInPreview, regionInPreview, type PreviewBox, type Size } from "./preview-geometry";
+import type { TrackResponse } from "./face-track.worker";
 
+/** How often the guide looks for the face, in milliseconds. */
+const trackEvery = 120;
+
+/** Seconds the customer gets to settle before frames are taken. */
+const countdownFrom = 3;
 const round = (value: number) => Math.round(value * 100) / 100;
 const rounded = (value: unknown) => JSON.parse(JSON.stringify(value, (_, item) => typeof item === "number" ? round(item) : item));
 
@@ -53,6 +59,8 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
   const video = useRef<HTMLVideoElement | null>(null);
   const alive = useRef(false);
   const [busy, setBusy] = useState(false);
+  /** The number on screen while the customer settles; undefined once capture starts. */
+  const [count, setCount] = useState<number>();
   // The preview crops the video to fit its frame, so the gray card square is placed from the real sizes.
   const preview = useRef<HTMLDivElement>(null);
   const [sizes, setSizes] = useState<{ video: Size; box: Size } | null>(null);
@@ -82,6 +90,44 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
     ? { aspectRatio: sizes.video.width / sizes.video.height } : undefined;
   const card = station.reference && sizes ? regionInPreview(station.reference.region, sizes.video, sizes.box) : null;
   const percent = (value: number) => (value * 100).toFixed(2) + "%";
+  // The guide follows the face while the customer settles; it pauses while frames are being measured.
+  const [face, setFace] = useState<PreviewBox | null>(null);
+  const capturing = busy && count === undefined;
+  useEffect(() => {
+    if (!stream || capturing) return;
+    const worker = new Worker(new URL("./face-track.worker.ts", import.meta.url));
+    let stopped = false, waiting = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    worker.onmessage = ({ data }: MessageEvent<TrackResponse>) => {
+      if (data.kind === "error") { stopped = true; worker.terminate(); setFace(null); return; }
+      if (data.kind !== "face") return;
+      waiting = false;
+      const element = video.current, frame = preview.current;
+      if (!data.box || !element?.videoWidth || !frame) { setFace(null); return; }
+      // The face mesh runs from mid-forehead to chin; widen it a little so the outline sits around the face.
+      const [x, y, w, h] = data.box;
+      setFace(placeInPreview([x - w * 0.08, y - h * 0.16, w * 1.16, h * 1.24],
+        { width: element.videoWidth, height: element.videoHeight }, { width: frame.clientWidth, height: frame.clientHeight }));
+    };
+    const tick = async () => {
+      if (stopped) return;
+      const element = video.current;
+      if (!waiting && element && element.readyState >= 2) {
+        waiting = true;
+        try {
+          const bitmap = await createImageBitmap(element);
+          if (stopped) bitmap.close();
+          else worker.postMessage({ kind: "frame", bitmap, time: performance.now() }, [bitmap]);
+        } catch { waiting = false; }
+      }
+      timer = setTimeout(() => void tick(), trackEvery);
+    };
+    void tick();
+    return () => { stopped = true; clearTimeout(timer); worker.terminate(); };
+  }, [stream, capturing]);
+  // A well-placed face turns the outline gold: centered, and filling a good share of the mirror.
+  const aligned = face !== null && face.width > 0.32 && face.width < 0.8 &&
+    Math.abs(face.left + face.width / 2 - 0.5) < 0.12 && Math.abs(face.top + face.height / 2 - 0.45) < 0.15;
   useEffect(() => {
     alive.current = true;
     void open(station.camera).catch(() => { if (alive.current) onFailure("camera_denied"); });
@@ -92,6 +138,13 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
     if (!video.current || busy) return;
     setBusy(true);
     try {
+      for (let n = countdownFrom; n > 0; n--) {
+        setCount(n);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (!alive.current) return;
+      }
+      setCount(undefined);
+      if (!video.current) return;
       const injected = fixture ? (window as FixtureWindow).__seasonFixture : undefined;
       if (injected) {
         onResult(injected.trial, injected.season, readout(injected.season), injected.skin);
@@ -112,15 +165,21 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
     <section className="season-camera" aria-label={text.cameraTitle}>
       <div className="camera-preview" ref={preview} style={whole}>
         {stream && <CameraVideo stream={stream} videoRef={setVideo} />}
-        <span className="face-guide" aria-hidden />
+        <span aria-hidden className={"face-guide" + (face ? " tracking" : "") + (aligned ? " aligned" : "")}
+          style={face ? { left: percent(face.left), top: percent(face.top), width: percent(face.width), height: percent(face.height) } : undefined} />
         {card && <span className="gray-reference" aria-hidden style={{
           left: percent(card.left), top: percent(card.top), width: percent(card.width), height: percent(card.height),
         }} />}
-        {busy && <span className="camera-scan" aria-hidden />}
+        <span className="camera-dot" aria-hidden />
+        {busy && count === undefined && <span className="camera-scan" aria-hidden />}
+        {busy && <div className="camera-hold" role="status">
+          {count !== undefined && <span key={count} className="camera-count">{count}</span>}
+          <p>{text.holdStill}</p>
+        </div>}
       </div>
       {card && <p className="gray-card-tip">{text.grayCard}</p>}
       <button className="action season-analyze" data-track="camera-analyze" disabled={!stream || busy} onClick={() => void measure()}>
-        {busy ? text.analyzing : text.analyze}
+        {busy ? (count !== undefined ? text.lookHere : text.analyzing) : text.analyze}
       </button>
     </section>
   );

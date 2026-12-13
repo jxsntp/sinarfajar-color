@@ -71,7 +71,10 @@ it("imports a photo, stores AI suggestions for review, and chooses one published
     tones: ["pale", "dull"], quality: "stable",
   })!;
   const token = issue("report");
-  await issueReport(session.credential, { result, reportCredential: token, cameraConsentId: consent.id }, "localhost:3000");
+  // The kiosk sends only the estimated face-shape label; the report keeps it with its method version.
+  await issueReport(session.credential, { result: { ...result, faceShape: "long" }, reportCredential: token, cameraConsentId: consent.id }, "localhost:3000");
+  const saved = await db.colorAnalysis.findFirstOrThrow({ where: { organizationId: org.id, sessionId: session.sessionId } });
+  expect(readTrial(saved.paletteSnapshot)?.face).toEqual({ shape: "long", method: "face-shape-v1" });
   await expect(activate(token, randomUUID(), {})).rejects.toMatchObject({ code: "registration_required" });
   await registerTrial(token, registrationInput.parse({ name: "Fixture", email: "fixture@example.test", phone: "+62 811 555 0123" }));
   const categories = ["earring", "necklace", "ring", "bracelet"] as const;
@@ -93,33 +96,23 @@ it("imports a photo, stores AI suggestions for review, and chooses one published
   await db.organization.update({ where: { id: org.id }, data: {
     rankingSettings: { strategy: "openrouter", model: "fixture/vision", provider: "Fixture" },
   } });
-  const ranking = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body));
-    const payload = body.messages[1].content;
-    const pool = JSON.parse(payload);
-    expect(pool).toHaveLength(8);
-    expect(payload).not.toContain(hidden.id);
-    expect(payload).not.toContain(unpublished.id);
-    expect(payload).not.toMatch(/Fixture|example\.test|data:image|priceIDR/i);
-    return modelResponse({ picks: alternateIds.map((id) => ({ id, emphasis: "both" })) });
-  });
+  // The rules pick one published photo per category even when an AI strategy is configured.
+  const transport = vi.fn(async () => modelResponse({ picks: alternateIds.map((id) => ({ id, emphasis: "both" })) }));
   const request = randomUUID();
-  const ranked = await activate(token, request, {}, ranking);
-  expect(ranked).toMatchObject({ status: "complete", strategy: "openrouter", items: [] });
+  const ranked = await activate(token, request, {}, transport);
+  expect(ranked).toMatchObject({ status: "complete", strategy: "rules", fallback: false, items: [] });
   if (ranked.status !== "complete") throw Error("Expected a completed photo run");
-  expect(ranked.photoItems?.map(({ id }) => id)).toEqual(alternateIds);
-  expect(ranked.photoItems?.every((value) => value.reason === "both")).toBe(true);
-  expect(ranked.photoItems?.[0]).not.toHaveProperty("price");
-  await activate(token, request, {}, ranking);
-  expect(ranking).toHaveBeenCalledTimes(1);
-  await reviewCatalogPhoto(admin, alternateIds[0], null);
+  const picks = ranked.photoItems ?? [];
+  expect(picks.map(({ category }) => category)).toEqual(categories);
+  expect(picks.map(({ id }) => id)).not.toContain(hidden.id);
+  expect(picks.map(({ id }) => id)).not.toContain(unpublished.id);
+  expect(picks[0]).not.toHaveProperty("price");
+  await activate(token, request, {}, transport);
+  expect(transport).not.toHaveBeenCalled();
+  await reviewCatalogPhoto(admin, picks[0].id, null);
   const archived = await readResult(token, ranked.runId);
-  expect(archived.status === "complete" && archived.photoItems?.map(({ id }) => id)).toEqual(alternateIds.slice(1));
-  const invalid = vi.fn(async () => modelResponse({ picks: [{ id: hidden.id, emphasis: "both" }] }));
-  const fallback = await activate(token, randomUUID(), {}, invalid);
-  expect(fallback).toMatchObject({ status: "complete", strategy: "rules", fallback: true, items: [] });
-  expect(fallback.status === "complete" && fallback.photoItems?.map(({ category }) => category)).toEqual(categories);
-  expect(await db.interactionEvent.count({ where: { sessionId: session.sessionId, name: "photo_recommendation_generated" } })).toBe(2);
+  expect(archived.status === "complete" && archived.photoItems?.map(({ id }) => id)).toEqual(picks.slice(1).map(({ id }) => id));
+  expect(await db.interactionEvent.count({ where: { sessionId: session.sessionId, name: "photo_recommendation_generated" } })).toBe(1);
   expect(await db.inventory.count({ where: { organizationId: org.id } })).toBe(0);
 });
 

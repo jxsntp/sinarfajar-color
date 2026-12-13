@@ -25,9 +25,17 @@ export function AttractShowcase({ teaser, locale }: { teaser: string; locale: st
   return (
     <figure className="attract-showcase" aria-hidden style={style}>
       <div className="attract-mirror">
+        {/* A soft, faceless-but-friendly person: shoulder-length hair, a gentle smile and gold studs. */}
         <svg className="attract-figure" viewBox="0 0 200 250" preserveAspectRatio="xMidYMax meet">
-          <ellipse cx="100" cy="112" rx="38" ry="47" />
-          <path d="M84 150 Q84 172 78 184 L122 184 Q116 172 116 150 Z" />
+          <path className="hair" d="M100 50C62 50 50 80 52 112c1 20-1 36-6 50 14 6 28 6 38 0h32c10 6 24 6 38 0-5-14-7-30-6-50 2-32-10-62-48-62Z" />
+          <path className="skin" d="M30 250c4-40 30-56 54-62l2-36h28l2 36c24 6 50 22 54 62Z" />
+          <ellipse className="skin" cx="100" cy="110" rx="33" ry="41" />
+          <path className="hair" d="M66 104c0-28 15-44 36-44 22 0 34 15 34 37-14-13-33-17-50-11-9 4-15 10-20 18Z" />
+          <circle className="cheek" cx="80" cy="122" r="7" />
+          <circle className="cheek" cx="120" cy="122" r="7" />
+          <path className="feature" d="M82 109q6-5 12 0M106 109q6-5 12 0M92 128q8 6 16 0" />
+          <circle className="stud" cx="67" cy="122" r="3.4" />
+          <circle className="stud" cx="133" cy="122" r="3.4" />
         </svg>
         <span className="drape-collar attract-collar" />
         <span className="attract-glint" />

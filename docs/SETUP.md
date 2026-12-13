@@ -83,7 +83,7 @@ The kiosk camera quality check uses a guided face region and an optional gray re
 
 The `/staff` portal accepts camera scans or keyboard scanner input. Camera scanning requires a secure browser origin. Add a catalog barcode in product administration, or print a project QR containing `sinar-fajar:sku:SKU`. Cashiers record or import the receipt before linking it with the separate QR displayed in the customer's private report. A valid cashier code expires in 15 minutes. `ATTRIBUTION_WINDOW_MINUTES` defaults to 180 minutes from kiosk start to sale time.
 
-Use `/staff/sales` as a store manager or administrator. The mock adapter is for test data and its records are labeled. The CSV adapter accepts the following columns:
+*Since 12 December 2026 there is no staff page for this:* `/staff/sales` was removed, and sales reach the app through `POST /api/operations/pos` (for example from n8n or the POS). The mock adapter is for test data and its records are labeled. The CSV adapter accepts the following columns:
 
 ```csv
 type,externalRef,occurredAt,currency,total,sku,quantity,unitPrice,checkoutCode,adjustmentRef,amount
@@ -101,7 +101,7 @@ Obtain the vendor and approved API version, sandbox and server-side credentials,
 
 ## Phase 5 reporting setup
 
-Use the management dashboard for distinct-session reporting. Managers can add approved aggregate inputs through `/dashboard/inputs`. Campaigns tag future sessions at the store. Enter disjoint segment counts for store dates with both opening and ongoing trade, and keep source references for each observation. Enter a comparable control and source before interpreting incremental contribution. Use CSV-backed sale records with verified store, receipt and refund provenance. Mock transactions remain visible in operations but are excluded from management sales evidence.
+Use the management dashboard for distinct-session reporting. The `/dashboard/inputs` page was removed on 12 December 2026; approved aggregate inputs can still be sent to `/api/analytics/inputs`. Campaigns tag future sessions at the store. Enter disjoint segment counts for store dates with both opening and ongoing trade, and keep source references for each observation. Enter a comparable control and source before interpreting incremental contribution. Use CSV-backed sale records with verified store, receipt and refund provenance. Mock transactions remain visible in operations but are excluded from management sales evidence.
 
 Publish new prompt versions in `/admin/ai-lab` and activate a chosen version through ranking settings. Set the approved OpenRouter model and provider before running a paid synthetic comparison or starting mobile B/C enrollment. Local tests use mocked provider responses. Record sample size, follow-up period, intent-to-treat outcome and comparable staffing, placement and promotions in the experiment protocol. 
 

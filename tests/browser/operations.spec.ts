@@ -185,11 +185,12 @@ test("fills a mobile try-on, decodes product and cashier QR and reconciles the l
   await expect(
     page.getByText("Transaction linked.", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("link", { name: "Sales reconciliation and metrics" })
-    .click();
-  const row = page.getByRole("row").filter({ hasText: reference });
-  await expect(row.getByText("rules assisted")).toBeVisible();
-  await expect(row.getByText("TEST-NECKLACE ×1 · recommended")).toBeVisible();
+  // The sales reconciliation page was removed; check the linked sale in the database.
+  await expect(page.getByRole("link", { name: "Sales reconciliation and metrics" })).toHaveCount(0);
+  const sale = await db.transaction.findFirstOrThrow({
+    where: { organizationId: org.id, externalRef: reference },
+    include: { items: { include: { product: true } } },
+  });
+  expect(sale.items.map((i) => [i.product.sku, i.quantity, i.recommended])).toEqual([["TEST-NECKLACE", 1, true]]);
   await phone.close();
 });

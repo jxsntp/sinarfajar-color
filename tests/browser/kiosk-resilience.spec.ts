@@ -66,19 +66,19 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   }, fixture);
   await page.clock.install();
   await page.goto("/kiosk");
-  await expect(page.getByRole("link", { name: "Masuk staf" })).toHaveCount(0);
-  await expect(page.getByText("Hubungkan perangkat")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Staff sign in" })).toHaveCount(0);
+  await expect(page.getByText("Connect device")).toHaveCount(0);
   await expect(page.getByLabel("Sinar Fajar Signature")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Anda musim yang mana?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "FREE Color Analysis" })).toBeVisible();
   const started = page.waitForResponse((response) => response.url().endsWith("/api/kiosk/sessions"));
-  await page.getByRole("button", { name: "Temukan musim saya", exact: true }).click();
+  await page.getByRole("button", { name: "Find My True Season", exact: true }).click();
   const session = (await (await started).json()).data;
   expect(session.trialStation.mode).toBe("trial");
-  await expect(page.getByRole("heading", { name: "Sebelum mulai" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Before we start" })).toBeVisible();
   // The comparison and manual palette paths are gone.
   await expect(page.getByRole("button", { name: "Bandingkan tanpa kamera" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Nyalakan kamera" }).click();
-  await expect(page.getByRole("heading", { name: "Posisikan wajah Anda" })).toBeVisible();
+  await page.getByRole("button", { name: "Yes, I understand" }).click();
+  await expect(page.getByRole("heading", { name: "Position your face" })).toBeVisible();
   await expect(page.locator("video")).toBeVisible();
   await expect.poll(() => page.locator("video").evaluate((el: HTMLVideoElement) => el.videoWidth)).toBe(640);
 
@@ -88,28 +88,32 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
     expect(response.ok()).toBeTruthy();
     await route.abort();
   }, { times: 1 });
-  await page.getByRole("button", { name: "Analisis warna saya" }).click();
+  await page.getByRole("button", { name: "Analyze my colors" }).click();
+  // A short countdown asks the customer to hold still and look at the lens before frames are taken.
+  await expect(page.getByText("Sit still. Focus on the camera dot and don't move.")).toBeVisible();
   // The customer confirms the season by comparing two drapes on the live camera, three times.
-  await expect(page.getByRole("heading", { name: "Mana yang membuat wajah Anda tampak lebih cerah?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Which makes your face look brighter?" })).toBeVisible();
   for (const round of [1, 2, 3]) {
-    await expect(page.getByText(`Perbandingan ${round} dari 3`)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Pilihan A" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Pilihan B" })).toBeVisible();
+    await expect(page.getByText(`Comparison ${round} of 3`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Option A" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Option B" })).toBeVisible();
     await expect(page.locator(".drape-panel video")).toHaveCount(2);
     // Both sides looking the same keeps the camera's order.
-    await page.getByRole("button", { name: "Terlihat sama" }).click();
+    await page.getByRole("button", { name: "They look the same" }).click();
   }
   await expect(page.getByRole("heading", { name: "Light Spring", level: 1 })).toBeVisible();
-  await expect(page.getByText("Dipilih dengan membandingkan warna langsung di wajah Anda", { exact: false })).toBeVisible();
-  await expect(page.getByText("Musim Semi Terang", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Palet terbaik Anda" })).toBeVisible();
-  await expect(page.getByText("Persik", { exact: true })).toBeVisible();
-  await expect(page.getByText("Emas kuning", { exact: true })).toBeVisible();
+  await expect(page.getByText("Chosen by comparing colors on your own face", { exact: false })).toBeVisible();
+  // The kiosk is in English, so the Indonesian season name is not shown.
+  await expect(page.getByText("Musim Semi Terang", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your best colors" })).toBeVisible();
+  await expect(page.getByText("Peach", { exact: true })).toBeVisible();
+  // All three golds are listed, best first.
+  await expect(page.locator(".season-metals li strong")).toHaveText(["Yellow gold", "Rose gold", "White gold"]);
   // The kiosk shows a snapshot; colors to avoid and jewelry picks are on the phone.
-  await expect(page.getByRole("heading", { name: "Kurang cocok untuk Anda" })).toHaveCount(0);
-  await expect(page.getByText("Ini ringkasan.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Less flattering for you" })).toHaveCount(0);
+  await expect(page.getByText("This is a summary.", { exact: false })).toBeVisible();
   // The report is issued only after the customer answers whether the colors suit them.
-  await expect(page.getByText("Jawab pertanyaan singkat", { exact: false })).toBeVisible();
+  await expect(page.getByText("Answer the quick question", { exact: false })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-camera-stopped", "true");
   await expect(page.locator("video")).toHaveCount(0);
   // The measurement JSON stays in a collapsed staff panel.
@@ -119,12 +123,12 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   await expect(readout.locator("pre")).toContainText('"season": "light-spring"');
   await expect(readout.locator("pre")).toContainText('"method": "season-16-v2"');
   await expect(readout.locator("pre")).toContainText('"agreement": "confirmed"');
-  await page.getByRole("button", { name: "Ya, cocok" }).click();
-  await expect(page.getByText("Terima kasih atas masukan Anda.")).toBeVisible();
+  await page.getByRole("button", { name: "Yes, they suit me" }).click();
+  await expect(page.getByText("How likely are you to recommend Sinar Fajar to other people?")).toBeVisible();
 
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Pindai untuk membuka laporan" })).toHaveCount(0);
-  const testLink = page.getByRole("link", { name: "Buka laporan (uji coba)" });
+  await expect(page.getByRole("img", { name: "Scan to open your report" })).toHaveCount(0);
+  const testLink = page.getByRole("link", { name: "Open report (test)" });
   await expect(testLink).toHaveCount(0);
   let blocked = false;
   await page.route("**/api/kiosk/events", async (route) => {
@@ -135,14 +139,14 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   });
   const savedReport = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/kiosk/report" && response.ok());
-  await page.getByRole("button", { name: "Coba lagi" }).click();
+  await page.getByRole("button", { name: "Try again" }).click();
   const saved = await savedReport;
   expect(saved.request().postDataJSON()).toMatchObject({
     result: { kind: "trial", season: "light-spring", cameraSeason: "light-spring", gold: "yellow" },
   });
   const { reportUrl } = (await saved.json()).data;
   await expect(testLink).toHaveAttribute("href", reportUrl);
-  await expect(page.getByRole("img", { name: "Pindai untuk membuka laporan" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Scan to open your report" })).toBeVisible();
   await expect.poll(() => blocked).toBe(true);
   const analysis = await db.colorAnalysis.findFirstOrThrow({ where: { sessionId: session.sessionId } });
   expect(analysis).toMatchObject({
@@ -155,10 +159,18 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
     where: { sessionId: session.sessionId, name: "ui_interaction", target: { in: ["camera-start", "camera-analyze", "drape-same", "fit-yes"] } },
   })).toBeGreaterThanOrEqual(4);
   expect(analysis.paletteSnapshot).toMatchObject({ kind: "camera-trial", season: "light-spring", gold: "yellow" });
+  // The 1–10 recommend answer is stored once per session; a second tap replaces it.
+  const rated = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/kiosk/feedback");
+  await page.getByRole("button", { name: "9", exact: true }).click();
+  const ratedResponse = await rated;
+  expect(ratedResponse.status(), await ratedResponse.text()).toBe(200);
+  await expect(page.getByText("Thank you! Scan the QR code for your full results.")).toBeVisible();
+  await expect.poll(() => db.feedback.findMany({ where: { sessionId: session.sessionId, subject: "recommend" }, select: { rating: true } }))
+    .toEqual([{ rating: 9 }]);
 
   await page.clock.fastForward(61000);
-  await expect(page.getByRole("heading", { name: "Anda musim yang mana?" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Pindai untuk membuka laporan" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "FREE Color Analysis" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Scan to open your report" })).toHaveCount(0);
   await expect(testLink).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect.poll(() => db.interactionEvent.count({

@@ -2,6 +2,7 @@ import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 import { scoreTones, summarizeCapture, type AcceptedFrame, type CaptureFailure } from "@/domains/color-analysis/measurement";
 import { sampleFace, type FrameDetail } from "@/domains/color-analysis/regions";
 import { expressionFrom, flatten, summarizeFeatures, type FeatureSummary } from "@/domains/color-analysis/face-geometry";
+import { estimateFaceShape } from "@/domains/color-analysis/face-shape";
 import type { Station } from "@/domains/color-analysis/stations";
 import type { TrialResult } from "@/domains/color-analysis/result";
 import { seasonTrial } from "@/domains/color-analysis/trial-ranking";
@@ -69,8 +70,11 @@ self.onmessage = async ({ data }: MessageEvent<Command>) => {
       // The camera trial places the face among the 16 seasons; the customer confirms one by draping.
       const season = station?.mode === "trial" && summary
         ? classifySeason({ skin: summary.skin, contrast: summary.contrast, hair: summary.hair, eyes: summary.eyes }) : null;
-      const trial = season && station?.paletteVersion
+      // Face shape comes from the same neutral, steady frames; only its label is sent on.
+      const faceShape = station?.mode === "trial" ? estimateFaceShape(featureSummary(details).features) : null;
+      const seasonResult = season && station?.paletteVersion
         ? seasonTrial(summary!.skinLab, station.paletteVersion, season.season, style) : undefined;
+      const trial = seasonResult && faceShape ? { ...seasonResult, faceShape } : seasonResult;
       const diagnostics = station?.mode === "trial" ? {
         accepted: frames.length, referenced: frames.filter((frame) => frame.reference).length,
         rejected: { ...rejected }, summary: summary ?? null, ...featureSummary(details), frames: details.splice(0),

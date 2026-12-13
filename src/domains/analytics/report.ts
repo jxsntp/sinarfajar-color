@@ -117,7 +117,9 @@ export async function analyticsReport(
         : campaign;
   const [source, catalog, daily, campaigns, protocols, receiptStores] =
     await Promise.all([
+      // One round trip for each session's events, runs, items and attempts instead of one per relation.
       db.customerSession.findMany({
+        relationLoadStrategy: "join",
         where: {
           organizationId,
           storeId: { in: storeIds },

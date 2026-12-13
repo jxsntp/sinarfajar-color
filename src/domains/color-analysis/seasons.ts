@@ -367,3 +367,14 @@ export function classifySeason(input: SeasonInput): SeasonResult | null {
     confidence: ranked[1].distance - ranked[0].distance >= 0.15 ? "clear" : "close",
   };
 }
+
+/**
+ * All three golds for a season, best first. Rose gold sits between the warm yellow and the cool white,
+ * so it is second unless it is the best; a rose-gold season's warmth decides between yellow and white.
+ */
+export function metalOrder(id: SeasonId): Metal[] {
+  const season = seasonFor(id);
+  const warm = season.family === "spring" || season.family === "autumn";
+  if (season.metal === "rose") return warm ? ["rose", "yellow", "white"] : ["rose", "white", "yellow"];
+  return season.metal === "yellow" ? ["yellow", "rose", "white"] : ["white", "rose", "yellow"];
+}

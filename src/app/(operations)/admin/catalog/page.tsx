@@ -10,7 +10,7 @@ import type { ProductRow } from "./editor";
 export default async function Catalog({
   searchParams,
 }: {
-  searchParams: Promise<{ store?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ store?: string; q?: string; page?: string; archived?: string }>;
 }) {
   const scope = await pageStaff("admin");
   const stores = await listStores(scope);
@@ -22,11 +22,14 @@ export default async function Catalog({
     Math.min(10000, Number.parseInt(filter.page ?? "1") || 1),
   );
   const q = (filter.q ?? "").slice(0, 90);
+  // Archived products (old demo and test pieces) are hidden unless staff ask for them.
+  const showArchived = filter.archived === "1";
   const organizationId = scope.organizationId;
   const [products, brands, makers, history] = await Promise.all([
     db.product.findMany({
       where: {
         organizationId,
+        archived: showArchived,
         OR: [
           { sku: { contains: q, mode: "insensitive" } },
           { name: { contains: q, mode: "insensitive" } },
@@ -89,7 +92,7 @@ export default async function Catalog({
       photoPath: p.images[0]?.storagePath ?? "",
     }));
   const link = (n: number) =>
-    "?" + new URLSearchParams({ store: storeId, q, page: String(n) });
+    "?" + new URLSearchParams({ store: storeId, q, page: String(n), ...(showArchived ? { archived: "1" } : {}) });
   return (
     <>
       <h2>Katalog produk</h2>
@@ -111,8 +114,13 @@ export default async function Catalog({
         </label>
         <button className="text-button">Cari</button>
       </form>
+      <p>
+        <Link href={"?" + new URLSearchParams({ store: storeId, ...(showArchived ? {} : { archived: "1" }) })}>
+          {showArchived ? "Kembali ke produk aktif" : "Lihat produk yang diarsipkan"}
+        </Link>
+      </p>
       <CatalogEditor
-        key={storeId + q + page}
+        key={storeId + q + page + showArchived}
         rows={rows}
         storeId={storeId}
         photoBase={photoUrl("")}

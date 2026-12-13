@@ -81,6 +81,8 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [fit, setFit] = useState<Fit>("pending");
+  /** The 1–10 "would you recommend Sinar Fajar" answer, once given. */
+  const [nps, setNps] = useState<number>();
   const [rechecked, setRechecked] = useState(false);
   const [failure, setFailure] = useState<CaptureFailure | "error">();
   // Remounts the camera on retry after it failed to open.
@@ -109,6 +111,7 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
     setMeasured(null);
     setOutcome(null);
     setFit("pending");
+    setNps(undefined);
     setRechecked(false);
     setFailure(undefined);
     setConsent(undefined);
@@ -276,7 +279,8 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
     const chosen = season && season !== camera && measured.skin
       ? seasonTrial(measured.skin, measured.trial.paletteVersion, season) : undefined;
     const confirmed = Boolean(season) && (season === camera || Boolean(chosen));
-    const trial = confirmed ? { ...(chosen ?? measured.trial), cameraSeason: camera } : measured.trial;
+    const faceShape = measured.trial.faceShape;
+    const trial = confirmed ? { ...(chosen ?? measured.trial), cameraSeason: camera, ...(faceShape ? { faceShape } : {}) } : measured.trial;
     const next = { ...measured, trial, picks, confirmed };
     setOutcome(next);
     setFit("pending");
@@ -322,6 +326,11 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
       }
     });
   }
+  function rate(score: number) {
+    if (!session) return;
+    setNps(score);
+    void post("feedback", session.credential, { rating: score }).catch(() => {});
+  }
   function reset() {
     if (!session) return;
     clear();
@@ -338,8 +347,8 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
       <section className={"studio season-studio" + (session ? " step-" + step : " attract")}>
         <div className="studio-copy" tabIndex={-1} ref={heading}>
           {!session && <>
-            <p className="eyebrow">{text.eyebrow}</p>
-            <h1>{text.title}</h1>
+            <h1 className="attract-title"><span className="attract-free">{text.free}</span> {text.title}</h1>
+            <p className="attract-fine">{text.finePrint}</p>
             <AttractBenefits labels={text.benefits} />
             <ul className="attract-perks">{text.perks.map((perk) => <li key={perk}>{perk}</li>)}</ul>
             <Button className="action attract-start" data-track="attract-start" onClick={start} disabled={busy}>{text.start}</Button>
@@ -382,7 +391,15 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
                 <button className="action" data-track="fit-recheck" onClick={recheck}>{text.fitRecheck}</button>
                 <button className="text-button" data-track="fit-keep" onClick={accept}>{text.fitKeep}</button>
               </div>
-            </section> : <p className="color-fit" role="status">{text.fitThanks}</p>}
+            </section> : nps === undefined ? <section className="color-fit nps" aria-label={text.npsQuestion}>
+              <p>{text.npsQuestion}</p>
+              <div className="nps-scale">
+                {Array.from({ length: 10 }, (_, i) => i + 1).map((score) => (
+                  <button key={score} className="nps-score" data-track={"nps-" + score} onClick={() => rate(score)}>{score}</button>
+                ))}
+              </div>
+              <div className="nps-ends" aria-hidden><span>{text.npsLow}</span><span>{text.npsHigh}</span></div>
+            </section> : <p className="color-fit" role="status">{text.npsThanks}</p>}
           </div>}
           {error && <p role="alert">{error}</p>}
         </div>

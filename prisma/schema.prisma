@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // Lets a query load its relations in one database round trip (relationLoadStrategy: "join").
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {

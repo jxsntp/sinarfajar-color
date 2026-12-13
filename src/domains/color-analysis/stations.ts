@@ -5,7 +5,8 @@ import { assumedSrgb, type Calibration, type QualityLimits, type ToneRule } from
 export { assumedSrgb };
 import type { FrameRegion, WhiteReference } from "./regions";
 
-export const cameraNotice = "camera-local-v1";
+// v2 (2026-12-13): the report also keeps an estimated face shape label.
+export const cameraNotice = "camera-local-v2";
 export const trialMethod = "camera-harmony-trial-v2";
 /** Matches the `.gray-reference` overlay in globals.css. */
 export const grayReferenceRegion: FrameRegion = [0.72, 0.69, 0.125, 0.125];

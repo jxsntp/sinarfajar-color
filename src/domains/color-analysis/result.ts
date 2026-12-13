@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { paletteSnapshot, tones } from "./swatches";
 import { seasonIds } from "./seasons";
+import { faceShapes, faceShapeMethod } from "./face-shape";
 
 const revision = z.string().regex(/^[a-z0-9-]{1,64}$/);
 export const toneInput = z.enum(tones);
@@ -14,6 +15,8 @@ const trialInput = z.object({
   season: z.enum(seasonIds).optional(),
   /** The camera's nearest season, sent when the customer confirmed `season` by draping. */
   cameraSeason: z.enum(seasonIds).optional(),
+  /** Estimated face shape from the same capture; only the label leaves the kiosk. */
+  faceShape: z.enum(faceShapes).optional(),
 }).strict().refine((trial) => !trial.cameraSeason || trial.season, { path: ["cameraSeason"] });
 export type TrialResult = z.infer<typeof trialInput>;
 export const resultInput = z.discriminatedUnion("kind", [
@@ -41,6 +44,7 @@ export const snapshotInput = z.array(z.object({
 const savedTrial = z.object({
   kind: z.literal("camera-trial"), swatches: snapshotInput.length(3), gold: suggestedGold,
   season: z.enum(seasonIds).optional(),
+  face: z.object({ shape: z.enum(faceShapes), method: z.literal(faceShapeMethod) }).strict().optional(),
 }).strict();
 export function readTrial(snapshot: unknown) {
   const parsed = savedTrial.safeParse(snapshot);

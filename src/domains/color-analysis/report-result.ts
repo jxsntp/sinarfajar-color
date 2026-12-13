@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { faceShapeMethod } from "./face-shape";
 import { HttpError } from "@/lib/http";
 import type { SessionScope } from "../analytics/events";
 import { cameraNotice, cameraTrialFor, currentStation, stationFor, trialMethod } from "./stations";
@@ -82,6 +83,7 @@ export async function resolveColorResult(
       paletteSnapshot: {
         kind: "camera-trial", swatches: paletteSnapshot(ranked), gold: input.gold,
         ...(input.season ? { season: input.season } : {}),
+        ...(input.faceShape ? { face: { shape: input.faceShape, method: faceShapeMethod } } : {}),
       },
     };
   }

@@ -65,7 +65,7 @@ export default async function Product({
         {p.goldColor} {p.weightGrams && " · " + p.weightGrams + " g"}
       </p>
       <p>{p.gemstones}</p>
-      <p>{stylingReason(p.reason, brand.locale)}</p>
+      <p>{p.explanation ?? stylingReason(p.reason, brand.locale)}</p>
       <Inquiry token={token} sku={p.sku} runId={run.id} locale={brand.locale} />
     </InventoryGuard>
   );

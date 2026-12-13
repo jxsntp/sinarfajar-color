@@ -69,8 +69,15 @@ afterEach(() => vi.unstubAllEnvs());
 function setupMock() {
   vi.stubEnv("ENABLE_MOBILE_EXPERIMENT", "false");
   vi.stubEnv("OPENROUTER_API_KEY", "synthetic-unit-key");
-  vi.stubEnv("OPENROUTER_MODELS", "test/model");
-  vi.stubEnv("OPENROUTER_PROVIDERS", "TestProvider");
+  vi.stubEnv("OPENROUTER_EXPLAIN_MODEL", "test/model");
+  vi.stubEnv("OPENROUTER_EXPLAIN_PROVIDER", "TestProvider");
+}
+const explanation = "A warm yellow gold ring that brings out the glow of your palette.";
+function reply(explanations: { sku: string; text: string }[], cost = 0.0004) {
+  return Response.json({
+    choices: [{ message: { content: JSON.stringify({ explanations }) } }],
+    usage: { prompt_tokens: 100, completion_tokens: 20, cost },
+  });
 }
 async function report() {
   const session = await startSession(device);
@@ -83,15 +90,8 @@ async function report() {
 }
 function validReply(_url: RequestInfo | URL, init?: RequestInit) {
   const body = JSON.parse(String(init?.body));
-  const input: { candidates: { sku: string; reasons: string[] }[] } =
-    JSON.parse(body.messages[1].content);
-  const recommendations = input.candidates
-    .slice(0, 5)
-    .map((p, i) => ({ sku: p.sku, rank: i + 1, reason: p.reasons[0] }));
-  return Response.json({
-    choices: [{ message: { content: JSON.stringify({ recommendations }) } }],
-    usage: { prompt_tokens: 100, completion_tokens: 20, cost: 0.0004 },
-  });
+  const input: { pieces: { sku: string }[] } = JSON.parse(body.messages[1].content);
+  return reply(input.pieces.map(({ sku }) => ({ sku, text: explanation })));
 }
 it("previews, imports, edits and archives with scoped audit history", async () => {
   const csv =
@@ -141,7 +141,7 @@ it("previews, imports, edits and archives with scoped audit history", async () =
     (await service.eligible({ ...scope, storeId: randomUUID() }, {})).map((p) => p.sku),
   ).toEqual(["TEST-A"]);
 });
-it("coalesces concurrent paid requests, binds idempotency to input and rechecks live facts", async () => {
+it("explains the rules' picks once for concurrent requests, binds idempotency to input and rechecks live facts", async () => {
   setupMock();
   const { session, token } = await report();
   const transport = vi.fn(
@@ -163,9 +163,11 @@ it("coalesces concurrent paid requests, binds idempotency to input and rechecks 
   expect(new Set(results.map((r) => r.runId)).size).toBe(1);
   const result = await activate(token, key, prefs, transport);
   expect(result.items[0].sku).toBe("TEST-A");
+  expect(result.items[0].explanation).toBe(explanation);
   expect(transport).toHaveBeenCalledTimes(1);
   const body = JSON.parse(String(transport.mock.calls[0][1]?.body));
-  expect(body.provider.only).toEqual(["TestProvider"]);
+  expect(body.model).toBe("test/model");
+  expect(body.provider).toMatchObject({ only: ["TestProvider"], data_collection: "deny" });
   expect(JSON.stringify(body)).not.toContain(session.sessionId);
   expect(JSON.stringify(body)).not.toContain("displayLocation");
   expect(JSON.stringify(body)).not.toContain(token);
@@ -175,7 +177,7 @@ it("coalesces concurrent paid requests, binds idempotency to input and rechecks 
   const run = await db.recommendationRun.findUniqueOrThrow({
     where: { id: result.runId },
   });
-  expect(run.schemaValid).toBe(true);
+  expect(run).toMatchObject({ schemaValid: true, strategy: "rules", fallback: false, modelIdentifier: "test/model", providerName: "TestProvider" });
   expect(run.inputTokens).toBe(100);
   expect(Number(run.inferenceCost)).toBe(0.0004);
   // Prices are quoted in store, so none is shown; archiving a product withdraws it from live results.
@@ -188,37 +190,37 @@ it("coalesces concurrent paid requests, binds idempotency to input and rechecks 
   expect(transport).toHaveBeenCalledTimes(1);
   await db.product.updateMany({ where: { organizationId: admin.organizationId, sku: "TEST-A" }, data: { archived: false } });
 });
-it("rejects invalid rankings, accounts for their cost and reuses deterministic fallback", async () => {
+it("keeps the rule reason when the AI output is invalid or fails its fact check, and accounts for the cost", async () => {
   setupMock();
   const { token } = await report();
   const transport = vi.fn(async () =>
     Response.json({
-      choices: [
-        {
-          message: {
-            content: JSON.stringify({
-              recommendations: [{ sku: "INVENTED", rank: 1, reason: "unsafe" }],
-            }),
-          },
-        },
-      ],
+      choices: [{ message: { content: JSON.stringify({ recommendations: [{ sku: "TEST-A", rank: 1 }] }) } }],
       usage: { prompt_tokens: 95, completion_tokens: 15, cost: 0.0003 },
     }),
   );
   const result = await activate(token, randomUUID(), {}, transport);
-  expect(result.items.map((p) => p.sku)).toEqual(["TEST-A"]);
-  const run = await db.recommendationRun.findUniqueOrThrow({
-    where: { id: result.runId },
-  });
-  expect(run).toMatchObject({
-    fallback: true,
-    schemaValid: false,
-    failureCategory: "invalid_output",
-    strategy: "rules",
-  });
+  expect(result.items.map((p) => [p.sku, p.explanation])).toEqual([["TEST-A", null]]);
+  expect(result.items[0].reason.length).toBeGreaterThan(0);
+  const run = await db.recommendationRun.findUniqueOrThrow({ where: { id: result.runId } });
+  expect(run).toMatchObject({ fallback: false, schemaValid: false, failureCategory: "explanation_invalid_output", strategy: "rules" });
   expect(Number(run.inferenceCost)).toBe(0.0003);
+  expect(await db.interactionEvent.count({ where: { runId: result.runId, name: "recommendation_explanation_fallback" } })).toBe(1);
   await activate(token, randomUUID(), {}, transport);
   expect(transport).toHaveBeenCalledTimes(1);
+  // Claims the catalog does not support (a price, another metal, a stone it lacks) are dropped.
+  for (const text of [
+    "Only Rp two million today, a ring that suits your warm palette.",
+    "This white gold ring flatters your warm palette beautifully.",
+    "A diamond ring that flatters your warm palette beautifully.",
+    "A ring with 18K warmth that flatters your palette beautifully.",
+  ]) {
+    const next = await report();
+    const checked = await activate(next.token, randomUUID(), {}, vi.fn(async () => reply([{ sku: "TEST-A", text }])));
+    expect(checked.items[0].explanation).toBeNull();
+    const failed = await db.recommendationRun.findUniqueOrThrow({ where: { id: checked.runId } });
+    expect(failed.failureCategory).toBe("explanation_no_valid_explanation");
+  }
 });
 it("bounds retries and reserves quota and cost before dispatch", async () => {
   setupMock();
@@ -236,7 +238,7 @@ it("bounds retries and reserves quota and cost before dispatch", async () => {
         where: { id: limited.runId },
       })
     ).failureCategory,
-  ).toBe("quota");
+  ).toBe("explanation_quota");
   vi.stubEnv("AI_DAILY_REQUESTS", "100");
   vi.stubEnv("AI_RUN_USD", "0.000001");
   const third = await report();
@@ -247,7 +249,7 @@ it("bounds retries and reserves quota and cost before dispatch", async () => {
         where: { id: capped.runId },
       })
     ).failureCategory,
-  ).toBe("cost_limit");
+  ).toBe("explanation_cost_limit");
   expect(transport).toHaveBeenCalledTimes(2);
 });
 it("keeps unknown charges unknown on timeout and never retries an ambiguous paid call", async () => {
@@ -261,14 +263,15 @@ it("keeps unknown charges unknown on timeout and never retries an ambiguous paid
     where: { id: result.runId },
   });
   expect(run).toMatchObject({
-    failureCategory: "timeout",
+    failureCategory: "explanation_timeout",
     inferenceCost: null,
-    fallback: true,
+    fallback: false,
   });
+  expect((await readResult(token, result.runId)).items[0].explanation).toBeNull();
   expect(transport).toHaveBeenCalledTimes(1);
 });
 
-it("withholds a SKU that is archived during inference", async () => {
+it("withholds a SKU that is archived while its explanation is written", async () => {
   setupMock();
   const { token } = await report();
   const transport = vi.fn(
@@ -299,55 +302,19 @@ it("withholds a SKU that is archived during inference", async () => {
   }
 });
 
-it("assigns an eligible activation once and keeps its arm across preference edits", async () => {
+it("ranks with rules even when an AI-ranking experiment is enabled, and assigns no new AI arm", async () => {
   setupMock();
   vi.stubEnv("ENABLE_MOBILE_EXPERIMENT", "true");
   const { token, session } = await report();
-  const transport = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) =>
-    validReply(url, init),
-  );
-  expect(
-    await db.experimentAssignment.count({
-      where: {
-        sessionId: session.sessionId,
-        experiment: { name: "mobile-ranking" },
-      },
-    }),
-  ).toBe(0);
-  const first = await activate(
-    token,
-    randomUUID(),
-    { minBudget: "100.00", maxBudget: "101.00" },
-    transport,
-  );
-  const second = await activate(
-    token,
-    randomUUID(),
-    { minBudget: "100.00", maxBudget: "101.00", colorPreference: "skip" },
-    transport,
-  );
-  const variants = await db.experimentAssignment.findMany({
-    where: {
-      sessionId: session.sessionId,
-      experiment: { name: "mobile-ranking" },
-    },
-  });
-  expect(variants).toHaveLength(1);
-  const variant = variants[0].variant;
-  expect(["rules", "openrouter"]).toContain(variant);
-  const runs = await db.recommendationRun.findMany({
-    where: { id: { in: [first.runId, second.runId] } },
-  });
-  expect(runs).toHaveLength(2);
-  for (const run of runs)
-    expect(run).toMatchObject({
-      variant,
-      assignedStrategy: variant,
-      strategy: variant,
-    });
-  expect(transport).toHaveBeenCalledTimes(variant === "openrouter" ? 2 : 0);
+  const transport = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => validReply(url, init));
+  const result = await activate(token, randomUUID(), { minBudget: "100.00", maxBudget: "101.00" }, transport);
+  expect(await db.experimentAssignment.count({ where: { sessionId: session.sessionId, experiment: { name: "mobile-ranking" } } })).toBe(0);
+  const run = await db.recommendationRun.findUniqueOrThrow({ where: { id: result.runId } });
+  expect(run).toMatchObject({ assignedStrategy: "rules", strategy: "rules" });
+  // The one AI call is the explanation, never a ranking.
+  expect(transport).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(String(transport.mock.calls[0][1]?.body)).response_format.json_schema.name).toBe("piece_explanations");
 });
-
 
 it("ignores stock age and excludes ungrounded preference text from provider data", async () => {
   setupMock();

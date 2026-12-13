@@ -138,3 +138,64 @@ Product specifications and styling attributes (Jenis, Bentuk, Tampilan, Arah ben
 - **Client direction.** The workflow is product recommendation only. Gold jewelry prices change with the daily gold rate, so the catalog holds no prices, and stock is handled by staff in the store.
 - **Decision.** Every active (non-archived) catalog product is eligible for phone recommendations in every store. Stock, price, stock age and the customer's budget no longer filter candidates (`ProductCatalogService.eligible` reads `Product`, not `Inventory`). The phone shows no price and no "available at this store" line, and no longer asks for a budget. Live re-checks while a result is open still withdraw a product that has been archived. Inventory and prices stay in the schema for the POS and sales features; the database did not change.
 - **Supersedes** PROJECT_CONTEXT section 3, stage B step 5 ("validate ... availability, current price") and the earlier rule that a product without a price is listed but not recommended. SKU and specifications are still validated before display.
+
+## 2026-12-12 — Kiosk in English, free-analysis hero, countdown, three golds and a recommend score
+
+- **Language.** The kiosk always renders in English (`src/app/(experience)/kiosk/page.tsx` sets `en-US`), whatever the organization's locale. The phone report keeps the organization's locale (Indonesian for Sinar Fajar).
+- **Hero.** The headline is "FREE Color Analysis" with the fine print "No minimum purchase :)". The "Personal Color Analysis" eyebrow is gone from the hero only. The start button reads "Find My True Season". The attract figure is a friendlier person (chin-length bob, smile, gold studs) that still reads as unisex.
+- **Consent.** The privacy screen's button is "Yes, I understand"; tapping it records the same camera consent as before.
+- **Camera.** Tapping "Analyze my colors" starts a 3-second countdown that says "Sit still. Focus on the camera dot and don't move." A pulsing dot at the top of the mirror marks where to look. Frames are taken only after the countdown.
+- **Gold.** The result lists yellow, rose and white gold, best first (`metalOrder` in `seasons.ts`). Rose gold is second unless it is the best; a rose-gold season's warmth decides between yellow and white. The stored `gold` stays the single best metal.
+- **Survey.** After the "Do these colors suit you?" answer (unchanged, still gates the QR), the kiosk asks "How likely are you to recommend Sinar Fajar to other people?" on a 1–10 scale. The answer is stored as `Feedback` with subject `recommend` via `POST /api/kiosk/feedback`; a second answer replaces the first. It does not gate the QR.
+- **One screen.** Every kiosk step fits the screen without scrolling on portrait TVs and on landscape screens wider than 900px (checked at 1080×1920, 1920×1080, 1440×900 and 1366×768).
+
+## 2026-12-12 — Prisma join loading for the heaviest reads
+
+- **Problem.** From a developer laptop each query to the Tokyo database takes 250–500 ms. Prisma's default loads every relation with its own query, so the customer detail page (about fifteen relations) took about 20 round trips, and the dashboard report and customer list several each.
+- **Decision.** Enable the `relationJoins` preview feature and use `relationLoadStrategy: "join"` on the customer detail query, the customer list query and the analytics report's session query. Each now loads in one round trip. Measured locally: customer detail 6.6 s → 1.0 s, customer list 2.8 s → 0.8 s, analytics report 5.3 s → 2.8 s, dashboard data 6.7 s → 3.1 s. The deployed site runs in the same region as the database (`hnd1`), so its gain is smaller in absolute terms.
+- **Risk.** `relationJoins` is a Prisma preview feature. It is used only where it was measured; other queries keep the default strategy. No schema or data change.
+
+## 2026-12-12 — The camera guide follows the face
+
+- The camera step's outline was a fixed oval cut into the mirror; on the tall 4:5 mirror it stretched into a narrow egg that did not match any face.
+- A small worker (`face-track.worker.ts`) now runs MediaPipe's face landmarker on a 320px copy of the preview about eight times a second and returns the face's bounds. The outline moves to the face (widened slightly to include the forehead), dashed while it follows and solid gold once the face is centered and a good size. Tracking pauses while frames are measured and stops when the step ends.
+- Before a face is found, or if the tracker cannot load, the outline is a face-proportioned (3:4) oval in the middle of the mirror.
+- Frames used for tracking stay on the device, are never stored or sent, and do not feed the color measurement.
+
+## 2026-12-12 — A shorter dashboard, with the detail as CSV exports, and archived products hidden
+
+- **Dashboard keeps:** filters, the pilot KPI scorecard, the customer journey, the daily trend chart, recent customers, and the top 10 products of the current catalog.
+- **Moved to "Exports and logs" (CSV):** all KPI metrics (the old funnel and marketing table), daily counts, product performance, the recommendation log (CTR by run, SKU, rank and strategy), button and control usage, experiments and data quality checks. The export route gains `daily` and `controls` sections, and files are named `sinar-fajar-<section>-<from>-to-<to>.csv`.
+- **Removed from the dashboard:** the catalog gallery (the catalog lives in Administration), brand and category tables, preferred gold and budget distribution (no prices), and the stock, sales and catalog counts. The page no longer loads stock, sales or control usage, so it is faster (about 12 s → 4 s from a laptop).
+- **Old products:** the four `DEMO-` products and the journey test necklace stay archived, not deleted, because 95 events, 26 recommendations, 13 inquiries and 3 try-ons refer to them. They are hidden from the dashboard and from Administration → catalog, which offers "Lihat produk yang diarsipkan" to see and restore them. Their history remains in the exports.
+
+## 2026-12-12 — Remove low-value staff pages and the station calibration studio
+
+- **Removed pages:** Store operations and reconciliation (`/staff/sales`), Approved data and financial evaluation (`/dashboard/inputs`) and Calibrate a station camera (`/admin/calibration`), with their links. The pilot is now about product recommendation only, so sales reconciliation and financial inputs are noise for staff.
+- **Kept on the server:** the POS, reconciliation, alerts and analytics-input APIs and their domain logic stay, so cashier-code linking in the staff queue, n8n or POS automation and the KPI calculations keep working. They can be removed later if the pilot confirms they are unused.
+- **Calibration:** the studio and the chart-fitting module (`domains/color-analysis/chart.ts`) are removed. Kiosks run on the camera's automatic settings with the assumed sRGB/D65 calibration; a station entry in `COLOR_STATIONS` is still honoured if one already exists.
+
+## 2026-12-13 — One staff check per page load, in one round trip
+
+- `currentStaff` is wrapped in React `cache()`, so a staff layout and its page share one identity check per request instead of repeating it.
+- The role lookup (organization membership and platform-admin flag) runs in parallel with Supabase's `getUser`, keyed by the user id the token *claims*. The result is used only when Supabase confirms the same user; otherwise the lookup is repeated for the verified id. A forged token still gets 401 (covered in `foundation.test.ts`).
+- The dashboard runs the analytics report alongside its other loads instead of after them.
+- Measured on the laptop dev server against Tokyo: admin catalog about 3.0 s → 1.3–1.8 s, dashboard about 4 s → 3.1–3.4 s (now bounded by the report query), sign-in about 6 s → 3–3.5 s when warm.
+
+## 2026-12-13 — Rules decide recommendations; AI only explains them
+
+- **Ranking:** the rules engine decides every phone recommendation, for catalog and photo picks alike. The organization's `strategy: "openrouter"` setting and the `mobile-ranking` experiment no longer change who ranks, and no new AI-ranking arms are assigned. Reason: with 24 SKUs and structured inputs (season, palette, gold order, style, occasion), rules are as good, free, instant and explainable, and the AI's output was already constrained to almost the rules' result.
+- **AI explanations:** after the rules pick up to 5 pieces, one OpenRouter call writes a one- or two-sentence explanation per piece in the organization's language, from the customer's season, best colors and gold order and the piece's catalog facts. No customer contact data, prices or session identifiers are sent; `data_collection: deny` and a single named provider are required.
+- **Fact check (`domains/recommendations/explanations.ts`):** an explanation is shown only if it has no digits, no price, discount, stock, guarantee or certificate words, no link, no other gold color than the piece's, no stone the catalog does not list, and does not name another chosen piece; 20–240 characters on one line. Any piece that fails, and every piece when the call fails, times out or exceeds the daily or per-run budget, keeps its rule-based reason.
+- **Model:** `upstage/solar-mini-4-5` on Upstage (about $0.00003 per customer at Dec 2026 prices), the cheapest OpenRouter model with strict JSON output served by its maker. The free router (`openrouter/free`) is excluded because it picks random free models that may log prompts. The model and provider are settings (`OPENROUTER_EXPLAIN_MODEL`, `OPENROUTER_EXPLAIN_PROVIDER`, `ENABLE_AI_EXPLANATIONS`), so switching is a configuration change. Its Indonesian quality is untested until an OpenRouter key is configured.
+- **Recording:** explanations are stored with the run's ranking snapshot (no schema change). The run records the model, provider, tokens and cost; failures are recorded as `explanation_<category>` and a `recommendation_explanation_fallback` event, and do not count as recommendation fallbacks.
+
+## 2026-12-13 — Estimated face shape guides earrings and necklaces
+
+This supersedes the 2026-11-27 rule that no face-shape label or jewelry rule is derived from the face measurements, at the project owner's request.
+
+- **Estimate (`src/domains/color-analysis/face-shape.ts`, method `face-shape-v1`):** the kiosk camera's existing face proportions (length to cheekbone width, jaw, forehead and chin widths, jaw angle), taken as medians over at least 5 neutral, steady frames, give one of oval, round, square, heart or long. The thresholds are centered on MediaPipe's canonical face mesh measured with the kiosk's own `faceGeometry` (length/width 1.15, jaw 0.78, forehead 0.82, chin 0.30, jaw angle 132°), which reads as oval; the other shapes are clear departures. If shifting any measurement by its frame-to-frame spread would change the shape, no shape is given. These thresholds are provisional and are to be checked against staff judgement in UAT.
+- **Privacy:** only the label and method version leave the kiosk and are stored with the camera result (`paletteSnapshot.face`). No measurements or images are kept. The camera notice now says the report keeps an estimated face shape, so its version is `camera-local-v2`.
+- **Rule (`src/domains/recommendations/face-fit.ts`):** the usual stylist rule of balance on the product's standard attributes (jenis, bentuk, arah bentuk). Round faces favor vertical pieces, drops and pendants; long faces favor horizontal pieces, studs, hoops and collars; square faces favor curved shapes; heart faces favor teardrops and drops; oval faces get no adjustment. Rings and bracelets are unaffected. Weight `face`, default 2, equal to season fit and below style and occasion. The best reason line explains it ("Its long, vertical line balances the soft width of your face.").
+- **Customer view:** the phone report says "Estimated face shape from the camera: …" and that it is used to pick earrings and necklaces. AI explanations may mention the shape only as an estimate.
+- **Caveats:** face-shape jewelry rules are a stylist convention, not a measured outcome, and a single front-facing webcam reading is approximate (hair over the forehead and head turn shift it).

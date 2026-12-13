@@ -388,3 +388,21 @@ On the owner's Windows webcam the kiosk picture went dark when a capture started
 - The phone no longer shows a price or "available at this store", and no longer asks for a budget. The offline notice now says recommendations cannot be refreshed instead of mentioning price and stock.
 - The dashboard catalog section shows the 24 products with photos and gold color; stock status is gone.
 - Tests: an unpriced candidate ranks without budget effects (`tests/unit/ranking.test.ts`); discovery and color-engine integration tests now withdraw products by archiving them instead of setting stock to zero.
+
+## 12 December 2026 — Kiosk copy, countdown, golds and recommend score
+
+- Kiosk switched to English; new hero ("FREE Color Analysis", "No minimum purchase :)", "Find My True Season"), friendlier unisex figure, "Yes, I understand" consent button.
+- 3-second hold-still countdown with a camera dot before capture.
+- Result lists yellow, rose and white gold, best first.
+- New 1–10 "recommend Sinar Fajar" question after the color-fit answer, stored as `Feedback` (`recommend`) through `POST /api/kiosk/feedback`.
+- New landscape kiosk layout: every step fits one screen at 1920×1080, 1440×900 and 1366×768, as well as 1080×1920 portrait.
+- Browser specs (kiosk resilience, color camera, journey) use the English kiosk wording and check the countdown, the gold order and the stored recommend score.
+- Not done: storing customer photos for an outward-facing mall screen (needs a privacy decision); the hero's second description line was left blank in the brief.
+- Performance: Prisma `relationJoins` enabled; customer detail, customer list and the analytics report load their relations in one query (see DECISIONS 2026-12-12). Local timings: customer detail 6.6 s → 1.0 s, dashboard data 6.7 s → 3.1 s.
+- Migration `202612120017_recommend_score` applied to the hosted database (12 December 2026, with project-owner approval): `Feedback.rating` is 1–10 for subject `recommend`, 1–5 otherwise. `kiosk-resilience.spec.ts` passes, including the stored recommend score.
+- Camera guide follows the detected face (live MediaPipe tracking on a small preview copy); falls back to a 3:4 face-shaped oval. Checked: unit placement tests, camera browser test and screenshots of the fallback; following a real face still needs a check on the kiosk camera.
+- Dashboard trimmed to scorecard, journey, trend, recent customers and top 10 products; the rest is under Exports and logs (new `daily` and `controls` CSVs). Archived products hidden from the dashboard and admin catalog.
+- Removed the store operations/reconciliation, financial inputs and station calibration pages (server APIs kept). Browser tests updated: the operations test checks the linked sale in the database; the calibration browser test and chart unit test are removed.
+- Staff pages check the signed-in user once per request and in one round trip; the dashboard loads its report in parallel. Forged-token integration test added.
+- Rules now decide every phone recommendation; AI (Upstage Solar Mini 4.5 via OpenRouter, the cheapest JSON-capable model) writes a fact-checked explanation per piece, falling back to the rule reason. Tests: 7 unit tests for the fact check and request; discovery and color-engine integration tests rewritten for rules-only ranking and explanations. Live AI quality unverified: no OpenRouter key is configured yet.
+- Estimated face shape (oval, round, square, heart, long) from the kiosk camera's face proportions now guides earring and necklace ranking (weight 2); only the label is stored; camera notice v2. Unit tests for the estimate and rule; the camera integration test checks the label is stored.

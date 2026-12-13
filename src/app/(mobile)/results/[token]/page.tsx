@@ -52,6 +52,9 @@ export default async function Report({
         <SeasonResultCard season={season.id} locale={brand.locale} headingLevel={1} />
         {/* A season confirmed by draping records the camera's agreement. */}
         <p className="estimate-note">{analysis.engineCheck ? seasonCopy(brand.locale).confirmed : seasonCopy(brand.locale).unconfirmed}</p>
+        {trial?.face && <p className="estimate-note" data-face-shape={trial.face.shape}>
+          {seasonCopy(brand.locale).faceNote.replace("{shape}", seasonCopy(brand.locale).faceShapes[trial.face.shape])}
+        </p>}
         <ReportFit token={token} locale={brand.locale} />
       </> : <>
         <h1>{t.result}</h1>

@@ -98,6 +98,7 @@ export async function customerList(scope: StaffScope, filter: CustomerFilter) {
     db.customerSession.count({ where: filterWhere }),
     db.customerSession.count({ where: { ...filterWhere, registration: { isNot: null } } }),
     db.customerSession.findMany({
+      relationLoadStrategy: "join",
       where: filterWhere,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (filter.page - 1) * pageSize,
@@ -168,7 +169,9 @@ const eventLabels: Record<string, string> = {
 export async function customerDetail(scope: StaffScope, id: string) {
   allow(scope, "dashboard");
   if (!z.uuid().safeParse(id).success) throw new HttpError(404, "not_found");
+  // About fifteen relations: join loading fetches them in one round trip instead of one query each.
   const session = await db.customerSession.findFirst({
+    relationLoadStrategy: "join",
     where: { id, organizationId: scope.organizationId, ...(scope.storeId ? { storeId: scope.storeId } : {}) },
     select: {
       id: true, storeId: true, createdAt: true, endedAt: true, assisted: true,

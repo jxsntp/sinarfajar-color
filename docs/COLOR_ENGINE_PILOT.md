@@ -20,7 +20,7 @@ Every registered kiosk offers local camera preview after customer consent and br
 }
 ```
 
-Use **Administration → Calibrate a station camera** (`/admin/calibration`) on the kiosk itself to produce this entry. An administrator signs in on the kiosk browser and starts the camera. They lock exposure and white balance where the browser offers those controls. They then fill the on-screen guide with a ColorChecker Classic, brown patch at top left, and select **Measure chart**.
+*Removed 12 December 2026:* the calibration page (`/admin/calibration`) no longer exists, and kiosks run on the camera's automatic settings. An existing `COLOR_STATIONS` entry is still honoured. The procedure below is kept for reference only. It described how to produce this entry: An administrator signs in on the kiosk browser and starts the camera. They lock exposure and white balance where the browser offers those controls. They then fill the on-screen guide with a ColorChecker Classic, brown patch at top left, and select **Measure chart**.
 
 The page reads 15 frames and takes each patch's median. It fits the camera-to-XYZ transform on 18 patches and checks it with CIEDE2000 on six held-out patches: light skin, orange, purple, green, cyan and neutral 5. The provisional targets are a held-out mean of 3 or less and a maximum of 6 or less. The page rejects clipped patches and a chart that is upside down. It lists the error for every patch, and it shows the entry for this browser's enrolled kiosk, locked camera settings included, for copying. The page saves nothing.
 

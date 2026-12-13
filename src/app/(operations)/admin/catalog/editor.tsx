@@ -132,7 +132,7 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
               <strong>{r.sku}</strong>
               <span>{r.name}</span>
               <small>
-                {r.archived ? "Diarsipkan" : !r.price ? "Belum ada harga" : Number(r.onHand) > 0 ? "Stok " + r.onHand : "Stok habis"}
+                {r.archived ? "Diarsipkan" : "Aktif"}
               </small>
             </button>
           ))}

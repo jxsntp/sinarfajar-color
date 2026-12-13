@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { regionInPreview } from "@/app/(experience)/kiosk/preview-geometry";
+import { placeInPreview, regionInPreview } from "@/app/(experience)/kiosk/preview-geometry";
 import { grayReferenceRegion } from "@/domains/color-analysis/stations";
 
 const hd = { width: 1280, height: 720 };
@@ -26,4 +26,18 @@ describe("gray card square in the camera preview", () => {
     expect(regionInPreview(grayReferenceRegion, hd, { width: 400, height: 500 })).toBeNull();
     expect(regionInPreview(grayReferenceRegion, { width: 0, height: 0 }, { width: 400, height: 500 })).toBeNull();
   });
+});
+
+it("places a face that is partly outside a tall mirror, mirrored like the preview", () => {
+  // A 16:9 camera frame shown in a 4:5 mirror crops the sides; a face near the left edge of the camera
+  // appears near the right edge of the mirrored preview and may extend past it.
+  const video = { width: 1280, height: 720 }, box = { width: 400, height: 500 };
+  const face = placeInPreview([0.1, 0.2, 0.2, 0.5], video, box)!;
+  expect(face.left + face.width).toBeGreaterThan(1);
+  expect(regionInPreview([0.1, 0.2, 0.2, 0.5], video, box)).toBeNull();
+  // A centered face stays centered and keeps its proportions in the cropped preview.
+  const centered = placeInPreview([0.4, 0.2, 0.2, 0.5], video, box)!;
+  expect(centered.left + centered.width / 2).toBeCloseTo(0.5, 5);
+  expect(centered.top).toBeCloseTo(0.2, 5);
+  expect((centered.width * box.width) / (centered.height * box.height)).toBeCloseTo((0.2 * 1280) / (0.5 * 720), 5);
 });

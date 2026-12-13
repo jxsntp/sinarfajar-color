@@ -110,6 +110,8 @@ export const weightSchema = z
     color: z.number().min(0).max(10).default(1),
     /** Style fit between the product's attributes and the confirmed color season (style-fit.ts). */
     season: z.number().min(0).max(10).default(2),
+    /** How earrings and necklaces balance the camera's estimated face shape (face-fit.ts). */
+    face: z.number().min(0).max(10).default(2),
     diversity: z.number().min(0).max(10).default(1),
   })
   .strict();

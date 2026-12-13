@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
@@ -17,26 +18,45 @@ export function authClient() {
     },
   });
 }
+// Reads the user id a Supabase access token claims, without trusting it. The id only
+// lets the role lookup start alongside the Auth check; the lookup is used only when
+// Supabase confirms the same user.
+function claimedUser(token: string) {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
+    return typeof payload.sub === "string" && /^[0-9a-f-]{36}$/i.test(payload.sub) ? payload.sub : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function access(userId: string, slug: string) {
+  return Promise.all([
+    db.organization.findUnique({
+      where: { slug },
+      select: { id: true, membershipRecords: { where: { userId }, select: { role: true, storeId: true } } },
+    }),
+    db.userProfile.findUnique({ where: { id: userId }, select: { platformAdmin: true } }),
+  ]);
+}
 export async function staffScope(
   token: string | undefined,
   slug: string,
 ): Promise<StaffScope> {
   if (!token) throw new HttpError(401, "sign_in_required");
-  // The organization lookup does not depend on the user, so it runs alongside the Auth check.
-  const [{ data, error }, organization] = await Promise.all([
+  const claimed = claimedUser(token);
+  // One round trip: the Auth check and the role lookup for the claimed user run together.
+  const [{ data, error }, early] = await Promise.all([
     authClient().auth.getUser(token),
-    db.organization.findUnique({ where: { slug }, select: { id: true } }),
+    claimed ? access(claimed, slug) : undefined,
   ]);
   if (error || !data.user) throw new HttpError(401, "invalid_staff_session");
-  if (!organization) throw new HttpError(403, "permission_denied");
   const userId = data.user.id;
+  const [organization, profile] = claimed === userId && early ? early : await access(userId, slug);
+  if (!organization) throw new HttpError(403, "permission_denied");
   const organizationId = organization.id;
-  const [profile, membership] = await Promise.all([
-    db.userProfile.findUnique({ where: { id: userId }, select: { platformAdmin: true } }),
-    db.membership.findUnique({ where: { userId_organizationId: { userId, organizationId } } }),
-  ]);
   if (profile?.platformAdmin)
     return { userId, organizationId, role: "PLATFORM_ADMIN", storeId: null };
+  const membership = organization.membershipRecords[0];
   if (!membership) throw new HttpError(403, "permission_denied");
   return {
     userId,
@@ -45,14 +65,15 @@ export async function staffScope(
     storeId: membership.storeId,
   };
 }
-export async function currentStaff(area?: Area) {
+// The layout and the page of one request share a single staff check.
+const requestStaff = cache(async () => {
   const jar = await cookies();
   const token = jar.get(staffCookie)?.value;
   if (!token) throw new HttpError(401, "sign_in_required");
-  const scope = await staffScope(
-    token,
-    jar.get(organizationCookie)?.value ?? env().CLIENT_SLUG,
-  );
+  return staffScope(token, jar.get(organizationCookie)?.value ?? env().CLIENT_SLUG);
+});
+export async function currentStaff(area?: Area) {
+  const scope = await requestStaff();
   if (area) allow(scope, area);
   return scope;
 }

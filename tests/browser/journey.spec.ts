@@ -43,7 +43,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
     page.getByRole("heading", { name: "Store operations" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Dashboard" }).click();
-  await expect(page.getByText("In-stock product lines")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pilot KPI scorecard" })).toBeVisible();
   await page.getByRole("link", { name: "AI laboratory" }).click();
   await expect(page.getByText("Registered experiments")).toBeVisible();
   await page.getByRole("link", { name: "Administration", exact: true }).click();
@@ -63,20 +63,20 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
     };
   });
   await screen.goto("http://127.0.0.1:3308/kiosk");
-  await screen.getByRole("button", { name: "Temukan musim saya", exact: true }).click();
-  await screen.getByLabel("Kode perangkat").fill(credential);
+  await screen.getByRole("button", { name: "Find My True Season", exact: true }).click();
+  await screen.getByLabel("Device key").fill(credential);
   const enrollment = screen.waitForResponse((r) =>
     r.url().endsWith("/api/kiosk/enroll"),
   );
-  await screen.getByRole("button", { name: "Hubungkan perangkat" }).click();
+  await screen.getByRole("button", { name: "Connect device" }).click();
   expect((await enrollment).status()).toBe(200);
   const start = screen.waitForResponse((r) =>
     r.url().endsWith("/api/kiosk/sessions"),
   );
-  await screen.getByRole("button", { name: "Temukan musim saya", exact: true }).click();
+  await screen.getByRole("button", { name: "Find My True Season", exact: true }).click();
   const session = (await (await start).json()).data;
-  await screen.getByRole("button", { name: "Nyalakan kamera" }).click();
-  await expect(screen.getByText("Kamera tidak dapat dibuka. Periksa izin kamera, lalu coba lagi.")).toBeVisible();
+  await screen.getByRole("button", { name: "Yes, I understand" }).click();
+  await expect(screen.getByText("The camera could not open. Check camera permission and try again.")).toBeVisible();
   await expect.poll(() => db.interactionEvent.count({
     where: { sessionId: session.sessionId, name: "camera_capture_failed" },
   })).toBe(1);
@@ -97,9 +97,9 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   expect(handoff.ok()).toBeTruthy();
   const { reportPath, reportUrl } = (await handoff.json()).data;
   expect(reportUrl).toBe("http://127.0.0.1:3308" + reportPath);
-  await screen.getByRole("button", { name: "Akhiri sesi" }).click();
+  await screen.getByRole("button", { name: "End session" }).click();
   await expect(
-    screen.getByRole("heading", { name: "Anda musim yang mana?" }),
+    screen.getByRole("heading", { name: "FREE Color Analysis" }),
   ).toBeVisible();
   expect(
     (

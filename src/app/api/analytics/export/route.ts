@@ -3,18 +3,34 @@ import { currentStaff } from "@/domains/authentication/staff";
 import { analyticsReport, filters } from "@/domains/analytics/report";
 import { csvRow } from "@/domains/analytics/csv";
 import { endpoint } from "@/lib/http";
+import { controlUsage } from "@/domains/analytics/interactions";
 
 export async function GET(req: Request) {
+  const params = new URL(req.url).searchParams;
+  // e.g. sinar-fajar-daily-2026-11-13-to-2026-12-12.csv
+  const name = ["sinar-fajar", params.get("section") ?? "kpis", params.get("from"), "to", params.get("to")]
+    .filter(Boolean).join("-").replace(/[^a-z0-9-]/gi, "");
   const response = await endpoint("analytics.export", async () => {
-    const query = Object.fromEntries(new URL(req.url).searchParams);
+    const query = Object.fromEntries(params);
     const section = z
-      .enum(["kpis", "product", "ranked", "quality", "experiments"])
+      .enum(["kpis", "daily", "product", "ranked", "controls", "quality", "experiments"])
       .parse(query.section ?? "kpis");
     delete query.section;
-    const report = await analyticsReport(
-      await currentStaff("dashboard"),
-      filters.parse(query),
-    );
+    const staff = await currentStaff("dashboard");
+    const filter = filters.parse(query);
+    if (section === "controls")
+      return [
+        csvRow(["Control", "Slug", "Where", "Presses", "Sessions"]),
+        ...(await controlUsage(staff, filter)).map((row) =>
+          csvRow([row.name, row.target, row.channel === "KIOSK" ? "Kiosk" : "Phone", row.presses, row.sessions]),
+        ),
+      ].join("\r\n");
+    const report = await analyticsReport(staff, filter);
+    if (section === "daily")
+      return [
+        csvRow(["Date", "Kiosk starts", "Mobile opens"]),
+        ...report.trend.map((day) => csvRow([day.day, day.kiosk, day.open])),
+      ].join("\r\n");
     if (section === "product")
       return [
         csvRow([
@@ -128,7 +144,7 @@ export async function GET(req: Request) {
   return new Response(data, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="inaura-analytics.csv"',
+      "Content-Disposition": 'attachment; filename="' + name + '.csv"',
       "Cache-Control": "no-store",
     },
   });

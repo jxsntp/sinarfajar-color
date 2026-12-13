@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { faceShapes } from "../color-analysis/face-shape";
 import { HttpError } from "@/lib/http";
 import { deltaE00 } from "../color-analysis/delta-e";
 import { hueFamilies, paletteFor, paletteVersion, sameSwatch, swatchFor, swatchesFor, tones, type ColorStyle } from "../color-analysis/swatches";
@@ -19,6 +20,8 @@ const context = z.object({
   categoryCoverage: z.literal(true).optional(),
   /** The customer's confirmed 16-season result, used to judge product style fit. */
   season: z.enum(seasonIds).optional(),
+  /** The camera's estimated face shape, used to judge how earrings and necklaces frame the face. */
+  faceShape: z.enum(faceShapes).optional(),
 }).strict();
 export type PaletteContext = z.infer<typeof context>;
 type Analysis = {
@@ -63,6 +66,7 @@ export function resolvePaletteContext(preferences: Preferences, analysis: Analys
     toneGroups: useProfile ? tones.filter((tone) => analysis?.toneGroups.includes(tone)) : [],
     ...(trial ? { categoryCoverage: true as const } : {}),
     ...(trial && trial.season ? { season: trial.season } : {}),
+    ...(trial && trial.face ? { faceShape: trial.face.shape } : {}),
   };
 }
 

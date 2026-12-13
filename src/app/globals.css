@@ -242,12 +242,9 @@ dd {
 .camera-preview { position: relative; width: min(100%,360px); aspect-ratio: 4/3; margin-block: 8px; background: #201d1c; overflow: hidden; border-radius: 12px; }
 .camera-preview video { width: 100%; height: 100%; object-fit: fill; }
 .face-guide { position: absolute; inset: 16% 28%; border: 2px dashed #fff; border-radius: 50%; }
-.calibration-studio fieldset { display: grid; gap: 8px; margin-block: 12px; }
-.calibration-preview { width: min(100%, 640px); }
 .chart-guide { position: absolute; border: 2px solid #fff; background-image: linear-gradient(90deg, rgba(255,255,255,.7) 1px, transparent 1px), linear-gradient(rgba(255,255,255,.7) 1px, transparent 1px); background-size: calc(100% / var(--columns)) calc(100% / var(--rows)); }
 .chart-sample { position: absolute; border: 1px dashed #ff0; }
 .chart-chip { display: inline-block; width: 28px; height: 18px; border: 1px solid #0003; vertical-align: middle; }
-.calibration-json { max-width: 100%; overflow-x: auto; padding: 12px; background: #f4f1ea; font-size: .8rem; }
 .gray-reference { position: absolute; left: 72%; top: 69%; width: 12.5%; height: 12.5%; border: 2px solid #fff; }
 
 .mobile-shell { max-width: 1000px; }
@@ -347,8 +344,21 @@ dd {
   border-radius: 50% 50% 14px 14px / 40% 40% 14px 14px;
   background: radial-gradient(120% 90% at 50% 30%, color-mix(in oklab, var(--drape-a) 18%, #fffaf3) 0 32%, color-mix(in oklab, var(--drape-a) 62%, var(--drape-c)) 100%);
   box-shadow: 0 0 0 10px var(--paper), 0 0 0 11px var(--champagne), 0 2.5rem 5rem color-mix(in oklab, var(--drape-a) 38%, transparent); }
-.attract-figure { position: absolute; inset: auto 0 0; width: 100%; height: 100%; fill: #fffaf3; opacity: .92;
+.attract-figure { position: absolute; inset: auto 0 0; width: 100%; height: 100%;
   filter: drop-shadow(0 10px 18px #2a1d1f26); }
+.attract-figure .skin { fill: #fbf1e6; }
+.attract-figure .hair { fill: color-mix(in oklab, var(--drape-c) 22%, #3b2924); }
+.attract-figure .cheek { fill: color-mix(in oklab, var(--drape-a) 45%, #f2b5a4); opacity: .35; }
+.attract-figure .feature { fill: none; stroke: #7a5a50; stroke-width: 2; stroke-linecap: round; opacity: .7; }
+.attract-figure .stud { fill: #d6b04c; stroke: #fff6d8; stroke-width: 1; }
+/* Hero headline: a big FREE, the offer, and its fine print. */
+.attract-title { display: grid; justify-items: inherit; line-height: 1; }
+.attract-free { font-family: var(--serif); font-weight: 600; letter-spacing: .04em; color: var(--accent);
+  font-size: 1.45em; background: linear-gradient(100deg, var(--accent) 30%, var(--champagne) 50%, var(--accent) 70%) 0 0 / 250% 100% text;
+  -webkit-text-fill-color: transparent; animation: shine 4.5s ease-in-out infinite; }
+@keyframes shine { 0%, 40% { background-position: 100% 0; } 80%, 100% { background-position: 0 0; } }
+.attract-fine { margin: 0 0 1.2rem; font-size: .95rem; color: var(--muted); }
+.season-snapshot { margin-top: 1rem; }
 .attract-collar { bottom: -14%; height: 34%; box-shadow: 0 -6px 18px #2a1d1f2e; }
 /* A slow light sweep across the glass. */
 .attract-glint { position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, #ffffff59 50%, transparent 58%);
@@ -377,7 +387,16 @@ dd {
 .season-camera { display: grid; justify-items: center; gap: 18px; width: 100%; }
 .season-camera .camera-preview { width: min(100%, 560px); margin: 0; border-radius: 280px 280px 8px 8px; box-shadow: 0 0 0 1px var(--champagne), 0 24px 50px #5e15201f; }
 .season-camera .camera-preview video { object-fit: cover; transform: scaleX(-1); }
-.season-camera .face-guide { inset: 14% 27%; border: 1.5px solid #f7f2e9cc; box-shadow: 0 0 0 999px #2a1d1f40; }
+/* Before a face is found the guide is a face-shaped oval in the middle; then it follows the face. */
+.season-camera .face-guide { inset: auto; left: 27%; top: 14%; width: 46%; height: auto; aspect-ratio: 3 / 4; border: 2px solid #f7f2e9cc; box-shadow: 0 0 0 999px #2a1d1f40;
+  transition: left .15s linear, top .15s linear, width .15s linear, height .15s linear, border-color .3s; }
+.season-camera .face-guide.tracking { aspect-ratio: auto; border-style: dashed; }
+.season-camera .face-guide.aligned { border-style: solid; border-color: var(--champagne); box-shadow: 0 0 0 999px #2a1d1f40, 0 0 18px color-mix(in oklab, var(--champagne) 70%, transparent); }
+/* The countdown: look at the lens (the dot at the top) and hold still. */
+.camera-dot { position: absolute; top: 3%; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--champagne); box-shadow: 0 0 0 4px #f7f2e966; animation: invite 1.6s ease-in-out infinite; z-index: 2; }
+.camera-hold { position: absolute; inset: auto 0 0; z-index: 2; display: grid; justify-items: center; gap: .3rem; padding: 1.2rem 1rem 1.4rem; text-align: center; color: #fffaf3; background: linear-gradient(transparent, #2a1d1fcc 40%); }
+.camera-hold p { margin: 0; max-width: 30ch; font-size: 1.05rem; font-weight: 500; }
+.camera-count { font-family: var(--serif); font-size: 4.2rem; line-height: 1; animation: arrive .4s ease-out both; }
 .camera-scan { position: absolute; left: 0; right: 0; height: 2px; background: var(--champagne); box-shadow: 0 0 14px var(--champagne); animation: scan 1.6s ease-in-out infinite alternate; }
 @keyframes scan { from { top: 18%; } to { top: 82%; } }
 .camera-tips { padding-left: 1.2rem; margin: 1rem 0 0; display: grid; gap: .5rem; max-width: 46ch; }
@@ -404,6 +423,11 @@ dd {
 .color-fit p { margin: 0 0 .7rem; font-weight: 500; }
 .color-fit[role="status"] p, p.color-fit { margin: 1.4rem 0 0; }
 .color-fit div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+/* The 1–10 recommend question. */
+.color-fit .nps-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.season-studio .nps-score { min-height: 46px; min-width: 0; padding: 0; border: 1px solid var(--champagne); border-radius: 999px; background: var(--paper); color: var(--accent); font-weight: 600; font-size: 1rem; }
+.nps-score:hover, .nps-score:focus-visible { background: var(--accent); color: #fffaf3; }
+.color-fit .nps-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: .75rem; color: var(--muted); }
 
 /* Season result */
 .season-card { animation: arrive .5s ease-out both; }
@@ -418,8 +442,14 @@ dd {
 .season-colors.small span { width: 34px; height: 34px; aspect-ratio: auto; }
 .season-colors.small span::after { content: ""; display: block; width: 100%; height: 100%; background: linear-gradient(135deg, transparent 46%, #2a1d1f99 48%, #2a1d1f99 52%, transparent 54%); border-radius: 50%; }
 .season-extras { display: grid; grid-template-columns: auto 1fr; gap: 0 48px; }
-.season-metal { display: flex; align-items: center; gap: 12px; margin: 0; font-weight: 500; }
-.season-metal span { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff9 0, transparent 45%), var(--swatch); box-shadow: inset 0 -4px 8px #2a1d1f33; }
+.season-metals { display: flex; flex-wrap: wrap; gap: 10px 22px; list-style: none; padding: 0; margin: 0; }
+.season-metals li { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 10px; opacity: .72; }
+.season-metals li.best { opacity: 1; }
+.season-metals span { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff9 0, transparent 45%), var(--swatch); box-shadow: inset 0 -4px 8px #2a1d1f33; }
+.season-metals li.best span { box-shadow: inset 0 -4px 8px #2a1d1f33, 0 0 0 3px var(--paper), 0 0 0 4px var(--champagne); }
+.season-metals strong { font-weight: 500; line-height: 1.1; }
+.season-metals small { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.season-metals li.best small { color: var(--accent); }
 .result-aside { display: grid; gap: 22px; width: min(100%, 420px); }
 .handoff { display: grid; justify-items: center; gap: 12px; padding: 28px; text-align: center; background: var(--paper-raised); border: 1px solid var(--champagne); outline: 1px solid var(--champagne-soft); outline-offset: 5px; }
 .handoff:focus { outline-color: var(--champagne); }
@@ -481,7 +511,8 @@ dd {
   .attract-teaser { font-size: .8rem; }
   .attract-local { font-size: 1.15rem; }
   .attract-chips i { width: 1.6rem; height: 1.6rem; }
-  .season-studio.attract h1 { font-size: 5.6rem; line-height: 1; max-width: 11ch; margin: .05em 0 .35em; }
+  .season-studio.attract h1 { font-size: 4.2rem; line-height: 1; max-width: none; margin: .05em 0 .2em; }
+  .attract-fine { font-size: 1.1rem; margin-bottom: 1.6vh; }
   .attract-benefits { width: 100%; max-width: none; gap: 1.2rem; margin-bottom: 1.6vh; }
   .attract-benefits li { font-size: 1.35rem; }
   .attract-benefits svg { width: 6.4rem; height: 6.4rem; padding: .9rem; }
@@ -537,9 +568,55 @@ dd {
   .season-axes dt { font-size: .65rem; }
   .season-axes dd { font-size: .85rem; grid-template-columns: 1fr 5rem; }
 }
+/*
+ * Kiosk on a landscape screen (a laptop or a TV on its base). Like the portrait layout, every step
+ * fits one screen without scrolling: type and pictures are sized from the screen height.
+ */
+@media (orientation: landscape) and (min-width: 901px) {
+  html:has(.kiosk-shell) { font-size: clamp(13px, 1.8vh, 24px); }
+  body:has(.kiosk-shell) { overflow: hidden; }
+  .kiosk-shell { max-width: none; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 0 5vw; }
+  .kiosk-shell .mast { min-height: 8vh; padding-block: 1vh; }
+  .kiosk-shell .enroll { margin-bottom: 1.5vh; }
+  .season-studio { min-height: 0; padding: 2.5vh 0; gap: 2.4vh 5vw; align-content: safe center; overflow-y: auto; scrollbar-width: none; }
+  .season-studio::-webkit-scrollbar { display: none; }
+  .season-studio h1 { font-size: 3rem; line-height: 1.05; margin: .1em 0 .3em; }
+  .season-studio p { max-width: 42ch; }
+  .season-studio .lede { font-size: 1.15rem; }
+  .season-studio :is(button, a.action) { min-height: 3.2rem; }
+  .session-footer { padding-top: 1vh; }
+
+  .season-studio.attract h1 { font-size: 4.6rem; }
+  .attract-showcase { width: min(34vw, 40vh); gap: 1.4vh; }
+  .attract-season { font-size: 2.6rem; }
+  .attract-benefits { margin-bottom: 1.6vh; }
+  .attract-benefits svg { width: 4.6rem; height: 4.6rem; }
+  .attract-perks { margin-bottom: 2vh; }
+
+  .season-wheel { width: min(34vw, 52vh); }
+
+  .season-camera { gap: 1.6vh; }
+  .season-camera .camera-preview { width: auto; height: 64vh; max-width: 100%; aspect-ratio: 4 / 5; border-radius: 32vh 32vh 10px 10px; }
+  .camera-tips { margin-top: .6rem; gap: .35rem; }
+
+  .season-drape { gap: 1.6vh; }
+  .drape-mirror { max-height: 56vh; }
+
+  .season-studio.step-result { align-items: start; }
+  .season-studio .season-name { font-size: 3.4rem; }
+  .season-description { margin-bottom: .6rem; }
+  .season-studio .season-card h3 { margin: .9rem 0 .5rem; }
+  .season-studio .season-colors { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .7rem .5rem; }
+  .season-studio .season-colors li { font-size: .62rem; text-align: center; justify-items: center; }
+  .season-studio .season-colors span { width: 100%; max-width: 3.2rem; }
+  .season-studio .color-fit { margin-top: 1rem; padding-block: 10px; }
+  .result-aside { gap: 1.6vh; }
+  .handoff { padding: 1.6vh; }
+  .handoff .qr { width: min(26vh, 100%); }
+}
 @media (max-width: 520px) { .season-colors { grid-template-columns: repeat(4, minmax(0, 1fr)); } .season-extras { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
-  .season-wheel, .season-wheel span, .camera-scan, .season-card, .attract-glint,
+  .season-wheel, .season-wheel span, .camera-scan, .season-card, .attract-glint, .attract-free, .camera-dot, .camera-count,
   .attract-caption, .season-studio .attract-start, .attract-benefits svg .glow { animation: none; }
   .attract-showcase { transition: none; }
   .attract-glint { display: none; }
@@ -628,11 +705,13 @@ dd {
 .tag { justify-self: start; padding: 2px 10px; border-radius: 999px; font-size: .78rem; background: #efe8de; color: #5b4942; margin-right: 8px; }
 .customer-timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .92rem; }
 .customer-timeline time { display: inline-block; min-width: 11.5rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.catalog-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 8px 0 20px; }
-.catalog-gallery li { display: grid; gap: 2px; padding: 8px; border-radius: 12px; background: #fffaf4; border: 1px solid #e4d8c4; font-size: .9rem; }
-.catalog-gallery img, .catalog-nophoto { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #fff; margin-bottom: 6px; }
-.catalog-nophoto { display: grid; place-items: center; color: var(--muted); background: #f0e7da; }
-.catalog-gallery small { color: var(--muted); }
 .customer-facts dd { font-size: 1rem; line-height: 1.4; font-family: inherit; overflow-wrap: anywhere; }
 .customer-facts dt { font-size: .9rem; }
 .customer-grid h3, .customer-run h3 { margin-top: 0; }
+
+/* Dashboard exports: each CSV with a one-line description */
+.export-list { list-style: none; padding: 0; margin: 8px 0 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 10px; }
+.export-list li { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid #e4d8c4; border-radius: 12px; background: #fffaf4; }
+.export-list a { font-weight: 600; }
+.export-list a::after { content: " ↓"; }
+.export-list span { font-size: .85rem; color: var(--muted); }

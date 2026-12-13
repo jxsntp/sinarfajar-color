@@ -9,13 +9,15 @@ import { Studio } from "./studio";
 export const dynamic = "force-dynamic";
 export default async function Kiosk() {
   const brand = await brandFor();
-  const t = messages(brand.locale);
+  // The kiosk speaks English to every passer-by; the phone report keeps the organization's locale.
+  const locale = "en-US";
+  const t = messages(locale);
   const environment = env().APP_ENV;
   const cookieStore = await cookies();
   return (
     <main
       className="shell kiosk-shell"
-      lang={brand.locale}
+      lang={locale}
       style={{ "--accent": brand.accent } as CSSProperties}
     >
       <header className="mast">
@@ -23,7 +25,7 @@ export default async function Kiosk() {
         {/* Enrolled kiosks hide staff sign-in from customers; staff can still open /login directly. */}
         {!cookieStore.has("inaura_device") && <Link href="/login">{t.staff}</Link>}
       </header>
-      <Studio t={t} locale={brand.locale} enrolled={cookieStore.has("inaura_device")}
+      <Studio t={t} locale={locale} enrolled={cookieStore.has("inaura_device")}
         autoConnect={localKioskAllowed((await headers()).get("host"))}
         showTestReportLink={environment === "development"} />
     </main>

@@ -40,20 +40,20 @@ test("a calibrated station analyzes with its own calibration and asks for a reta
   });
   await page.goto("/kiosk");
   const session = page.waitForResponse((response) => response.url().endsWith("/api/kiosk/sessions"));
-  await page.getByRole("button", { name: "Temukan musim saya", exact: true }).click();
+  await page.getByRole("button", { name: "Find My True Season", exact: true }).click();
   const data = (await (await session).json()).data;
   expect(data.station.mode).toBe("research");
   // The season analysis uses the station's calibration rather than assuming an sRGB camera.
   expect(data.trialStation.calibration.revision).toBe("fake-camera-v1");
-  await page.getByRole("button", { name: "Nyalakan kamera" }).click();
+  await page.getByRole("button", { name: "Yes, I understand" }).click();
   const model = page.waitForResponse((response) => response.url().endsWith("/vision/face_landmarker-v1.task"));
-  await page.getByRole("button", { name: "Analisis warna saya" }).click();
+  await page.getByRole("button", { name: "Analyze my colors" }).click();
   expect((await model).ok()).toBe(true);
-  await expect(page.getByText("Wajah belum terdeteksi. Posisikan wajah di tengah oval.")).toBeVisible();
+  await expect(page.getByText("No face detected yet. Center your face in the oval.")).toBeVisible();
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { fixtureTrack?: MediaStreamTrack }).fixtureTrack?.readyState)).toBe("ended");
   // Retrying reopens the camera.
-  await page.getByRole("button", { name: "Coba lagi" }).click();
-  await expect(page.getByText("Wajah belum terdeteksi. Posisikan wajah di tengah oval.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("No face detected yet. Center your face in the oval.")).toHaveCount(0);
   await expect(page.locator("video")).toBeVisible();
 });

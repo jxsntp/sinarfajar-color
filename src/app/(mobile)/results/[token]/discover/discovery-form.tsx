@@ -131,7 +131,7 @@ function Card({
           </>
         )}
       </dl>
-      <p>{stylingReason(item.reason, locale)}</p>
+      <p>{item.explanation ?? stylingReason(item.reason, locale)}</p>
     </article>
   );
 }

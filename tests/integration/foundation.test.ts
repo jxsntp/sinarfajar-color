@@ -58,6 +58,12 @@ it("resolves a real Supabase identity and rejects foreign membership or invalid 
   await expect(staffScope("invalid", slug)).rejects.toMatchObject({
     status: 401,
   });
+  // A token that claims the admin's user id but is not signed by Supabase gets no access,
+  // even though the role lookup for the claimed id starts before Supabase answers.
+  const [header, , signature] = credentials.accessToken.split(".");
+  const claims = JSON.parse(Buffer.from(credentials.accessToken.split(".")[1], "base64url").toString());
+  const forged = [header, Buffer.from(JSON.stringify({ ...claims, exp: claims.exp + 3600 })).toString("base64url"), signature].join(".");
+  await expect(staffScope(forged, slug)).rejects.toMatchObject({ status: 401 });
 });
 it("enforces tenant foreign keys, RLS and API-role grants", async () => {
   await expect(

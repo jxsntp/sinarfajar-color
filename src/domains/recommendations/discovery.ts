@@ -17,26 +17,20 @@ import {
 } from "./engines";
 import {
   aiLimits,
-  approvedModels,
   providerEnabled,
   settingsSchema,
   type RankingSettings,
 } from "./settings";
 import {
   instruction,
-  openRouterEngine,
   promptLabel,
   ProviderFailure,
-  reservation,
 } from "./openrouter";
+import { explanationRequest, explanationSettings, storedExplanations, type Explanations } from "./explanations";
 import { reserveAttempt } from "./budget";
 import { resolvePaletteContext, storedPalette } from "./palette-evidence";
-import { loadPhotoCandidates, photoInstruction, photoPromptLabel, photoRankingRequest, photoShortlist, readPhotoPicks, rulePhotoPicks } from "./photo-picks";
-import {
-  assignExperiment,
-  experimentPlan,
-  mobileAssignment,
-} from "../experiments/assign";
+import { loadPhotoCandidates, photoInstruction, photoPromptLabel, photoShortlist, readPhotoPicks, rulePhotoPicks } from "./photo-picks";
+import { experimentPlan, mobileAssignment } from "../experiments/assign";
 
 
 
@@ -79,7 +73,7 @@ async function prepare(token: string, key: string, requested: Preferences) {
     const photoCandidates = trial ? await photoShortlist(tx, session, prefs, palette) : [];
     const photoMode = photoCandidates.length > 0;
     const plan = photoMode ? null : await experimentPlan(tx, organizationId, "mobile-ranking");
-    let assignment = photoMode ? null : await mobileAssignment(tx, session);
+    const assignment = photoMode ? null : await mobileAssignment(tx, session);
     const settings = settingsSchema.parse(
       assignment?.experiment.rankingSnapshot ?? plan?.rankingSnapshot ?? org.rankingSettings,
     );
@@ -88,28 +82,10 @@ async function prepare(token: string, key: string, requested: Preferences) {
       { preferences: prefs, palette, color: null, weights: settings.weights },
       settings.candidateLimit ?? 24,
     );
-    const approved = approvedModels();
-    if (
-      !assignment &&
-      candidates.length &&
-      (plan?.state === "RUNNING" ||
-        (!plan && settings.strategy === "openrouter")) &&
-      providerEnabled() &&
-      approved.models.includes(settings.model) &&
-      approved.providers.includes(settings.provider) &&
-      process.env.ENABLE_MOBILE_EXPERIMENT !== "false"
-    ) {
-      assignment = await assignExperiment(tx, session, "mobile-ranking", [
-        "rules",
-        "openrouter",
-      ]);
-    }
-    if (assignment?.variant === "C") settings.strategy = "openrouter";
-    else if (
-      ["B", "rules"].includes(assignment?.variant ?? "") ||
-      (plan && !assignment)
-    )
-      settings.strategy = "rules";
+    // The rules engine decides every ranking (decision 2026-12-13). AI only explains the
+    // chosen pieces, so no new AI-ranking experiment arms are assigned.
+    void plan;
+    settings.strategy = "rules";
     const chosenPrompt = !photoMode && settings.promptId
       ? await tx.promptVersion.findFirstOrThrow({
           where: { organizationId, id: settings.promptId },
@@ -158,19 +134,6 @@ async function prepare(token: string, key: string, requested: Preferences) {
           create: { ...promptKey, template: photoMode ? photoInstruction : instruction },
           update: {},
         }));
-      const modelKey = {
-        organizationId,
-        provider: settings.provider,
-        model: settings.model,
-      };
-      const model =
-        settings.strategy === "openrouter"
-          ? await tx.aIModelConfig.upsert({
-              where: { organizationId_provider_model: modelKey },
-              create: { ...modelKey, enabled: true },
-              update: {},
-            })
-          : null;
       run = await tx.recommendationRun.create({
         data: {
           ...scope,
@@ -183,9 +146,6 @@ async function prepare(token: string, key: string, requested: Preferences) {
           candidateSkus: candidates.map((c) => c.sku),
           photoCandidateIds: photoCandidates.map(({ id }) => id),
           catalogVersion: org.catalogVersion,
-          modelConfigId: model?.id,
-          modelIdentifier: model?.model,
-          providerName: model?.provider,
           promptVersionId: prompt.id,
           promptLabel: selectedPromptLabel,
           variant: assignment?.variant,
@@ -219,7 +179,7 @@ async function prepare(token: string, key: string, requested: Preferences) {
       settings,
       prefs,
       palette: storedPalette(run.colorContext),
-      template: chosenPrompt?.template,
+      locale: org.locale,
     };
   }, discoveryWriteOptions);
 }
@@ -305,6 +265,7 @@ export async function readResult(token: string, runId: string) {
     run.items.map((i) => i.product.sku),
   );
   const palette = storedPalette(run.colorContext);
+  const explained = storedExplanations(run.returnedRanking);
   const input = {
     preferences: prefs,
     candidates: inventory,
@@ -323,6 +284,8 @@ export async function readResult(token: string, runId: string) {
         ...publicProduct,
         rank: item.rank,
         reason: groundedReason(item.reason, reasons) ? item.reason : reasons[0],
+        /** AI-written and fact-checked; the page shows it in place of the reason when present. */
+        explanation: explained[p.sku] ?? null,
       },
     ];
   });
@@ -342,7 +305,7 @@ export async function activate(
   requested: Preferences,
   transport: typeof fetch = fetch,
 ) {
-  const { session, run, owner, settings, palette, template, prefs } = await prepare(token, key, requested);
+  const { session, run, owner, settings, palette, locale, prefs } = await prepare(token, key, requested);
   const age = Date.now() - run.createdAt.getTime();
   if (run.status === "COMPLETE" || (!owner && age < 45000))
     return readResult(token, run.id);
@@ -360,27 +323,29 @@ export async function activate(
     color: null,
     palette,
   };
-  let strategy = "rules",
-    failure: string | null = null;
-  let ranked: Ranking = [];
-  let photoPicks = photoMode ? rulePhotoPicks(photos) : [];
-  if (owner && run.assignedStrategy === "openrouter" && (candidates.length || photos.length)) {
+  const strategy = "rules";
+  const failure: string | null = owner ? null : "interrupted";
+  const photoPicks = photoMode ? rulePhotoPicks(photos) : [];
+  const ranked: Ranking = photoMode ? [] : (await rulesEngine.rank(input)).items;
+  // AI writes a personal explanation for each piece the rules chose. Any explanation that
+  // fails its fact check, or a slow or failed call, keeps the rule-based reason.
+  const explain = explanationSettings();
+  let explanations: Explanations = {};
+  let explainFailure: string | null = null;
+  if (owner && ranked.length && explain && providerEnabled()) {
+    const picks = ranked.flatMap((r) => {
+      const product = candidates.find((p) => p.sku === r.sku);
+      return product ? [{ product, reason: r.reason }] : [];
+    });
+    const request = explanationRequest(picks, palette, locale, explain);
     try {
-      if (photoMode) {
-        const request = photoRankingRequest(photos, settings);
-        photoPicks = await paidRank(session.organizationId, run.id, settings, request.estimate, () => request.rank(transport));
-      } else {
-        const engine = openRouterEngine(settings, transport, template);
-        ranked = await paidRank(session.organizationId, run.id, settings,
-          reservation(input, settings, template), () => engine.rank(input));
-      }
-      strategy = "openrouter";
+      explanations = await paidRank(session.organizationId, run.id, settings, request.estimate, () => request.run(transport));
+      if (!Object.keys(explanations).length) explainFailure = "no_valid_explanation";
     } catch (err) {
       if (!(err instanceof ProviderFailure)) throw err;
-      failure = err.category;
+      explainFailure = err.category;
     }
-  } else if (!owner) failure = "interrupted";
-  if (!photoMode && strategy === "rules") ranked = (await rulesEngine.rank(input)).items;
+  }
   await db.$transaction(async (tx) => {
     const [state] = await tx.$queryRaw<
       { status: string }[]
@@ -424,15 +389,12 @@ export async function activate(
         status: "COMPLETE",
         strategy,
         fallback: !!failure,
-        failureCategory: failure,
-        returnedRanking: snapshot(ranked),
+        failureCategory: failure ?? (explainFailure ? "explanation_" + explainFailure : null),
+        returnedRanking: snapshot(ranked.map((r) => (explanations[r.sku] ? { ...r, explanation: explanations[r.sku] } : r))),
+        ...(Object.keys(explanations).length && explain
+          ? { modelIdentifier: explain.model, providerName: explain.provider } : {}),
         ...(photoMode ? { photoPicks: snapshot(photoPicks.filter(({ id }) => publishedIds.has(id))) } : {}),
-        schemaValid:
-          strategy === "openrouter"
-            ? true
-            : failure === "invalid_output"
-              ? false
-              : null,
+        schemaValid: explainFailure === "invalid_output" ? false : Object.keys(explanations).length ? true : null,
         latencyMs: Date.now() - run.createdAt.getTime(),
         inputTokens: sum("inputTokens"),
         outputTokens: sum("outputTokens"),
@@ -440,6 +402,8 @@ export async function activate(
       },
     });
     if (failure) await event(tx, session, photoMode ? "photo_recommendation_fallback" : "recommendation_fallback", run.id);
+    if (explainFailure) await event(tx, session, "recommendation_explanation_fallback", run.id);
+    else if (Object.keys(explanations).length) await event(tx, session, "recommendation_explained", run.id);
     const outcome = photoMode
       ? published.length ? "photo_recommendation_generated" : "photo_recommendation_no_matches"
       : items.length ? "recommendation_generated" : "recommendation_no_matches";

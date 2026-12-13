@@ -32,6 +32,10 @@ export function stylingReason(reason: string, locale: string) {
     [/Its balanced scale suits the moderate contrast of your coloring\./g, "Ukurannya yang seimbang serasi dengan kontras warna Anda."],
     [/Its stones add the sparkle that suits your clear coloring\./g, "Kilau batunya serasi dengan warna Anda yang cerah."],
     [/Its soft finish suits your muted coloring\./g, "Permukaannya yang lembut serasi dengan warna Anda yang redup."],
+    [/Its long, vertical line balances the soft width of your face\./g, "Garisnya yang memanjang menyeimbangkan wajah Anda yang membulat."],
+    [/Its wider, horizontal line balances the length of your face\./g, "Garisnya yang melebar menyeimbangkan wajah Anda yang panjang."],
+    [/Its curved shape softens the strong angles of your jaw\./g, "Bentuknya yang melengkung melembutkan garis rahang Anda yang tegas."],
+    [/Its shape widens toward the bottom, balancing your narrower chin\./g, "Bentuknya yang melebar ke bawah menyeimbangkan dagu Anda yang lebih ramping."],
     [
       /An option to explore from this store's eligible selection\./g,
       "Pilihan yang sesuai dari koleksi toko ini.",
