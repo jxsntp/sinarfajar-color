@@ -30,6 +30,10 @@ const scoreTarget = (row: ScoreRow) =>
 const statusText = { met: "On target", below: "Below target", unavailable: "No data yet" };
 /** Everything that is not on the dashboard itself is one click away as a CSV. */
 const exports = [
+  { section: "sessions", label: "Customer sessions", detail: "One row per kiosk visit: season, camera agreement, face shape, QR scan, registration, clicks, requests, outcome and survey scores. No names or contact details." },
+  { section: "events", label: "Event log", detail: "Every tracked kiosk, phone and staff event with its time, product and rank." },
+  { section: "requests", label: "Requests and outcomes", detail: "Every inquiry, follow-up and try-on with response times and whether the customer bought." },
+  { section: "feedback", label: "Survey answers", detail: "Every 1-10 recommend score and phone rating." },
   { section: "kpis", label: "All KPI metrics", detail: "Every funnel and marketing metric with its numerator, denominator and missing data." },
   { section: "daily", label: "Daily counts", detail: "Kiosk starts and mobile opens per day." },
   { section: "product", label: "Product performance", detail: "Recommendations, views, clicks, inquiries, try-ons and purchases per product." },

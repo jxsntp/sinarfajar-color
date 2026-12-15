@@ -446,3 +446,9 @@ Kept: the sinar-fajar organization, the Puri Mall store, the 24 SKUs and their p
 - [ ] Rings and bracelets: needs SKUs and photos from Sinar Fajar; the code is ready.
 - [ ] Automatic WhatsApp sending: needs a WhatsApp Business provider account.
 - Verified: typecheck, lint, unit tests (new: WhatsApp numbers, assist codes, gold names), operations integration tests (new: WhatsApp follow-up, assist view, no handoff on staff scan), production build, and the idle-loop, store operations (with assist), journey, kiosk and photo-catalog browser tests.
+
+## 2026-12-15: Case study exports
+
+- [x] Row-level exports `sessions`, `events`, `requests` and `feedback` on Dashboard → Exports and logs, gated to dashboard roles and the staff member's store. Integration test `exports the whole journey as row-level CSVs without contact details` passes.
+- [x] `docs/CASE_STUDY.md`: case study outline without a baseline, with a data collection checklist.
+- [ ] The idle attract loop is not tracked, because it runs before a session exists.

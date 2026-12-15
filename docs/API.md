@@ -90,7 +90,7 @@ Product labels accept an exact SKU, a catalog barcode or the project QR payload 
 
 | Endpoint | Access and behavior |
 |---|---|
-| GET `/api/analytics/export` | Dashboard access. Export `kpis`, `daily`, `product`, `ranked`, `controls`, `quality` or `experiments` (file `sinar-fajar-<section>-<from>-to-<to>.csv`) using `from`, `to` and optional store, campaign, brand, category, assisted and variant. It applies the same finance and store rules as the dashboard. |
+| GET `/api/analytics/export` | Dashboard access. Summary sections `kpis`, `daily`, `product`, `ranked`, `controls` and `quality`; row-level sections `sessions` (one row per kiosk visit), `events`, `requests` (with response times and outcome) and `feedback`. File `sinar-fajar-<section>-<from>-to-<to>.csv`, using `from`, `to` (up to 92 days) and optional store, campaign, brand, category and assisted; row-level sections use only dates, store and assisted. Row-level rows are keyed by the pseudonymous session id, carry no names, emails or phone numbers, and show store-local (WIB) times. Store-scoped staff only export their own store. |
 | GET / POST `/api/analytics/inputs` | Manager or organization administrator. Read store financial periods and record approved campaign, daily coverage or finance inputs. |
 
 

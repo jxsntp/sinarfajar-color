@@ -15,6 +15,8 @@ import {
 import { customerRequests } from "@/domains/inquiries/queue";
 import { operationStore } from "@/domains/operations/store";
 import { assistView } from "@/domains/operations/assist";
+import { eventRows, feedbackRows, requestRows, sessionRows } from "@/domains/analytics/raw-export";
+import { dayKey } from "@/domains/analytics/report";
 
 let staff: StaffScope, colleague: StaffScope, foreign: StaffScope;
 let store: { organizationId: string; storeId: string };
@@ -301,4 +303,45 @@ it("does not record a QR handoff when staff scan a report the customer never ope
   await issueReport(session.credential, { profile: "warm", palette: ["#F1D0AA"], reportCredential: token });
   await assistView(staff, token);
   expect((await db.mobileReportToken.findFirstOrThrow({ where: { sessionId: session.sessionId } })).handedOffAt).toBeNull();
+});
+
+it("exports the whole journey as row-level CSVs without contact details", async () => {
+  const { token, sessionId, runId } = await journey();
+  await db.customerRegistration.create({
+    data: { organizationId: store.organizationId, sessionId, name: "Export Person", email: "export@example.test", phone: "0811-000-2222" },
+  });
+  await db.feedback.create({ data: { organizationId: store.organizationId, sessionId, subject: "recommend", rating: 9 } });
+  await submitCustomerAction(token, { action: "tryon", sku, runId, mode: "in_store" });
+  const tryOn = await db.tryOn.findFirstOrThrow({ where: { sessionId } });
+  // Completing a try-on needs a product scan, covered above; here the request is simply marked done.
+  await db.tryOn.update({ where: { id: tryOn.id }, data: { fulfillmentState: "COMPLETED", acknowledgedAt: new Date(), completedAt: new Date() } });
+  await requestOperation(staff, { action: "outcome", id: tryOn.id, kind: "tryon", bought: true });
+
+  const manager = { ...staff, role: "STORE_MANAGER" as const };
+  const today = dayKey(new Date());
+  const filter = { from: today, to: today };
+  // Associates cannot export analytics; managers only see their own store.
+  await expect(sessionRows(staff, filter)).rejects.toMatchObject({ code: "permission_denied" });
+  await expect(sessionRows(manager, { ...filter, store: otherStore.storeId })).rejects.toMatchObject({ code: "store_unavailable" });
+
+  const sessions = await sessionRows(manager, filter);
+  const header = sessions.split("\r\n")[0];
+  const row = sessions.split("\r\n").find((line) => line.startsWith('"' + sessionId));
+  expect(header).toContain('"QR scanned"');
+  expect(row).toBeDefined();
+  const cell = (name: string) => JSON.parse("[" + row! + "]")[JSON.parse("[" + header + "]").indexOf(name)];
+  expect(cell("Phone registered")).toBe("yes");
+  expect(cell("QR scanned")).toBe("yes");
+  expect(cell("Try-ons")).toBe("1");
+  expect(cell("Bought")).toBe("1");
+  expect(cell("Recommend score (1-10)")).toBe("9");
+  expect(sessions).not.toContain("Export Person");
+  expect(sessions).not.toContain("export@example.test");
+
+  const requests = await requestRows(manager, filter);
+  const request = requests.split("\r\n").find((line) => line.startsWith('"' + tryOn.id));
+  expect(request).toContain('"try-on"');
+  expect(request).toContain('"bought"');
+  expect(await eventRows(manager, filter)).toContain('"' + sessionId + '"');
+  expect(await feedbackRows(manager, filter)).toContain('"recommend","9","1-10"');
 });

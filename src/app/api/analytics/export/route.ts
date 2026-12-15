@@ -4,6 +4,7 @@ import { analyticsReport, filters } from "@/domains/analytics/report";
 import { csvRow } from "@/domains/analytics/csv";
 import { endpoint } from "@/lib/http";
 import { controlUsage } from "@/domains/analytics/interactions";
+import { eventRows, feedbackRows, requestRows, sessionRows } from "@/domains/analytics/raw-export";
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
@@ -13,11 +14,15 @@ export async function GET(req: Request) {
   const response = await endpoint("analytics.export", async () => {
     const query = Object.fromEntries(params);
     const section = z
-      .enum(["kpis", "daily", "product", "ranked", "controls", "quality"])
+      .enum(["kpis", "daily", "product", "ranked", "controls", "quality", "sessions", "events", "requests", "feedback"])
       .parse(query.section ?? "kpis");
     delete query.section;
     const staff = await currentStaff("dashboard");
     const filter = filters.parse(query);
+    if (section === "sessions") return sessionRows(staff, filter);
+    if (section === "events") return eventRows(staff, filter);
+    if (section === "requests") return requestRows(staff, filter);
+    if (section === "feedback") return feedbackRows(staff, filter);
     if (section === "controls")
       return [
         csvRow(["Control", "Slug", "Where", "Presses", "Sessions"]),
