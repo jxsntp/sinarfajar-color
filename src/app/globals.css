@@ -348,12 +348,20 @@ dd {
   background: radial-gradient(120% 90% at 50% 30%, color-mix(in oklab, var(--drape-a) 18%, #fffaf3) 0 32%, color-mix(in oklab, var(--drape-a) 62%, var(--drape-c)) 100%);
   box-shadow: 0 0 0 10px var(--paper), 0 0 0 11px var(--champagne), 0 2.5rem 5rem color-mix(in oklab, var(--drape-a) 38%, transparent); }
 .attract-figure { position: absolute; inset: auto 0 0; width: 100%; height: 100%;
-  filter: drop-shadow(0 10px 18px #2a1d1f26); }
-.attract-figure .skin { fill: #fbf1e6; }
-.attract-figure .hair { fill: color-mix(in oklab, var(--drape-c) 22%, #3b2924); }
-.attract-figure .cheek { fill: color-mix(in oklab, var(--drape-a) 45%, #f2b5a4); opacity: .35; }
-.attract-figure .feature { fill: none; stroke: #7a5a50; stroke-width: 2; stroke-linecap: round; opacity: .7; }
-.attract-figure .stud { fill: #d6b04c; stroke: #fff6d8; stroke-width: 1; }
+  /* Light skin, warm-lit by the season's color; dark brown-black hair. */
+  --skin-shade: color-mix(in oklab, var(--drape-c) 10%, #e8c4ab);
+  --skin: #f4dccb;
+  --skin-lit: color-mix(in oklab, var(--drape-a) 18%, #fff1e6);
+  --hair-deep: #1e1614;
+  --hair: #3b2a25;
+  filter: drop-shadow(0 0 20px color-mix(in oklab, var(--drape-a) 60%, transparent)) drop-shadow(0 12px 20px #2a1d1f33); }
+.attract-figure .silhouette-rim { fill: none; stroke: #c99a83; stroke-width: 1.2; stroke-linecap: round; opacity: .55; }
+.attract-figure .silhouette-strand { fill: none; stroke: #5a4038; stroke-width: 1.4; stroke-linecap: round; opacity: .7; }
+.attract-figure .silhouette-chain { stroke: #e7c66a; stroke-width: 1; }
+.attract-figure .silhouette-earring { fill: #e7c66a; stroke: #fff6d8; stroke-width: 1; }
+.attract-figure .silhouette-sparkle { fill: #fff8e4; transform-origin: 106px 152px; animation: earring 2.6s ease-in-out infinite; }
+@keyframes earring { 0%, 100% { opacity: .15; transform: scale(.4) rotate(0deg); } 45% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .attract-figure .silhouette-sparkle { animation: none; opacity: .8; } }
 /* Hero headline: a big FREE, the offer, and its fine print. */
 .attract-title { display: grid; justify-items: inherit; line-height: 1; }
 .attract-free { font-family: var(--serif); font-weight: 600; letter-spacing: .04em; color: var(--accent);
@@ -391,9 +399,10 @@ dd {
 .season-camera .camera-preview { width: min(100%, 560px); margin: 0; border-radius: 280px 280px 8px 8px; box-shadow: 0 0 0 1px var(--champagne), 0 24px 50px #5e15201f; }
 .season-camera .camera-preview video { object-fit: cover; transform: scaleX(-1); }
 /* Before a face is found the guide is a face-shaped oval in the middle; then it follows the face. */
-.season-camera .face-guide { inset: auto; left: 27%; top: 14%; width: 46%; height: auto; aspect-ratio: 3 / 4; border: 2px solid #f7f2e9cc; box-shadow: 0 0 0 999px #2a1d1f40;
+.season-camera .face-guide { inset: auto; left: 27%; top: 14%; width: 46%; height: auto; aspect-ratio: 3 / 4; border: 2px dashed #f7f2e9cc; box-shadow: 0 0 0 999px #2a1d1f40;
   transition: left .15s linear, top .15s linear, width .15s linear, height .15s linear, border-color .3s; }
 .season-camera .face-guide.tracking { aspect-ratio: auto; border-style: dashed; }
+.camera-place { min-height: 1.5em; margin: .8rem 0 0; font-weight: 500; color: var(--accent); }
 .season-camera .face-guide.aligned { border-style: solid; border-color: var(--champagne); box-shadow: 0 0 0 999px #2a1d1f40, 0 0 18px color-mix(in oklab, var(--champagne) 70%, transparent); }
 /* The countdown: look at the lens (the dot at the top) and hold still. */
 .camera-dot { position: absolute; top: 3%; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--champagne); box-shadow: 0 0 0 4px #f7f2e966; animation: invite 1.6s ease-in-out infinite; z-index: 2; }

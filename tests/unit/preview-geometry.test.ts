@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeInPreview, regionInPreview } from "@/app/(experience)/kiosk/preview-geometry";
+import { placeInPreview, regionInPreview, placement } from "@/app/(experience)/kiosk/preview-geometry";
 import { grayReferenceRegion } from "@/domains/color-analysis/stations";
 
 const hd = { width: 1280, height: 720 };
@@ -40,4 +40,15 @@ it("places a face that is partly outside a tall mirror, mirrored like the previe
   expect(centered.left + centered.width / 2).toBeCloseTo(0.5, 5);
   expect(centered.top).toBeCloseTo(0.2, 5);
   expect((centered.width * box.width) / (centered.height * box.height)).toBeCloseTo((0.2 * 1280) / (0.5 * 720), 5);
+});
+
+it("unlocks the camera only for a face the measurement can use", () => {
+  expect(placement(null)).toBe("none");
+  // The reported case: a centered face 16% of the frame wide is too far away to be measured.
+  expect(placement([0.42, 0.3, 0.16, 0.28])).toBe("far");
+  expect(placement([0.35, 0.22, 0.3, 0.5])).toBe("ok");
+  expect(placement([0.62, 0.22, 0.3, 0.5])).toBe("off");
+  expect(placement([0.1, 0.05, 0.8, 0.9])).toBe("near");
+  // Touching the edge of the frame is off, even when the size is right.
+  expect(placement([0.69, 0.25, 0.3, 0.5])).toBe("off");
 });

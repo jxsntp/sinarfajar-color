@@ -30,7 +30,7 @@ test("the idle TV loop takes over after 45 seconds and a touch returns to the st
   await page.clock.fastForward(7500);
   await expect(loop.getByText("Skin that glows")).toBeVisible();
   await page.clock.fastForward(7500);
-  await expect(loop.getByText("No minimum purchase :)")).toBeVisible();
+  await expect(loop.getByText("No minimum purchase")).toBeVisible();
   await page.mouse.click(960, 540);
   await expect(loop).toHaveCount(0);
   // Waking the screen does not start a session.

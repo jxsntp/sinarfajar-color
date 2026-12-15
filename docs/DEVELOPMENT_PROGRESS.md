@@ -461,3 +461,11 @@ Kept: the sinar-fajar organization, the Puri Mall store, the 24 SKUs and their p
 - [x] KPIs, scorecard, journey, product table, customer pages and exports use Show staff instead of try-ons and purchases.
 - [x] Checks: typecheck, lint, 92 unit tests, operations/experience/color-engine/discovery/analytics integration suites, build, and browser tests for operations, journey, photo catalog, kiosk and analytics.
 - [ ] The Show staff button is on the product page only; photo-catalog picks (shown when there is no SKU match) have no product page, so they cannot be shown to staff yet.
+
+## 2026-12-15 — Camera start waits for a usable face
+
+- A test capture rejected all 17 frames as `pose`: the face was 16% of the frame wide, under the measurement's one-sixth minimum. The Analyze button had allowed the start because the face outline only followed the face and never checked it.
+- `placement()` in `kiosk/preview-geometry.ts` now judges the tracked face against what the measurement accepts, with a margin (at least 20% of the frame wide and 30% tall, centered, clear of the edges). Analyze stays disabled, and the kiosk says "come closer", "move back", "center your face" or "bring your face into the frame", until the face is usable. The outline turns solid gold only then; the resting outline is dashed.
+- Leaving that position during the 3-2-1 countdown cancels it. If the face tracker cannot load, the customer can still start as before.
+- Checked: typecheck, lint, 93 unit tests (new placement test), build, and the camera, kiosk and journey browser tests. Not yet checked with a real face on the kiosk camera.
+

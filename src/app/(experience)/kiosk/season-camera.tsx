@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Station } from "@/domains/color-analysis/stations";
 import type { TrialResult } from "@/domains/color-analysis/result";
 import type { CaptureFailure } from "@/domains/color-analysis/measurement";
@@ -8,7 +8,7 @@ import type { SeasonText } from "@/domains/sessions/season-copy";
 import type { Lab } from "@/domains/color-analysis/swatches";
 import { CameraVideo, useCamera } from "./camera-runtime";
 import type { TrialDiagnostics } from "./capture.worker";
-import { placeInPreview, regionInPreview, type PreviewBox, type Size } from "./preview-geometry";
+import { placeInPreview, placement, regionInPreview, type Placement, type PreviewBox, type Size } from "./preview-geometry";
 import type { TrackResponse } from "./face-track.worker";
 
 /** How often the guide looks for the face, in milliseconds. */
@@ -16,6 +16,7 @@ const trackEvery = 120;
 
 /** Seconds the customer gets to settle before frames are taken. */
 const countdownFrom = 3;
+const noSubscribe = () => () => {};
 const round = (value: number) => Math.round(value * 100) / 100;
 const rounded = (value: unknown) => JSON.parse(JSON.stringify(value, (_, item) => typeof item === "number" ? round(item) : item));
 
@@ -92,6 +93,14 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
   const percent = (value: number) => (value * 100).toFixed(2) + "%";
   // The guide follows the face while the customer settles; it pauses while frames are being measured.
   const [face, setFace] = useState<PreviewBox | null>(null);
+  // "loading" until the tracker answers; "off" if it cannot run, and then the customer may start without it.
+  const [tracker, setTracker] = useState<"loading" | "on" | "off">("loading");
+  const [place, setPlace] = useState<Placement>("none");
+  const placeRef = useRef<Placement>("none");
+  // Only an injected test result skips the placement check; the test build alone does not.
+  const testResult = useSyncExternalStore(noSubscribe,
+    () => fixture && !!(window as FixtureWindow).__seasonFixture, () => false);
+  const trackerRef = useRef<"loading" | "on" | "off">("loading");
   const capturing = busy && count === undefined;
   useEffect(() => {
     if (!stream || capturing) return;
@@ -99,9 +108,12 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
     let stopped = false, waiting = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     worker.onmessage = ({ data }: MessageEvent<TrackResponse>) => {
-      if (data.kind === "error") { stopped = true; worker.terminate(); setFace(null); return; }
-      if (data.kind !== "face") return;
+      if (data.kind === "error") { stopped = true; worker.terminate(); setFace(null); trackerRef.current = "off"; setTracker("off"); return; }
+      if (data.kind === "ready") { trackerRef.current = "on"; setTracker("on"); return; }
       waiting = false;
+      const judged = placement(data.box);
+      placeRef.current = judged;
+      setPlace(judged);
       const element = video.current, frame = preview.current;
       if (!data.box || !element?.videoWidth || !frame) { setFace(null); return; }
       // The face mesh runs from mid-forehead to chin; widen it a little so the outline sits around the face.
@@ -125,9 +137,11 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
     void tick();
     return () => { stopped = true; clearTimeout(timer); worker.terminate(); };
   }, [stream, capturing]);
-  // A well-placed face turns the outline gold: centered, and filling a good share of the mirror.
-  const aligned = face !== null && face.width > 0.32 && face.width < 0.8 &&
-    Math.abs(face.left + face.width / 2 - 0.5) < 0.12 && Math.abs(face.top + face.height / 2 - 0.45) < 0.15;
+  // The outline turns gold, and the button unlocks, only when the face is where the measurement can use it.
+  const aligned = tracker === "on" && place === "ok";
+  const canStart = !!stream && (tracker === "off" || aligned);
+  const placeHint = tracker !== "on" || aligned ? undefined
+    : place === "far" ? text.moveCloser : place === "near" ? text.moveBack : place === "off" ? text.center : text.findFace;
   useEffect(() => {
     alive.current = true;
     void open(station.camera).catch(() => { if (alive.current) onFailure("camera_denied"); });
@@ -142,6 +156,8 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
         setCount(n);
         await new Promise((resolve) => setTimeout(resolve, 1000));
         if (!alive.current) return;
+        // Moving out of place during the countdown stops it, so no frames are measured off-center.
+        if (trackerRef.current === "on" && placeRef.current !== "ok" && !testResult) { setCount(undefined); return; }
       }
       setCount(undefined);
       if (!video.current) return;
@@ -178,7 +194,8 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
         </div>}
       </div>
       {card && <p className="gray-card-tip">{text.grayCard}</p>}
-      <button className="action season-analyze" data-track="camera-analyze" disabled={!stream || busy} onClick={() => void measure()}>
+      {!busy && <p className="camera-place" role="status">{placeHint ?? (tracker === "loading" && stream ? text.findFace : "")}</p>}
+      <button className="action season-analyze" data-track="camera-analyze" disabled={(!canStart && !testResult) || !stream || busy} onClick={() => void measure()}>
         {busy ? (count !== undefined ? text.lookHere : text.analyzing) : text.analyze}
       </button>
     </section>

@@ -47,13 +47,9 @@ test("a calibrated station analyzes with its own calibration and asks for a reta
   expect(data.trialStation.calibration.revision).toBe("fake-camera-v1");
   await page.getByRole("button", { name: "Yes, I understand" }).click();
   const model = page.waitForResponse((response) => response.url().endsWith("/vision/face_landmarker-v1.task"));
-  await page.getByRole("button", { name: "Analyze my colors" }).click();
   expect((await model).ok()).toBe(true);
-  await expect(page.getByText("No face detected yet. Center your face in the oval.")).toBeVisible();
-  await expect.poll(() => page.evaluate(() =>
-    (window as Window & { fixtureTrack?: MediaStreamTrack }).fixtureTrack?.readyState)).toBe("ended");
-  // Retrying reopens the camera.
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText("No face detected yet. Center your face in the oval.")).toHaveCount(0);
+  // A frame with no face never unlocks the measurement; the kiosk says what to do instead.
+  await expect(page.getByText("Bring your face into the frame.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Analyze my colors" })).toBeDisabled();
   await expect(page.locator("video")).toBeVisible();
 });
