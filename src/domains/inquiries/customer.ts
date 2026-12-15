@@ -7,16 +7,19 @@ import { writeEvent } from "../analytics/events";
 import { isRegistered } from "../sessions/registration";
 
 export const customerAction = z.discriminatedUnion("action", [
+  // "Contact me later" is the only request; in-store help happens face to face (2026-12-15).
   z
     .object({
-      action: z.enum(["inquiry", "tryon"]),
+      action: z.literal("inquiry"),
       sku: z.string().min(1).max(64),
       runId: z.uuid(),
-      mode: z.enum(["in_store", "later"]),
+      mode: z.literal("later"),
       email: z.email().max(254).optional(),
       contact: z.enum(["email", "whatsapp"]).optional(),
     })
     .strict(),
+  // The customer turns the phone to staff with one piece on screen: the in-store engagement signal.
+  z.object({ action: z.literal("show_staff"), sku: z.string().min(1).max(64), runId: z.uuid() }).strict(),
   z
     .object({
       action: z.enum(["feedback", "relevance"]),
@@ -109,59 +112,29 @@ export async function submitCustomerAction(
       },
     });
     if (!item) throw new HttpError(409, "product_unavailable");
-    const origin = await tx.customerSession.findUniqueOrThrow({
-      where: { id: session.id },
-    });
-    if (
-      input.mode === "in_store" &&
-      Date.now() - origin.createdAt.getTime() > 2 * 3600000
-    )
-      throw new HttpError(409, "use_later_contact");
-    const whatsapp = input.mode === "later" && input.contact === "whatsapp";
+    const reference = { productId: item.productId, runId: input.runId, rank: item.rank };
+    if (input.action === "show_staff") {
+      await track("staff_card_shown", reference);
+      return { saved: true };
+    }
+    const whatsapp = input.contact === "whatsapp";
     // WhatsApp follow-ups go to the phone number the customer registered with.
-    if (whatsapp && !(await isRegistered(session, tx)))
-      throw new HttpError(400, "contact_required");
-    if (input.mode === "later" && !whatsapp && !input.email)
-      throw new HttpError(400, "contact_required");
+    if (whatsapp && !(await isRegistered(session, tx))) throw new HttpError(400, "contact_required");
+    if (!whatsapp && !input.email) throw new HttpError(400, "contact_required");
     const where = { ...scope, productId: item.productId };
-    const reference = {
-      productId: item.productId,
-      runId: input.runId,
-      rank: item.rank,
-    };
-    if (input.action === "tryon" && input.mode === "in_store") {
-      if (
-        !(await tx.tryOn.findFirst({
-          where: {
-            ...where,
-            source: "customer",
-            fulfillmentState: { notIn: ["COMPLETED", "CANCELLED"] },
-          },
-          select: { id: true },
-        }))
-      ) {
-        await tx.tryOn.create({ data: where });
-        await track("tryon_requested", reference);
-      }
-    } else {
-      const previous = await tx.productInquiry.findFirst({
-        where: {
+    const previous = await tx.productInquiry.findFirst({
+      where: { ...where, channel: "later", fulfillmentState: { notIn: ["COMPLETED", "CANCELLED"] } },
+    });
+    if (!previous) {
+      await tx.productInquiry.create({
+        data: {
           ...where,
-          channel: input.mode,
-          fulfillmentState: { notIn: ["COMPLETED", "CANCELLED"] },
+          channel: "later",
+          status: whatsapp ? "contact_whatsapp" : "contact_later",
+          contactEmail: whatsapp ? null : input.email,
         },
       });
-      if (!previous) {
-        await tx.productInquiry.create({
-          data: {
-            ...where,
-            channel: input.mode,
-            status: whatsapp ? "contact_whatsapp" : input.mode === "later" ? "contact_later" : "requested",
-            contactEmail: input.mode === "later" && !whatsapp ? input.email : null,
-          },
-        });
-        await track("product_inquiry_requested", reference);
-      }
+      await track("product_inquiry_requested", reference);
     }
     return { saved: true };
   });

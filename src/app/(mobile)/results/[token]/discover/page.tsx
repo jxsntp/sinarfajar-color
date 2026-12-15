@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { readTrial } from "@/domains/color-analysis/result";
-import { isRegistered } from "@/domains/sessions/registration";
 import { photoUrl } from "@/domains/catalog/photo";
 import { mobileSession } from "@/domains/sessions/report";
 import { brandFor } from "@/domains/organizations/branding";
@@ -33,12 +32,11 @@ export default async function Discover({
     }),
   ]);
   const trial = readTrial(analysis?.paletteSnapshot);
-  const trialRegistered = trial ? await isRegistered(session) : undefined;
   const version = analysis?.paletteVersion ?? paletteVersion;
   const style = colorStyles.find((item) => item === analysis?.colorStyle);
   const shades = paletteSnapshot(availablePalette(version, style));
   const text = mobileText(brand.locale);
-  const canReuse = !trial || (trialRegistered && storedPalette(run?.colorContext)?.categoryCoverage);
+  const canReuse = !trial || storedPalette(run?.colorContext)?.categoryCoverage;
   return (
     <>
       <Link prefetch={false} className="text-button" href={"/results/" + token}>
@@ -50,7 +48,7 @@ export default async function Discover({
         photoBase={photoUrl("")}
         shades={shades}
         swatchVersion={shades.length ? version : null}
-        trialRegistered={trialRegistered}
+        trial={!!trial}
         initial={run && canReuse ? await readResult(token, run.id) : null}
       />
     </>

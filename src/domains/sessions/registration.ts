@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { db, transactionTime } from "@/lib/db";
 import { HttpError } from "@/lib/http";
-import { readTrial } from "../color-analysis/result";
 import type { SessionScope } from "../analytics/events";
 import type { Tx } from "../catalog/service";
 import { reportScope } from "./service";
@@ -29,9 +28,10 @@ export async function registerTrial(token: string, data: z.infer<typeof registra
     await reportScope(token, tx);
     const scope = { organizationId: session.organizationId, sessionId: session.id };
     const analysis = await tx.colorAnalysis.findUnique({
-      where: { organizationId_sessionId: scope }, select: { paletteSnapshot: true },
+      where: { organizationId_sessionId: scope }, select: { id: true },
     });
-    if (!readTrial(analysis?.paletteSnapshot)) throw new HttpError(403, "trial_required");
+    // Registration is only for follow-ups now (2026-12-15), so any saved result may register.
+    if (!analysis) throw new HttpError(403, "result_required");
     await tx.$executeRaw`
       INSERT INTO "CustomerRegistration" ("organizationId", "sessionId", "name", "email", "phone")
       VALUES (${scope.organizationId}::uuid, ${scope.sessionId}::uuid, ${data.name}, ${data.email}, ${data.phone})

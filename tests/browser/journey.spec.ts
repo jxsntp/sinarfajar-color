@@ -197,7 +197,8 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   await expect(mobile.getByRole("heading", { name: fixtureName })).toHaveCount(0);
   await phone.setOffline(false);
   await expect(mobile.getByRole("heading", { name: fixtureName })).toBeVisible();
-  await mobile.getByLabel("Tanyakan produk ini").selectOption("later");
+  await mobile.getByText("Minta dihubungi nanti", { exact: true }).click();
+  await mobile.getByLabel("Hubungi saya lewat").selectOption("email");
   await mobile
     .getByLabel("Email untuk tindak lanjut")
     .fill("customer@example.test");

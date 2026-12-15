@@ -52,7 +52,7 @@ Verification must cover reset followed by mobile access, expired and revoked tok
 | POST `/api/kiosk/report` | Kiosk bearer. Accepts the selected tone, hex palette, coarse lighting state and consent reference. An identical report credential can recover the original handoff after a lost response. Returns a trusted-origin report URL. |
 | POST `/api/kiosk/events` | Enrolled device. Accepts only kiosk events for an originating session on that device, with a bounded offline replay window. |
 | POST `/api/mobile/recommendations` | Existing report-authorized activation. Optional lower and upper budget bounds and an explicit palette override are supported. Each report permits eight new results. Cached results remain reusable. |
-| POST `/api/mobile/actions` | Report bearer. Saves an inquiry, try-on, later contact, feedback or marketing consent. A later contact takes `"contact": "email"` with an email, or `"contact": "whatsapp"`, which uses the registered phone number (400 `contact_required` if the customer has not registered). Product actions validate the session and that the product was recommended and is not archived. |
+| POST `/api/mobile/actions` | Report bearer. `show_staff` (`sku`, `runId`) records that the customer showed staff a recommended piece; it creates no request. `inquiry` with `"mode": "later"` saves a follow-up: `"contact": "email"` with an email, or `"contact": "whatsapp"`, which uses the registered phone number (400 `contact_required` if the customer has not registered). Also saves feedback and marketing consent. Product actions validate the session and that the product was recommended and is not archived. In-store requests and try-ons were removed (2026-12-15). |
 
 Private report routes use no-store caching and a no-referrer policy. Known preview and crawler event requests are ignored. Browser measurement requires a visible, focused report document.
 
@@ -81,16 +81,14 @@ Photo tags use a category from `earring`, `necklace`, `ring`, or `bracelet`, a v
 | Endpoint | Workflow |
 |---|---|
 | POST `/api/operations/assist` | Staff session. Body `{"code"}` is the scanned report link or token. Returns the customer's first name, season, palette, gold, estimated face shape and latest jewelry picks for a report in the associate's store. Records no QR handoff, never ranks or calls AI, and writes an `assist_report_viewed` privacy audit. Unknown, expired or malformed codes return 404 `report_unavailable`. |
-| GET / POST `/api/operations/requests` | Authorized associates read the selected store queue. Mutations validate the originating session and claim, advance or cancel a request, record a scanned try-on (any active product; stock is not checked), or record a completed in-store request's purchase outcome with `{"action":"outcome","id","kind","bought"}`. "Bought it" writes a price-free `staff` sale referenced `request:<id>`; "Didn't buy" writes a `request_not_purchased` event. A second outcome returns 409 `outcome_recorded`. |
-| GET / POST `/api/mobile/try-ons` | Report credential. Lists staff-scanned completed try-ons for that session and records independent customer confirmation. |
+| GET / POST `/api/operations/requests` | Authorized associates read the selected store's follow-ups and move one to `COMPLETED` (contacted) or `CANCELLED` with `{"action":"transition","id","kind":"inquiry","state"}`. No claiming step; a second associate gets 409. Try-on scans and purchase outcomes were removed (2026-12-15). |
 
-Product labels accept an exact SKU, a catalog barcode or the project QR payload `sinar-fajar:sku:SKU`. The product must resolve in current store inventory. Customer-sourced try-ons require a matching claimed request at Ready. Store and product discrepancies raise internal alerts. Staff and customer confirmations are distinct events.
 
 ## Phase 5 analytics endpoints
 
 | Endpoint | Access and behavior |
 |---|---|
-| GET `/api/analytics/export` | Dashboard access. Summary sections `kpis`, `daily`, `product`, `ranked`, `controls` and `quality`; row-level sections `sessions` (one row per kiosk visit), `events`, `requests` (with response times and outcome) and `feedback`. File `sinar-fajar-<section>-<from>-to-<to>.csv`, using `from`, `to` (up to 92 days) and optional store, campaign, brand, category and assisted; row-level sections use only dates, store and assisted. Row-level rows are keyed by the pseudonymous session id, carry no names, emails or phone numbers, and show store-local (WIB) times. Store-scoped staff only export their own store. |
+| GET `/api/analytics/export` | Dashboard access. Summary sections `kpis`, `daily`, `product`, `ranked`, `controls` and `quality`; row-level sections `sessions` (one row per kiosk visit), `events`, `requests` (follow-ups with time to contact) and `feedback`. File `sinar-fajar-<section>-<from>-to-<to>.csv`, using `from`, `to` (up to 92 days) and optional store, campaign, brand, category and assisted; row-level sections use only dates, store and assisted. Row-level rows are keyed by the pseudonymous session id, carry no names, emails or phone numbers, and show store-local (WIB) times. Store-scoped staff only export their own store. |
 | GET / POST `/api/analytics/inputs` | Manager or organization administrator. Read store financial periods and record approved campaign, daily coverage or finance inputs. |
 
 

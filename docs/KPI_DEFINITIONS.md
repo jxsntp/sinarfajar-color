@@ -7,8 +7,7 @@ Count distinct originating sessions within the same eligible cohort and reportin
 | QR handoff | Completed analysis sessions with a first human-visible mobile report open | Completed analysis sessions | ≥60% |
 | Mobile recommendation activation | Human report sessions with successfully generated recommendations | Human report sessions | ≥80% |
 | Product CTR | Sessions with a visible recommendation and a voluntary click on a recommended SKU | Sessions with a visible recommendation | ≥40% |
-| Mobile inquiry | Human report sessions with a voluntary product inquiry | Human report sessions | ≥20% |
-| Try-on to purchase | Confirmed try-on sessions with a verified linked purchase | Confirmed try-on sessions | ≥25% |
+| Staff engagement | Completed analyses where the customer tapped **Show staff** on a recommended piece | Completed analyses | ≥30% |
 | Most used controls | `ui_interaction` presses per control slug (`target`) and channel in the date range, with distinct sessions | Not a rate | Dashboard table only; repeated presses within one second count once |
 | Colors suit me | Sessions whose latest color fit answer is `color_fit_yes` | Sessions with a `color_fit_yes` or `color_fit_no` answer, on the kiosk or the phone | To be set after a baseline |
 | Camera agreement | `season-16-v2` results with `engineCheck = confirmed` | `season-16-v2` results confirmed by draping | Tracks camera accuracy; not a customer target |
@@ -36,10 +35,10 @@ A registered camera trial can record `photo_recommendation_requested`, `photo_re
 ## Phase 4 staff service and sales attribution
 
 - Acknowledgment time is the duration from request creation to the first successful claim. Report the mean for the last seven days and use a two-minute pilot service target.
-- Fulfillment time runs from creation to completion for acknowledged requests. Pending volume is a current count. Cancelled requests and completed try-ons use their transition timestamp. Report customer-confirmed try-ons separately.
+- Follow-up time runs from a "contact me later" request to the staff member marking it contacted. Pending volume is a current count.
 - Workload counts currently assigned open tasks and completed tasks in the reporting window. Later contact uses its own queue.
 - Transaction linkage coverage is linked receipts divided by all recorded receipts, including receipts awaiting reconciliation. Point-of-sale source and refund or cancellation status are visible in the detail.
-- AI or rules assistance comes from the latest completed recommendation run with a mobile impression before the sale and within the approved window. Purchased SKUs are compared with all runs visible in that window. Session-only linkage is a separate category. Attribution describes the observed journey. Incremental sales require a valid comparison.
+- Sales are logged by the store's own system and are not captured in the app (decision 2026-12-15).
 
 ## Phase 5 management dashboard
 
@@ -67,18 +66,14 @@ The selected date range uses Jakarta calendar days and the original kiosk start 
 | Save, share and outbound social action | First-open sessions with the named action / first-open sessions | Download or save event, share initiation and outbound link click respectively | Monitor separately |
 | Marketing opt-in | First-open sessions with a separately granted consent / first opens | Server consent event. Counts historical opt-in, with withdrawals retained separately | Monitor |
 | Verified campaign content | Count from approved independent coverage | No inferred posts, reach, likes or follows | Monitor if available |
-| Mobile inquiries | First-open sessions with a customer product inquiry / first opens for rate | Backend sanctioned requests including later follow-up. Product filtering applies only to the numerator | ≥20% rate |
-| Physical try-ons | Sessions with a staff-confirmed stocked product scan | Staff verification. Customer confirmation remains a separate observation | Monitor |
-| Recommendation-to-inquiry | Viewing sessions with a subsequent inquiry for the same SKU / viewing sessions | Session, product and event time | Monitor |
-| Inquiry-to-try-on | Inquiry sessions with a later confirmed try-on for the same product / inquiry sessions | Staff confirmation and mobile request | ≥60% |
-| Try-on-to-purchase | Confirmed try-on sessions with a later staff-recorded "Bought it" / confirmed try-on sessions | Staff record the outcome on each completed request in the staff queue. Under product filters require the matching SKU | ≥25% |
-| Attributed purchases | Sessions with a staff-recorded "Bought it" outcome (or a legacy positive-net CSV receipt) | Staff sales carry no price. "Didn't buy" is recorded as an event and never counts | Monitor |
+| Shown-to-staff sessions / Staff engagement | Sessions with a customer `staff_card_shown` tap on the phone / completed analyses for the rate | Customer-side signal only; staff do nothing in the app, so the number does not depend on staff cooperation | ≥30% rate |
+| Recommendation-to-staff | Viewing sessions with a later Show staff tap for the same SKU / viewing sessions | Session, product and event time | Monitor |
+| Follow-up requests | Sessions with a "contact me later" request / first opens for the rate | WhatsApp or email follow-ups for customers who leave | Monitor |
 | Customer satisfaction | Mean of one experience rating per session, response count, and responding open sessions / opens | Voluntary survey. Missing ratings stay unavailable | ≥4.3/5 |
 | Recommendation relevance | Positive voluntary relevance ratings (4–5) / relevance responses | Separate feedback linked to a recommendation impression | ≥85% |
 | Customer AI operating cost | Sum reported customer inference attempt charges in USD, including retries and failures | Missing cost on any attempt makes the total unavailable. Lab spending and manager-approved IDR finance inputs are separate | Proposed ≤USD 0.02 per completed recommendation |
 | Product rank CTR | Click / impression for matching run, SKU and rank, with actual strategy | Per-run observations; product-level totals collapse repeat activity in a session | Monitor |
-| Product and category activity | One per session and product, brand or category for each recommendation, view, inquiry, verified try-on and qualifying purchased recommendation | Catalog IDs, backend run items, mobile events, scans and linked positive-net receipt lines | Monitor |
-| High interest, low observed purchasing | At least ten unique recommendation impression sessions and fewer than 10% with a linked positive-net recommended purchase | Heuristic only when approved sale data is present; investigate context separately | Review, no causal label |
+| Product and category activity | One per session and product, brand or category for each recommendation, view, Show staff tap and follow-up | Catalog IDs, backend run items and mobile events | Monitor |
 | Gold and budget distribution | Latest captured run preferences per session; budget bands use maximum IDR budget | Omitted budget has its own category. No inference of preference from purchase | Monitor |
 | Lab relevance, raw validity and invalid SKU rate | Reviewed relevant items / served items; schema-valid parsed responses / parsed responses; out-of-candidate SKUs / raw observed SKUs | Immutable case and prompt version. Status identifies fallback. Failed or unavailable observations are explicit | ≥85% relevance and ≥99% raw shape validity are pilot hypotheses |
 | Lab latency, tokens, cost and fallback | Recorded elapsed time, prompt and completion tokens, reported charge and fallback / evaluated configurations | Rules and model rows are labeled. Unknown charges and still-pending records are distinct | Monitor p95 and baseline |
@@ -88,7 +83,7 @@ The selected date range uses Jakarta calendar days and the original kiosk start 
 
 The dashboard opens with the section 8 scorecard from `docs/PROJECT_CONTEXT.md`. Each tile shows the KPI, its proposed pilot target, and "On target", "Below target" or "No data yet". A KPI with no eligible denominator or missing footfall or sales data is "No data yet", never "Below target". Targets live in `src/domains/analytics/scorecard.ts` and map to the existing metric labels: Kiosk adoption ≥25%, Analysis completion ≥85%, QR handoff ≥60%, Successful mobile activation ≥80%, Mobile product CTR ≥40%, Mobile inquiry rate ≥20%, Inquiry-to-try-on ≥60%, Try-on-to-purchase ≥25%, Mobile return rate ≥15%, Recommendation relevance ≥85%, Customer satisfaction ≥4.3/5.
 
-The customer journey chart shows unique-session counts for kiosk starts, completed analyses, visible QR displays, mobile opens, explicit activations, recommendation clicks, inquiries, physical try-ons and attributed purchases, each as a share of kiosk starts. Stages are not a strict funnel: a later stage can exceed an earlier one.
+The customer journey chart shows unique-session counts for kiosk starts, completed analyses, visible QR displays, mobile opens, explicit activations, recommendation clicks and sessions that showed staff a piece, each as a share of kiosk starts. Stages are not a strict funnel: a later stage can exceed an earlier one.
 
 ### Controlled experiments
 

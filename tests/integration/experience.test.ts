@@ -63,7 +63,7 @@ it("recovers a lost report response and keeps the report through reset", async (
   await expect(reportScope(token)).rejects.toMatchObject({ status: 401 });
 });
 
-it("scopes later contact and try-on, and counts only one click per recommendation", async () => {
+it("scopes later contact and Show staff, and counts only one click per recommendation", async () => {
   const organization = await db.organization.findUniqueOrThrow({
     where: { slug: "sinar-fajar" },
   });
@@ -115,19 +115,10 @@ it("scopes later contact and try-on, and counts only one click per recommendatio
       },
     }),
   ).toBe(1);
-  await submitCustomerAction(token, {
-    action: "tryon",
-    ...reference,
-    mode: "in_store",
-  });
-  // In-store requests no longer depend on recorded stock (DECISIONS 2026-12-14).
-  await submitCustomerAction(token, {
-    action: "inquiry",
-    ...reference,
-    mode: "in_store",
-  });
+  // In the store the customer shows staff the piece; no stock or request is involved (DECISIONS 2026-12-15).
+  await submitCustomerAction(token, { action: "show_staff", sku: reference.sku, runId: reference.runId });
   expect(
-    await db.productInquiry.count({ where: { sessionId: session.sessionId, channel: "in_store" } }),
+    await db.interactionEvent.count({ where: { sessionId: session.sessionId, name: "staff_card_shown" } }),
   ).toBe(1);
   await submitCustomerAction(token, {
     action: "inquiry",
@@ -135,9 +126,7 @@ it("scopes later contact and try-on, and counts only one click per recommendatio
     mode: "later",
     email: "followup@example.test",
   });
-  expect(
-    await db.tryOn.count({ where: { sessionId: session.sessionId } }),
-  ).toBe(1);
+  expect(await db.tryOn.count({ where: { sessionId: session.sessionId } })).toBe(0);
   expect(
     await db.productInquiry.findFirst({
       where: { sessionId: session.sessionId, channel: "later" },

@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { allow, type StaffScope } from "../authentication/access";
-import { outcomeReference } from "../operations/workflow";
 import { csvRow } from "./csv";
 import { dayStart, type Filters } from "./report";
 
@@ -80,9 +79,7 @@ export async function sessionRows(scope: StaffScope, filter: Filters) {
         mobileReportTokenRecords: { select: { handedOffAt: true } },
         interactionEventRecords: { select: { name: true } },
         recommendationRunRecords: { select: { id: true } },
-        productInquiryRecords: { select: { channel: true } },
-        tryOnRecords: { select: { id: true } },
-        storeTransactions: { where: { source: "staff" }, select: { id: true } },
+        productInquiryRecords: { select: { id: true } },
         feedbackRecords: { select: { subject: true, rating: true } },
       },
     }),
@@ -92,8 +89,8 @@ export async function sessionRows(scope: StaffScope, filter: Filters) {
     "Camera consent", "Result source", "Method version", "Season", "Camera vs draping", "Uncertain result",
     "Face shape", "Best gold", "Style", "Minutes to result", "QR scanned", "Minutes to QR scan",
     "Phone registered", "Recommendation runs", "Recommendation impressions", "Product clicks",
-    "Product views", "Color fit yes", "Color fit no", "In-store inquiries", "Follow-up requests",
-    "Try-ons", "Bought", "Didn't buy", "Recommend score (1-10)", "Recommendation relevance", "Ended (WIB)",
+    "Product views", "Shown to staff", "Color fit yes", "Color fit no", "Follow-up requests",
+    "Recommend score (1-10)", "Recommendation relevance", "Ended (WIB)",
   ];
   return [
     csvRow(header),
@@ -117,10 +114,9 @@ export async function sessionRows(scope: StaffScope, filter: Filters) {
         minutesBetween(row.createdAt, scanned), row.registration ? "yes" : "no",
         row.recommendationRunRecords.length,
         count("recommendation_impression") + count("photo_recommendation_impression"),
-        count("recommended_product_clicked"), count("product_detail_viewed"), count("color_fit_yes"),
-        count("color_fit_no"), row.productInquiryRecords.filter((r) => r.channel === "in_store").length,
-        row.productInquiryRecords.filter((r) => r.channel !== "in_store").length, row.tryOnRecords.length,
-        row.storeTransactions.length, count("request_not_purchased"), rating("recommend"), rating("relevance"),
+        count("recommended_product_clicked"), count("product_detail_viewed"), count("staff_card_shown"),
+        count("color_fit_yes"), count("color_fit_no"), row.productInquiryRecords.length,
+        rating("recommend"), rating("relevance"),
         localTime(row.endedAt),
       ]);
     }),
@@ -152,50 +148,27 @@ export async function eventRows(scope: StaffScope, filter: Filters) {
   ].join("\r\n");
 }
 
-/** Every inquiry and try-on request with its timing and recorded outcome. */
+/** Every "contact me later" follow-up with its timing. */
 export async function requestRows(scope: StaffScope, filter: Filters) {
   const { session } = await window(scope, filter);
-  const select = {
-    id: true, sessionId: true, createdAt: true, acknowledgedAt: true, completedAt: true, cancelledAt: true,
-    fulfillmentState: true, product: { select: { sku: true, name: true, category: true } },
-  } as const;
-  const where = { organizationId: scope.organizationId, session };
-  const [inquiries, tryOns] = await Promise.all([
-    db.productInquiry.findMany({ where, take: maxRows + 1, select: { ...select, channel: true, status: true } }),
-    db.tryOn.findMany({ where, take: maxRows + 1, select: { ...select, source: true } }),
-  ]);
-  const all = capped([
-    ...inquiries.map((row) => ({ ...row, type: "inquiry", how: row.channel, contact: row.status })),
-    ...tryOns.map((row) => ({ ...row, type: "try-on", how: "in_store", contact: row.source })),
-  ]).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-  const [sales, declined] = await Promise.all([
-    db.transaction.findMany({
-      where: { organizationId: scope.organizationId, source: "staff", externalRef: { in: all.map((r) => outcomeReference(r.id)) } },
-      select: { externalRef: true },
+  const rows = capped(
+    await db.productInquiry.findMany({
+      where: { organizationId: scope.organizationId, session },
+      orderBy: { createdAt: "asc" },
+      take: maxRows + 1,
+      select: {
+        id: true, sessionId: true, status: true, createdAt: true, completedAt: true, cancelledAt: true,
+        fulfillmentState: true, product: { select: { sku: true, name: true, category: true } },
+      },
     }),
-    db.interactionEvent.findMany({
-      where: { organizationId: scope.organizationId, name: "request_not_purchased", sessionId: { in: all.map((r) => r.sessionId) } },
-      select: { sessionId: true, product: { select: { sku: true } } },
-    }),
-  ]);
-  const bought = new Set(sales.map((sale) => sale.externalRef));
-  const notBought = new Set(declined.map((row) => row.sessionId + "|" + row.product?.sku));
+  );
   return [
-    csvRow([
-      "Request", "Session", "Type", "How", "Contact / source", "SKU", "Product", "Category", "Requested (WIB)",
-      "State", "Minutes to acknowledge", "Minutes to complete", "Cancelled (WIB)", "Outcome",
-    ]),
-    ...all.map((row) =>
+    csvRow(["Request", "Session", "Contact by", "SKU", "Product", "Category", "Requested (WIB)", "State", "Minutes to contact", "Cancelled (WIB)"]),
+    ...rows.map((row) =>
       csvRow([
-        row.id, row.sessionId, row.type, row.how, row.contact, row.product.sku, row.product.name,
-        row.product.category, localTime(row.createdAt), row.fulfillmentState.toLowerCase(),
-        minutesBetween(row.createdAt, row.acknowledgedAt), minutesBetween(row.createdAt, row.completedAt),
-        localTime(row.cancelledAt),
-        bought.has(outcomeReference(row.id))
-          ? "bought"
-          : row.fulfillmentState === "COMPLETED" && row.how === "in_store" && notBought.has(row.sessionId + "|" + row.product.sku)
-            ? "didn't buy"
-            : "",
+        row.id, row.sessionId, row.status === "contact_whatsapp" ? "whatsapp" : row.status === "contact_later" ? "email" : row.status,
+        row.product.sku, row.product.name, row.product.category, localTime(row.createdAt),
+        row.fulfillmentState.toLowerCase(), minutesBetween(row.createdAt, row.completedAt), localTime(row.cancelledAt),
       ]),
     ),
   ].join("\r\n");

@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { RetailScanner } from "@/components/retail-scanner";
 import { operationError, operationsRequest } from "@/lib/operations-client";
 import type { customerRequests } from "@/domains/inquiries/queue";
 
@@ -16,68 +15,11 @@ const states = {
   COMPLETED: "Completed",
   CANCELLED: "Cancelled",
 };
-const actions = {
-  PENDING: ["ACKNOWLEDGED", "CANCELLED"],
-  ACKNOWLEDGED: ["PREPARING", "READY", "CANCELLED"],
-  PREPARING: ["READY", "CANCELLED"],
-  READY: ["COMPLETED", "CANCELLED"],
-  COMPLETED: [],
-  CANCELLED: [],
-} as const;
-const labels = {
-  ACKNOWLEDGED: "Acknowledge",
-  PREPARING: "Start preparing",
-  READY: "Mark ready",
-  COMPLETED: "Complete",
-  CANCELLED: "Cancel",
-};
+// Follow-ups need no claiming: whoever contacts the customer marks it done (2026-12-15).
+const actions = ["COMPLETED", "CANCELLED"] as const;
+const labels = { COMPLETED: "Contacted", CANCELLED: "Cancel" };
 const duration = (seconds: number) =>
   Math.floor(seconds / 60) + " min " + (seconds % 60) + " sec";
-function ScanInput({
-  id,
-  sessionId,
-  send,
-}: {
-  id?: string;
-  sessionId?: string;
-  send: (command: object) => Promise<void>;
-}) {
-  const [code, setCode] = useState("");
-  const [session, setSession] = useState(sessionId ?? "");
-  return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        await send({ action: "scan", sessionId: session, code, requestId: id });
-      }}
-    >
-      {!sessionId && (
-        <label>
-          Customer session ID
-          <input
-            required
-            value={session}
-            onChange={(event) => setSession(event.target.value)}
-          />
-        </label>
-      )}
-      <label>
-        Product label
-        <input
-          required
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          maxLength={128}
-        />
-      </label>
-      <div className="controls">
-        <RetailScanner label="Scan barcode or QR" onScan={setCode} />
-        <Button type="submit">Confirm physical try-on</Button>
-      </div>
-    </form>
-  );
-}
-
 export function StaffQueue({
   stores,
 }: {
@@ -148,14 +90,7 @@ export function StaffQueue({
           1000,
       ),
     );
-    const title =
-      request.channel === "later"
-        ? "Later follow-up"
-        : request.channel === "staff"
-          ? "Staff-recorded try-on"
-          : request.kind === "tryon"
-            ? "Customer try-on request"
-            : "Customer inquiry";
+    const open = request.state !== "COMPLETED" && request.state !== "CANCELLED";
     return (
       <article key={request.id} className="ops-card">
         {product.photo && (
@@ -173,16 +108,13 @@ export function StaffQueue({
             {product.sku} · {product.location || "Cabinet location unavailable"}
           </p>
           <p>
-            {title} · <strong>{states[request.state]}</strong>
+            Follow-up · <strong>{states[request.state]}</strong>
           </p>
           <p>
             <time dateTime={request.createdAt}>
               {new Date(request.createdAt).toLocaleString()}
             </time>{" "}
             · Wait {duration(waiting)}
-          </p>
-          <p className="break-all">
-            Session <code>{request.sessionId}</code>
           </p>
           {request.contactEmail && (
             <p>Follow-up email {request.contactEmail}</p>
@@ -194,65 +126,19 @@ export function StaffQueue({
               </a>
             </p>
           )}
-          {request.customerConfirmed && <p>Customer confirmed the try-on.</p>}
-          {request.assigned !== "open" && (
-            <p>
-              {request.assigned === "you"
-                ? "Assigned to you"
-                : "Assigned to another associate"}
-            </p>
-          )}
-          {request.assigned !== "other" && (
+          {open && request.assigned !== "other" && (
             <div className="controls">
-              {actions[request.state]
-                .filter(
-                  (state) => state !== "COMPLETED" || request.kind !== "tryon",
-                )
-                .map((state) => (
-                  <Button
-                    key={state}
-                    disabled={busy}
-                    onClick={() =>
-                      void send({
-                        action: "transition",
-                        id: request.id,
-                        kind: request.kind,
-                        state,
-                      })
-                    }
-                  >
-                    {labels[state]}
-                  </Button>
-                ))}
-            </div>
-          )}
-          {request.outcome === "open" && request.assigned !== "other" && (
-            <div className="controls" aria-label="Purchase outcome">
-              <span>Did the customer buy it?</span>
-              {([true, false] as const).map((bought) => (
+              {actions.map((state) => (
                 <Button
-                  key={String(bought)}
+                  key={state}
                   disabled={busy}
-                  onClick={() =>
-                    void send({ action: "outcome", id: request.id, kind: request.kind, bought })
-                  }
+                  onClick={() => void send({ action: "transition", id: request.id, kind: request.kind, state })}
                 >
-                  {bought ? "Bought it" : "Didn't buy"}
+                  {labels[state]}
                 </Button>
               ))}
             </div>
           )}
-          {request.outcome === "bought" && <p><strong>Bought</strong></p>}
-          {request.outcome === "not_bought" && <p><strong>Didn&apos;t buy</strong></p>}
-          {request.kind === "tryon" &&
-            request.state === "READY" &&
-            request.assigned === "you" && (
-              <ScanInput
-                id={request.id}
-                sessionId={request.sessionId}
-                send={send}
-              />
-            )}
         </div>
       </article>
     );
@@ -277,35 +163,13 @@ export function StaffQueue({
           ))}
         </select>
       </label>
-      <details>
-        <summary>Record a staff try-on</summary>
-        <ScanInput key={storeId} send={send} />
-      </details>
       <p role="status">{error || actionStatus}</p>
       {queue && (
-        <>
-          {(["in_store", "later", "staff"] as const).map((channel) => {
-            const records = queue.requests.filter(
-              (request) => request.channel === channel,
-            );
-            return (
-              <section key={channel}>
-                <h2>
-                  {channel === "in_store"
-                    ? "Store requests"
-                    : channel === "later"
-                      ? "Later follow-up"
-                      : "Staff-recorded interactions"}
-                </h2>
-                {records.length ? (
-                  <div className="ops-grid">{records.map(card)}</div>
-                ) : (
-                  <p>No requests.</p>
-                )}
-              </section>
-            );
-          })}
-        </>
+        <section>
+          <h2>Customers to contact</h2>
+          <p className="privacy-note">Customers who asked to be contacted later about a piece. Mark each one done once you have reached them.</p>
+          {queue.requests.length ? <div className="ops-grid">{queue.requests.map(card)}</div> : <p>No follow-ups.</p>}
+        </section>
       )}
     </div>
   );

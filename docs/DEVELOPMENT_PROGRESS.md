@@ -452,3 +452,12 @@ Kept: the sinar-fajar organization, the Puri Mall store, the 24 SKUs and their p
 - [x] Row-level exports `sessions`, `events`, `requests` and `feedback` on Dashboard → Exports and logs, gated to dashboard roles and the staff member's store. Integration test `exports the whole journey as row-level CSVs without contact details` passes.
 - [x] `docs/CASE_STUDY.md`: case study outline without a baseline, with a data collection checklist.
 - [ ] The idle attract loop is not tracked, because it runs before a session exists.
+
+## 2026-12-15: In-store flow without tickets
+
+- [x] Jewelry picks without registration; registration only for WhatsApp follow-ups.
+- [x] **Show staff** full-screen card on the product page, recorded as `staff_card_shown`; kiosk QR screen says to show the piece to staff.
+- [x] Removed phone in-store inquiries and try-ons, staff try-on scans, phone try-on confirmation and the Bought it / Didn't buy outcomes. Staff queue lists follow-ups only, with **Contacted** and **Cancel**.
+- [x] KPIs, scorecard, journey, product table, customer pages and exports use Show staff instead of try-ons and purchases.
+- [x] Checks: typecheck, lint, 92 unit tests, operations/experience/color-engine/discovery/analytics integration suites, build, and browser tests for operations, journey, photo catalog, kiosk and analytics.
+- [ ] The Show staff button is on the product page only; photo-catalog picks (shown when there is no SKU match) have no product page, so they cannot be shown to staff yet.

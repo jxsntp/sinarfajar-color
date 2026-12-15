@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { TryOnConfirmation } from "./try-on-confirmation";
 import { visibleEvent } from "@/lib/client-events";
 import { experience, type Tone } from "@/domains/sessions/palette";
 import { mobileText } from "@/domains/sessions/mobile-copy";
@@ -201,7 +200,6 @@ export function ReportTools({
           </button>
         </div>
       </details>
-      <TryOnConfirmation token={token} locale={locale} />
       <p role="status">{status}</p>
     </div>
   );

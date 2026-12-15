@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { photoUrl } from "../catalog/photo";
 import type { StoreScope } from "../catalog/service";
-import { outcomeReference } from "../operations/workflow";
 
 /** wa.me wants the number in international form without "+": Indonesian 08… becomes 628…. */
 export function whatsappNumber(phone: string) {
@@ -64,38 +63,13 @@ export async function customerRequests(scope: StoreScope, userId: string) {
     { fulfillmentState: "asc" as const },
     { createdAt: "asc" as const },
   ];
-  const [inquiries, tryOns] = await Promise.all([
-    db.productInquiry.findMany({
-      where: scoped,
-      select: { ...select, channel: true, status: true, contactEmail: true },
-      orderBy: ordering,
-      take: 80,
-    }),
-    db.tryOn.findMany({
-      where: scoped,
-      select: { ...select, source: true, customerConfirmedAt: true },
-      orderBy: ordering,
-      take: 80,
-    }),
-  ]);
-  // Purchase outcomes of completed requests: staff sales by reference, and recorded "didn't buy" events.
-  const completed = [...inquiries, ...tryOns].filter((row) => row.fulfillmentState === "COMPLETED");
-  const [sales, declined] = completed.length
-    ? await Promise.all([
-        db.transaction.findMany({
-          where: { organizationId, storeId, source: "staff", externalRef: { in: completed.map((row) => outcomeReference(row.id)) } },
-          select: { externalRef: true },
-        }),
-        db.interactionEvent.findMany({
-          where: {
-            organizationId,
-            sessionId: { in: completed.map((row) => row.sessionId) },
-            name: "request_not_purchased",
-          },
-          select: { sessionId: true, productId: true },
-        }),
-      ])
-    : [[], []];
+  // Only "contact me later" follow-ups reach the queue; in-store help needs no ticket (2026-12-15).
+  const inquiries = await db.productInquiry.findMany({
+    where: scoped,
+    select: { ...select, channel: true, status: true, contactEmail: true },
+    orderBy: ordering,
+    take: 80,
+  });
   // WhatsApp follow-ups use the phone number the customer registered with.
   const whatsappSessions = inquiries.filter((row) => row.status === "contact_whatsapp").map((row) => row.sessionId);
   const registrations = whatsappSessions.length
@@ -105,19 +79,7 @@ export async function customerRequests(scope: StoreScope, userId: string) {
       })
     : [];
   const contacts = new Map(registrations.map((row) => [row.sessionId, row]));
-  const bought = new Set(sales.map((sale) => sale.externalRef));
-  const notBought = new Set(declined.map((e) => e.sessionId + ":" + e.productId));
-  const outcome = (row: { id: string; sessionId: string; productId: string; fulfillmentState: string }) =>
-    row.fulfillmentState !== "COMPLETED"
-      ? null
-      : bought.has(outcomeReference(row.id))
-        ? ("bought" as const)
-        : notBought.has(row.sessionId + ":" + row.productId)
-          ? ("not_bought" as const)
-          : ("open" as const);
-  const summarize = (
-    row: (typeof inquiries)[number] | (typeof tryOns)[number],
-  ) => ({
+  const summarize = (row: (typeof inquiries)[number]) => ({
     id: row.id,
     sessionId: row.sessionId,
     state: row.fulfillmentState,
@@ -127,24 +89,15 @@ export async function customerRequests(scope: StoreScope, userId: string) {
         : row.assigneeId === userId
           ? "you"
           : "other",
-    kind: "channel" in row ? ("inquiry" as const) : ("tryon" as const),
-    channel:
-      "channel" in row
-        ? row.channel
-        : row.source === "staff"
-          ? "staff"
-          : "in_store",
-    contactEmail: "contactEmail" in row ? row.contactEmail : null,
+    kind: "inquiry" as const,
+    channel: row.channel,
+    contactEmail: row.contactEmail,
     whatsapp: (() => {
-      const contact = "status" in row && row.status === "contact_whatsapp" ? contacts.get(row.sessionId) : undefined;
+      const contact = row.status === "contact_whatsapp" ? contacts.get(row.sessionId) : undefined;
       return contact ? whatsappLink(contact.phone, contact.name, row.product.name) : null;
     })(),
-    customerConfirmed:
-      "customerConfirmedAt" in row && !!row.customerConfirmedAt,
     createdAt: row.createdAt.toISOString(),
     closedAt: (row.completedAt ?? row.cancelledAt)?.toISOString() ?? null,
-    // Later follow-ups happen outside the store, so they carry no in-store purchase outcome.
-    outcome: "channel" in row && row.channel !== "in_store" ? null : outcome(row),
     product: {
       name: row.product.name,
       sku: row.product.sku,
@@ -155,7 +108,7 @@ export async function customerRequests(scope: StoreScope, userId: string) {
     },
   });
   return {
-    requests: [...inquiries, ...tryOns]
+    requests: inquiries
       .map(summarize)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
   };

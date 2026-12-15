@@ -8,7 +8,7 @@ const metrics: Metric[] = [
   { label: "Customer satisfaction", value: 4.5, unit: "score" },
   { label: "Kiosk starts", value: 20 },
   { label: "Completed analyses", value: 10 },
-  rate("Mobile inquiry rate", 2, 0),
+  rate("Staff engagement", 2, 0),
 ];
 
 describe("pilot KPI scorecard", () => {
@@ -21,13 +21,13 @@ describe("pilot KPI scorecard", () => {
   });
 
   it("reports missing data as unavailable, never as missed", () => {
-    expect(rows.get("Mobile inquiry rate")?.status).toBe("unavailable");
+    expect(rows.get("Staff engagement")?.status).toBe("unavailable");
     expect(rows.get("Kiosk adoption")).toMatchObject({ status: "unavailable", note: "Needs store footfall" });
   });
 
   it("orders the journey from kiosk to store with shares of kiosk starts", () => {
     const steps = journey(metrics);
-    expect(steps.map((s) => s.stage)).toEqual(["Kiosk", "Kiosk", "Kiosk", "Phone", "Phone", "Phone", "Phone", "Store", "Store"]);
+    expect(steps.map((s) => s.stage)).toEqual(["Kiosk", "Kiosk", "Kiosk", "Phone", "Phone", "Phone", "Store"]);
     expect(steps[0]).toMatchObject({ value: 20, share: 1 });
     expect(steps[1]).toMatchObject({ value: 10, share: 0.5 });
     expect(steps[2].value).toBeNull();

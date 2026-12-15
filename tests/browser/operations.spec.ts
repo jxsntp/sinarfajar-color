@@ -1,41 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import QRCode from "qrcode";
 import { identity } from "../support/identity";
 
 const db = new PrismaClient();
 test.afterAll(() => db.$disconnect());
-async function scannerFixture(page: Page, image: string) {
-  await page.evaluate((source) => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      const frame = document.createElement("canvas");
-      frame.width = 420;
-      frame.height = 420;
-      const context = frame.getContext("2d")!;
-      const label = new Image();
-      label.src = source;
-      await label.decode();
-      function draw() {
-        context.fillStyle = "#fff";
-        context.fillRect(0, 0, 420, 420);
-        context.drawImage(label, 40, 40, 340, 340);
-      }
-      draw();
-      const stream = frame.captureStream(8);
-      const track = stream.getVideoTracks()[0];
-      const clock = setInterval(draw, 120);
-      const stop = track.stop.bind(track);
-      track.stop = () => {
-        clearInterval(clock);
-        stop();
-      };
-      return stream;
-    };
-  }, image);
-}
-
-test("fills a mobile try-on, decodes the product QR and records the purchase outcome", async ({
+test("shows staff a piece from the phone and routes a WhatsApp follow-up to the queue", async ({
   page,
   browser,
   request,
@@ -87,7 +57,7 @@ test("fills a mobile try-on, decodes the product QR and records the purchase out
   await page.getByLabel("Password").fill(operator.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByRole("heading", { name: "Store requests" }),
+    page.getByRole("heading", { name: "Customers to contact" }),
   ).toBeVisible();
   await page.setViewportSize({ width: 430, height: 932 });
   const start = await request.post("/api/kiosk/sessions", {
@@ -112,58 +82,41 @@ test("fills a mobile try-on, decodes the product QR and records the purchase out
   await mobile.getByRole("link", { name: "Jelajahi perhiasan" }).click();
   await mobile.getByRole("button", { name: "Temukan perhiasan saya" }).click();
   await mobile.getByRole("link", { name: "Pearl Necklace" }).click();
-  await mobile.getByLabel("Tanyakan produk ini").selectOption("tryon");
+  // In the store: the customer turns the phone to staff. No ticket, no staff action.
+  await mobile.getByRole("button", { name: "Tunjukkan ke staf" }).click();
+  const staffCard = mobile.getByRole("dialog", { name: "Tunjukkan ke staf" });
+  await expect(staffCard.getByText("TEST-NECKLACE")).toBeVisible();
+  await expect(staffCard.getByRole("heading", { name: "Pearl Necklace" })).toBeVisible();
+  await expect.poll(() => db.interactionEvent.count({ where: { sessionId, name: "staff_card_shown" } })).toBe(1);
+  await staffCard.getByRole("button", { name: "Tutup" }).click();
+  await expect(staffCard).toHaveCount(0);
+  // Try-ons and in-store requests are gone from the phone.
+  await expect(mobile.getByText("Minta coba di toko")).toHaveCount(0);
+
+  // Leaving the store: a WhatsApp follow-up, registering inline because picks needed no registration.
+  await mobile.getByText("Minta dihubungi nanti", { exact: true }).click();
+  await mobile.getByLabel("Nama").fill("Sari Dewi");
+  await mobile.getByLabel("Nomor telepon").fill("0811 555 0123");
+  await mobile.getByLabel("Email untuk tindak lanjut").fill("sari@example.test");
   await mobile.getByRole("button", { name: "Kirim permintaan" }).click();
   await expect(mobile.getByText("Permintaan tersimpan.")).toBeVisible();
-  await page.bringToFront();
-  const card = page.locator("article").filter({ hasText: sessionId });
-  await expect(card.getByText("Cabinet 3", { exact: false })).toBeVisible({ timeout: 15000 });
-  await card.getByRole("button", { name: "Acknowledge" }).click();
-  await card.getByRole("button", { name: "Start preparing" }).click();
-  await card.getByRole("button", { name: "Mark ready" }).click();
-  await scannerFixture(
-    page,
-    await QRCode.toDataURL("sinar-fajar:sku:TEST-NECKLACE"),
-  );
-  await card.getByRole("button", { name: "Scan barcode or QR" }).click();
-  await expect(card.getByLabel("Product label")).toHaveValue(
-    "sinar-fajar:sku:TEST-NECKLACE",
-    { timeout: 12000 },
-  );
-  await card.getByRole("button", { name: "Confirm physical try-on" }).click();
-  await expect(card.getByText("Completed", { exact: true })).toBeVisible();
 
-  await mobile.goto(reportUrl);
-  await mobile
-    .getByText("Konfirmasi coba perhiasan di toko", { exact: true })
-    .click();
-  await mobile
-    .getByRole("button", { name: "Periksa catatan coba perhiasan" })
-    .click();
-  await mobile
-    .getByRole("button", { name: "Saya mencoba perhiasan ini" })
-    .click();
-  await expect(mobile.getByText("Dikonfirmasi", { exact: true })).toBeVisible();
-  // The cashier code and POS sales matching were removed (2026-12-14).
-  await expect(mobile.getByText("Buat kode kasir")).toHaveCount(0);
   await page.bringToFront();
-  await expect(page.getByText("Link a cashier code")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Store alerts" })).toHaveCount(0);
-  await card.getByRole("button", { name: "Bought it" }).click();
-  await expect(card.getByText("Bought", { exact: true })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Didn't buy" })).toHaveCount(0);
-  const sale = await db.transaction.findFirstOrThrow({
-    where: { organizationId: org.id, sessionId, source: "staff" },
-    include: { items: { include: { product: true } } },
-  });
-  expect(sale.items.map((i) => [i.product.sku, i.quantity, i.recommended])).toEqual([["TEST-NECKLACE", 1, true]]);
+  const card = page.locator("article").filter({ hasText: "Pearl Necklace" });
+  await expect(card.getByText("Cabinet 3", { exact: false })).toBeVisible({ timeout: 15000 });
+  await expect(card.getByRole("link", { name: "Message on WhatsApp" })).toHaveAttribute("href", /wa\.me\/628115550123/);
+  await expect(card.getByRole("button", { name: "Bought it" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Contacted" }).click();
+  await expect(card.getByText("Completed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Record a staff try-on")).toHaveCount(0);
 
   // Staff assist: open the customer's report link from the queue and see their picks.
   await page.getByRole("link", { name: /Assist a customer/ }).click();
   await expect(page.getByRole("heading", { name: "Assist a customer" })).toBeVisible();
   await page.getByLabel("Customer report link").fill(reportUrl);
   await page.getByRole("button", { name: "Open", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Customer report" })).toBeVisible();
+  // The customer registered for the follow-up, so staff see their first name.
+  await expect(page.getByRole("heading", { name: "Helping Sari" })).toBeVisible();
   await expect(page.getByText("Pearl Necklace")).toBeVisible();
   await page.getByLabel("Customer report link").fill("not a report link");
   await page.getByRole("button", { name: "Open", exact: true }).click();

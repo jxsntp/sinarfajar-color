@@ -75,7 +75,6 @@ it("imports a photo, stores AI suggestions for review, and chooses one published
   await issueReport(session.credential, { result: { ...result, faceShape: "long" }, reportCredential: token, cameraConsentId: consent.id }, "localhost:3000");
   const saved = await db.colorAnalysis.findFirstOrThrow({ where: { organizationId: org.id, sessionId: session.sessionId } });
   expect(readTrial(saved.paletteSnapshot)?.face).toEqual({ shape: "long", method: "face-shape-v1" });
-  await expect(activate(token, randomUUID(), {})).rejects.toMatchObject({ code: "registration_required" });
   await registerTrial(token, registrationInput.parse({ name: "Fixture", email: "fixture@example.test", phone: "+62 811 555 0123" }));
   const categories = ["earring", "necklace", "ring", "bracelet"] as const;
   const paletteFamily = swatchFor(paletteVersion, result.swatchIds[0])!.family;
@@ -270,7 +269,7 @@ it("stores a draped season with the camera's agreement and rejects tones or meta
   expect(readTrial(saved.paletteSnapshot)).toMatchObject({ season: "dark-winter", gold: "white" });
 });
 
-it("hands off ranked camera colors and requires three-field registration before jewelry discovery", async () => {
+it("hands off ranked camera colors and keeps three-field registration for follow-ups", async () => {
   vi.stubEnv("APP_ORIGIN", "https://kiosk.example.test");
   vi.spyOn(runtimeEnvironment, "env").mockReturnValue({ ...runtimeEnvironment.env(), APP_ENV: "production" });
   const { org, store, key } = await fixture();
@@ -295,7 +294,7 @@ it("hands off ranked camera colors and requires three-field registration before 
   expect(readTrial(saved.paletteSnapshot)?.gold).toBe(result.gold);
   const mobile = await reportScope(token);
   const requestId = randomUUID();
-  await expect(activate(token, requestId, {})).rejects.toMatchObject({ code: "registration_required" });
+  // Picks need no registration (2026-12-15); registering stays available for follow-ups.
   expect(await db.recommendationRun.count({ where: scope })).toBe(0);
   const registration = registrationInput.parse({
     name: "Demo Customer", email: "demo@example.test", phone: "+62 811 555 0123",

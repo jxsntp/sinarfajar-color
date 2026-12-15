@@ -236,3 +236,7 @@ Supersedes the screen target in "2026-12-11 — The kiosk targets a portrait TV"
 ## 2026-12-15: Row-level exports for analysis
 
 The dashboard adds four row-level CSV exports (customer sessions, event log, requests and outcomes, survey answers) so a pilot can be analysed outside the app, for example for the case study in `docs/CASE_STUDY.md`. Rows use the pseudonymous session id and never carry names, emails or phone numbers; contact details stay in the customer view. Times are store-local (WIB). The case study is framed as an implementation study without a pre-launch baseline.
+
+## 2026-12-15: In-store help without tickets
+
+The customer is standing in the store, so in-store help no longer goes through a ticket. Customers see their jewelry picks without registering. Each piece has a **Show staff** button that opens a full-screen card (photo, name, SKU) to turn toward a staff member; that tap (`staff_card_shown`) is the in-store engagement signal, and staff do nothing in the app. This keeps the engagement KPI independent of staff cooperation. Phone in-store inquiries, try-on requests, staff try-on scans and the "Bought it / Didn't buy" outcomes are removed: sales are logged by the store's own system. The staff queue keeps only "contact me later" follow-ups, marked contacted in one tap with no claiming. Registration is only needed for a WhatsApp follow-up and works on any saved result. KPIs: "Staff engagement" (completed analyses with a Show staff tap) replaces the inquiry, try-on and purchase rates. The old tables stay in place, unwritten.

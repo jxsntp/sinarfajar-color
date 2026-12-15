@@ -86,7 +86,7 @@ describe("known analytics data", () => {
       numerator: 1,
       denominator: 1,
     });
-    expect(read("Attributed purchase sessions")?.value).toBeNull();
+    expect(read("Attributed purchase sessions")).toBeUndefined();
     expect(result.diagnostics.clickWithoutImpression).toBe(1);
   });
   it("deduplicates brand activity across SKUs and uses a matching run impression", () => {
@@ -124,7 +124,6 @@ describe("known analytics data", () => {
         { id: "p1", sku: "A", name: "A", brand: "Brand", category: "ring" },
         { id: "p2", sku: "B", name: "B", brand: "Brand", category: "ring" },
       ],
-      false,
     );
     expect(data.brands[0].views).toBe(1);
     expect(data.ranked[0]).toMatchObject({
@@ -133,21 +132,28 @@ describe("known analytics data", () => {
       impressions: 1,
       strategy: "rules",
     });
-    expect(data.products.find((p) => p.sku === "A")?.purchased).toBeNull();
+    expect(data.products.find((p) => p.sku === "A")?.shownToStaff).toBe(0);
   });
-  it("counts a staff-recorded purchase with no price as a conversion", () => {
-    const confirmed = event("tryon_confirmed", 5, { channel: "STAFF", productId: "one" });
-    const bought = {
-      ...session("bought", [confirmed]),
-      sales: [{ net: 0, counted: true, at: 6, items: [{ productId: "one", recommended: true }] }],
-    };
-    const declined = session("declined", [event("tryon_confirmed", 5, { channel: "STAFF", productId: "one" })]);
-    const result = summarize([bought, declined], { ...context, salesAvailable: true });
+  it("measures staff engagement from the customer's Show staff tap, not from staff actions", () => {
+    const shown = session("shown", [
+      event("color_analysis_completed", 1, { channel: "KIOSK" }),
+      event("recommendation_impression", 2, { productId: "one", runId: "run", rank: 1 }),
+      event("staff_card_shown", 3, { productId: "one", runId: "run", rank: 1 }),
+    ]);
+    const quiet = session("quiet", [event("color_analysis_completed", 1, { channel: "KIOSK" })]);
+    // A staff-side event with the same name never counts: engagement is the customer's own tap.
+    const staffSide = session("staff", [
+      event("color_analysis_completed", 1, { channel: "KIOSK" }),
+      event("staff_card_shown", 3, { channel: "STAFF", productId: "one" }),
+    ]);
+    const result = summarize([shown, quiet, staffSide], context);
     const read = (label: string) => result.metrics.find((m) => m.label === label);
-    expect(read("Attributed purchase sessions")?.value).toBe(1);
-    expect(read("Try-on-to-purchase")).toMatchObject({ value: 0.5, numerator: 1, denominator: 2 });
-    // Revenue KPIs were removed with the POS feed: prices are not tracked.
-    expect(read("Attributed net revenue")).toBeUndefined();
+    expect(read("Shown-to-staff sessions")?.value).toBe(1);
+    expect(read("Staff engagement")).toMatchObject({ value: 1 / 3, numerator: 1, denominator: 3 });
+    expect(read("Recommendation-to-staff")).toMatchObject({ numerator: 1, denominator: 1 });
+    // Sales are logged by the store's own system; the app reports no purchase or try-on KPIs.
+    for (const label of ["Attributed purchase sessions", "Try-on-to-purchase", "Physical try-on sessions"])
+      expect(read(label)).toBeUndefined();
   });
   it("requires a comparable control for incremental contribution and quotes CSV formula-like cells", () => {
     const d = (value: number) => new Prisma.Decimal(value);

@@ -4,6 +4,61 @@ import { mobileText } from "@/domains/sessions/mobile-copy";
 import { Button } from "@/components/ui/button";
 import { mobileAction } from "../../report-tools";
 
+/**
+ * In the store the customer simply turns the phone to staff with this piece on screen. The tap is recorded as the
+ * in-store engagement signal; staff do nothing in the app (decision 2026-12-15).
+ */
+export function ShowStaff({
+  token,
+  sku,
+  runId,
+  locale,
+  name,
+  detail,
+  photo,
+}: {
+  token: string;
+  sku: string;
+  runId: string;
+  locale: string;
+  name: string;
+  detail: string;
+  photo: string | null;
+}) {
+  const text = mobileText(locale);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        className="show-staff-button"
+        data-track="show-staff"
+        onClick={() => {
+          setOpen(true);
+          // Recording never blocks the card: the customer is mid-conversation.
+          void mobileAction(token, { action: "show_staff", sku, runId }).catch(() => undefined);
+        }}
+      >
+        {text.showStaff}
+      </Button>
+      {open && (
+        <div className="staff-card" role="dialog" aria-modal="true" aria-label={text.showStaff}>
+          <p className="staff-card-hint">{text.showStaffHint}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- full-screen card of an already-loaded catalog photo */}
+          {photo && <img src={photo} alt={name} />}
+          <h2>{name}</h2>
+          <p className="staff-card-sku">{sku}</p>
+          {detail && <p>{detail}</p>}
+          <Button type="button" onClick={() => setOpen(false)}>
+            {text.close}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** "Contact me later" for customers who leave: the only request that reaches the staff queue. */
 export function Inquiry({
   token,
   sku,
@@ -18,54 +73,47 @@ export function Inquiry({
   registered?: boolean;
 }) {
   const text = mobileText(locale);
-  const [choice, setChoice] = useState("inquiry");
-  const [contact, setContact] = useState<"whatsapp" | "email">(registered ? "whatsapp" : "email");
-  const byEmail = choice === "later" && contact === "email";
+  const [contact, setContact] = useState<"whatsapp" | "email">("whatsapp");
+  const [isRegistered, setRegistered] = useState(registered);
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
+  const needsDetails = contact === "whatsapp" && !isRegistered;
   return (
-    <form
-      className="inquiry-form"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        setPending(true);
-        setStatus("");
-        try {
-          await mobileAction(token, {
-            action: choice === "tryon" ? "tryon" : "inquiry",
-            sku,
-            runId,
-            mode: choice === "later" ? "later" : "in_store",
-            ...(choice === "later" ? { contact } : {}),
-            email: byEmail ? form.get("email") : undefined,
-          });
-          setStatus(text.success);
-        } catch (error) {
-          setStatus(
-            error instanceof Error && error.message === "use_later_contact"
-              ? text.laterOnly
-              : text.failure,
-          );
-        } finally {
-          setPending(false);
-        }
-      }}
-    >
-      <label>
-        {text.inquiry}
-        <select
-          value={choice}
-          onChange={(event) => setChoice(event.target.value)}
-        >
-          <option value="inquiry">
-            {locale === "id-ID" ? "Tanya staf di toko" : "Ask staff in store"}
-          </option>
-          <option value="tryon">{text.tryon}</option>
-          <option value="later">{text.later}</option>
-        </select>
-      </label>
-      {choice === "later" && registered && (
+    <details className="inquiry-form">
+      <summary>{text.later}</summary>
+      <p>{text.laterHint}</p>
+      <form
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          setPending(true);
+          setStatus("");
+          try {
+            if (needsDetails) {
+              const response = await fetch("/api/mobile/registration", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+                body: JSON.stringify({ name: form.get("name"), email: form.get("email"), phone: form.get("phone") }),
+              });
+              if (!response.ok) throw new Error("registration_failed");
+              setRegistered(true);
+            }
+            await mobileAction(token, {
+              action: "inquiry",
+              sku,
+              runId,
+              mode: "later",
+              contact,
+              email: contact === "email" ? form.get("email") : undefined,
+            });
+            setStatus(text.success);
+          } catch {
+            setStatus(text.failure);
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
         <label>
           {text.contactBy}
           <select value={contact} onChange={(event) => setContact(event.target.value as "whatsapp" | "email")}>
@@ -73,23 +121,23 @@ export function Inquiry({
             <option value="email">{text.byEmail}</option>
           </select>
         </label>
-      )}
-      {byEmail && (
-        <label>
-          {text.email}
-          <input
-            required
-            type="email"
-            name="email"
-            autoComplete="email"
-            maxLength={254}
-          />
-        </label>
-      )}
-      <Button type="submit" disabled={pending}>
-        {text.send}
-      </Button>
-      <p role="status">{status}</p>
-    </form>
+        {needsDetails && (
+          <>
+            <label>{text.registrationName}<input name="name" autoComplete="name" maxLength={100} required /></label>
+            <label>{text.registrationPhone}<input name="phone" type="tel" autoComplete="tel" maxLength={30} required /></label>
+          </>
+        )}
+        {(needsDetails || contact === "email") && (
+          <label>
+            {text.email}
+            <input required type="email" name="email" autoComplete="email" maxLength={254} />
+          </label>
+        )}
+        <Button type="submit" disabled={pending}>
+          {text.send}
+        </Button>
+        <p role="status">{status}</p>
+      </form>
+    </details>
   );
 }

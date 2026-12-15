@@ -65,9 +65,8 @@ export function CustomerRows({ rows, contactsVisible }: { rows: Row[]; contactsV
                 {[
                   row.recommended && "Recommended",
                   row.clicked && "Opened a product",
-                  row.inquiries && row.inquiries + " inquiry",
-                  row.tryOns && row.tryOns + " try-on",
-                  row.purchases && row.purchases + " purchase",
+                  row.shownToStaff && "Showed staff " + row.shownToStaff,
+                  row.inquiries && row.inquiries + " follow-up",
                   row.rating !== null && "Rated " + row.rating.toFixed(1) + "/5",
                 ].filter(Boolean).join(" · ") || "—"}
               </td>

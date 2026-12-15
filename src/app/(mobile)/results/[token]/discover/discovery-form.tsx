@@ -148,7 +148,7 @@ export function DiscoveryForm({
   photoBase,
   shades,
   swatchVersion,
-  trialRegistered,
+  trial,
 }: {
   token: string;
   initial: Result | null;
@@ -156,12 +156,10 @@ export function DiscoveryForm({
   photoBase: string;
   shades: PaletteSnapshot;
   swatchVersion: string | null;
-  trialRegistered?: boolean;
+  trial: boolean;
 }) {
   const text = mobileText(locale);
   const [baseline, setResult] = useState(initial);
-  const trial = trialRegistered !== undefined;
-  const [registered, setRegistered] = useState(trialRegistered ?? true);
   const result = useCurrentInventory(token, baseline);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -178,8 +176,8 @@ export function DiscoveryForm({
   }, [token]);
   return (
     <>
-      <h1>{trial && !registered ? text.register : text.title}</h1>
-      {(!trial || !registered) && <p>{trial ? text.registerHint : text.hint}</p>}
+      <h1>{text.title}</h1>
+      {!trial && <p>{text.hint}</p>}
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -205,15 +203,6 @@ export function DiscoveryForm({
           setPending(true);
           setMessage("");
           try {
-            if (!registered) {
-              const registration = await fetch("/api/mobile/registration", {
-                method: "POST",
-                headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-                body: JSON.stringify({ name: data.get("name"), email: data.get("email"), phone: data.get("phone") }),
-              });
-              if (!registration.ok) throw new Error("registration_failed");
-              setRegistered(true);
-            }
             const response = await fetch("/api/mobile/recommendations", {
               method: "POST",
               headers: {
@@ -241,11 +230,7 @@ export function DiscoveryForm({
           }
         }}
       >
-        {trial ? (!registered && <div className="form-grid">
-          <label>{text.registrationName}<input name="name" autoComplete="name" maxLength={100} required /></label>
-          <label>{text.registrationEmail}<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-          <label>{text.registrationPhone}<input name="phone" type="tel" autoComplete="tel" maxLength={30} required /></label>
-        </div>) : <>
+        {!trial && <>
         <div className="form-grid">
           {Object.entries({
             category: text.category,
@@ -288,7 +273,6 @@ export function DiscoveryForm({
         <Button type="submit" data-track="discover-submit" disabled={pending}>
           {pending
             ? text.loading
-            : !registered ? text.registerAndDiscover
             : result?.status === "complete"
               ? (trial ? text.refresh : text.edit)
               : text.submit}

@@ -11,7 +11,7 @@ import { brandFor } from "@/domains/organizations/branding";
 import { stylingReason } from "@/domains/recommendations/reason-copy";
 import { goldName, mobileText } from "@/domains/sessions/mobile-copy";
 import { InventoryGuard } from "./inventory-guard";
-import { Inquiry } from "./inquiry";
+import { Inquiry, ShowStaff } from "./inquiry";
 import { isRegistered } from "@/domains/sessions/registration";
 export default async function Product({
   params,
@@ -67,6 +67,15 @@ export default async function Product({
       </p>
       <p>{p.gemstones}</p>
       <p>{p.explanation ?? stylingReason(p.reason, brand.locale)}</p>
+      <ShowStaff
+        token={token}
+        sku={p.sku}
+        runId={run.id}
+        locale={brand.locale}
+        name={p.name}
+        detail={[goldName(p.goldColor, brand.locale), p.purity].filter(Boolean).join(" · ")}
+        photo={p.photoPath ? photoUrl(p.photoPath) : null}
+      />
       <Inquiry token={token} sku={p.sku} runId={run.id} locale={brand.locale} registered={registered} />
     </InventoryGuard>
   );

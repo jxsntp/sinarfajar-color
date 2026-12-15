@@ -7,7 +7,7 @@ const format = (n: number | null) =>
 type Data = ReturnType<typeof productIntelligence>;
 export function ProductTable({ data, photos = {} }: { data: Data; photos?: Record<string, string | null> }) {
   const [sort, setSort] = useState<
-    "recommended" | "viewed" | "inquiries" | "tryOns" | "ctr"
+    "recommended" | "viewed" | "shownToStaff" | "inquiries" | "ctr"
   >("recommended");
   const rows = [...data.products].sort(
     (a, b) => (b[sort] ?? -1) - (a[sort] ?? -1) || a.sku.localeCompare(b.sku),
@@ -23,8 +23,8 @@ export function ProductTable({ data, photos = {} }: { data: Data; photos?: Recor
         >
           <option value="recommended">Most recommended</option>
           <option value="viewed">Most viewed</option>
-          <option value="inquiries">Most requested</option>
-          <option value="tryOns">Most tried on</option>
+          <option value="shownToStaff">Most shown to staff</option>
+          <option value="inquiries">Most follow-ups</option>
           <option value="ctr">Product CTR</option>
         </select>
       </label>
@@ -38,8 +38,8 @@ export function ProductTable({ data, photos = {} }: { data: Data; photos?: Recor
                 <th>Recommended</th>
                 <th>Viewed</th>
                 <th>CTR</th>
-                <th>Inquiries</th>
-                <th>Try-ons</th>
+                <th>Shown to staff</th>
+                <th>Follow-ups</th>
               </tr>
             </thead>
             <tbody>
@@ -50,20 +50,14 @@ export function ProductTable({ data, photos = {} }: { data: Data; photos?: Recor
                     {p.sku} · {p.name}
                     <br />
                     {p.brand} · {p.category}
-                    {p.lowConversion && (
-                      <>
-                        <br />
-                        High interest, low observed purchasing
-                      </>
-                    )}
                   </th>
                   <td>{p.recommended}</td>
                   <td>{p.viewed}</td>
                   <td>
                     {format(p.ctr)} ({p.clicks}/{p.impressions})
                   </td>
+                  <td>{p.shownToStaff}</td>
                   <td>{p.inquiries}</td>
-                  <td>{p.tryOns}</td>
                 </tr>
               ))}
             </tbody>

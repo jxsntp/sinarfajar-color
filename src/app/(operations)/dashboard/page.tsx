@@ -36,7 +36,7 @@ const exports = [
   { section: "feedback", label: "Survey answers", detail: "Every 1-10 recommend score and phone rating." },
   { section: "kpis", label: "All KPI metrics", detail: "Every funnel and marketing metric with its numerator, denominator and missing data." },
   { section: "daily", label: "Daily counts", detail: "Kiosk starts and mobile opens per day." },
-  { section: "product", label: "Product performance", detail: "Recommendations, views, clicks, inquiries, try-ons and purchases per product." },
+  { section: "product", label: "Product performance", detail: "Recommendations, views, clicks, times shown to staff and follow-ups per product." },
   { section: "ranked", label: "Recommendation log", detail: "Every recommended product with its rank, strategy, impressions and clicks." },
   { section: "controls", label: "Button and control usage", detail: "How often each kiosk and phone control was pressed." },
   { section: "quality", label: "Data quality checks", detail: "Coverage and consistency checks behind the numbers." },

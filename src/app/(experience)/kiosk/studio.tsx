@@ -426,6 +426,7 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
                 {fit !== "accepted" ? <p className="preparing">{text.fitPending}</p> : qr ? <>
                   <Image unoptimized ref={qrRef} className="qr" src={qr.image} width={250} height={250} alt={t.scan} />
                   <p>{text.scan}</p>
+                  <p className="handoff-staff">{text.showStaff}</p>
                   {showTestReportLink && <a className="text-button" href={qr.url} target="_blank" rel="noopener noreferrer">
                     {text.openTestReport}</a>}
                 </> : recoverable ? <>

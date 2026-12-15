@@ -7,11 +7,8 @@ import type { StaffScope } from "@/domains/authentication/access";
 import { registerDevice } from "@/domains/devices/service";
 import { startSession, issueReport } from "@/domains/sessions/service";
 import { activate } from "@/domains/recommendations/discovery";
-import { submitCustomerAction } from "@/domains/inquiries/customer";
-import {
-  requestOperation,
-  confirmCustomerTryOn,
-} from "@/domains/operations/workflow";
+import { customerAction, submitCustomerAction } from "@/domains/inquiries/customer";
+import { requestOperation } from "@/domains/operations/workflow";
 import { customerRequests } from "@/domains/inquiries/queue";
 import { operationStore } from "@/domains/operations/store";
 import { assistView } from "@/domains/operations/assist";
@@ -113,146 +110,49 @@ async function journey() {
 async function transition(
   staffer: StaffScope,
   id: string,
-  kind: "inquiry" | "tryon",
+  kind: "inquiry",
   state: "ACKNOWLEDGED" | "PREPARING" | "READY" | "COMPLETED" | "CANCELLED",
 ) {
   return requestOperation(staffer, { action: "transition", id, kind, state });
 }
 
-it("routes phone requests to the originating store and allows only one concurrent claimant", async () => {
+it("routes follow-ups to the originating store and lets one associate mark them contacted", async () => {
   const { token, sessionId, runId } = await journey();
-  await submitCustomerAction(token, {
-    action: "inquiry",
-    sku,
-    runId,
-    mode: "in_store",
-  });
-  const request = await db.productInquiry.findFirstOrThrow({
-    where: { sessionId },
-  });
-  await db.productInquiry.update({
-    where: { id: request.id },
-    data: { createdAt: new Date(Date.now() - 11 * 60000) },
-  });
+  // In-store help and try-ons are no longer requests (2026-12-15).
+  for (const request of [
+    { action: "inquiry", sku, runId, mode: "in_store" },
+    { action: "tryon", sku, runId, mode: "in_store" },
+  ])
+    expect(customerAction.safeParse(request).success).toBe(false);
+  await submitCustomerAction(token, { action: "inquiry", sku, runId, mode: "later", email: "later@example.test" });
+  const request = await db.productInquiry.findFirstOrThrow({ where: { sessionId } });
   const queue = await customerRequests(store, staff.userId);
-  expect(
-    queue.requests.find((row) => row.id === request.id)?.product.location,
-  ).toBe("Cabinet A");
-  expect(queue.requests.find((row) => row.id === request.id)?.outcome).toBeNull();
-  // Store alerts were removed (2026-12-14): a request creates none.
-  expect(await db.operationalAlert.count({ where: store })).toBe(0);
-  expect((await customerRequests(otherStore, foreign.userId)).requests).toEqual(
-    [],
-  );
-  await expect(operationStore(staff, otherStore.storeId)).rejects.toMatchObject(
-    { status: 404 },
-  );
-  await expect(
-    transition(foreign, request.id, "inquiry", "ACKNOWLEDGED"),
-  ).rejects.toMatchObject({ status: 404 });
+  expect(queue.requests.find((row) => row.id === request.id)?.product.location).toBe("Cabinet A");
+  expect((await customerRequests(otherStore, foreign.userId)).requests).toEqual([]);
+  await expect(operationStore(staff, otherStore.storeId)).rejects.toMatchObject({ status: 404 });
+  await expect(transition(foreign, request.id, "inquiry", "COMPLETED")).rejects.toMatchObject({ status: 404 });
+  // No claiming step: whoever contacts the customer marks it done in one tap, and only once.
   const results = await Promise.allSettled([
-    transition(staff, request.id, "inquiry", "ACKNOWLEDGED"),
-    transition(colleague, request.id, "inquiry", "ACKNOWLEDGED"),
+    transition(staff, request.id, "inquiry", "COMPLETED"),
+    transition(colleague, request.id, "inquiry", "COMPLETED"),
   ]);
-  expect(results.map((result) => result.status).sort()).toEqual([
-    "fulfilled",
-    "rejected",
-  ]);
-  const owner = results[0].status === "fulfilled" ? staff : colleague;
-  const other = owner === staff ? colleague : staff;
-  await expect(
-    transition(other, request.id, "inquiry", "PREPARING"),
-  ).rejects.toMatchObject({ status: 409 });
-  const outcome = { action: "outcome" as const, id: request.id, kind: "inquiry" as const, bought: true };
-  await expect(requestOperation(owner, outcome)).rejects.toMatchObject({ status: 409 });
-  for (const state of ["PREPARING", "READY", "COMPLETED"] as const)
-    await transition(owner, request.id, "inquiry", state);
-  expect(
-    await db.interactionEvent.count({
-      where: { sessionId, name: "request_acknowledged" },
-    }),
-  ).toBe(1);
-  expect(
-    (await customerRequests(store, owner.userId)).requests.find((row) => row.id === request.id)?.outcome,
-  ).toBe("open");
-  await expect(requestOperation(foreign, outcome)).rejects.toMatchObject({ status: 404 });
-  expect(await requestOperation(owner, outcome)).toEqual({ bought: true });
-  await expect(requestOperation(owner, { ...outcome, bought: false })).rejects.toMatchObject({ status: 409 });
-  // "Bought it" is a price-free staff sale linked to the session and its recommended product.
-  const sale = await db.transaction.findFirstOrThrow({
-    where: { sessionId, source: "staff" },
-    include: { items: true },
-  });
-  expect(sale.total.toNumber()).toBe(0);
-  expect(sale.items).toMatchObject([{ quantity: 1, recommended: true }]);
-  expect(
-    (await customerRequests(store, owner.userId)).requests.find((row) => row.id === request.id)?.outcome,
-  ).toBe("bought");
+  expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+  expect(await db.interactionEvent.count({ where: { sessionId, name: "request_completed" } })).toBe(1);
+  expect((await db.productInquiry.findUniqueOrThrow({ where: { id: request.id } })).fulfillmentState).toBe("COMPLETED");
 });
 
-it("matches product barcode or QR and distinguishes staff activity from customer confirmation", async () => {
+it("records the customer's Show staff tap as in-store engagement with no staff action", async () => {
   const { token, sessionId, runId } = await journey();
-  await submitCustomerAction(token, {
-    action: "tryon",
-    sku,
-    runId,
-    mode: "in_store",
-  });
-  const row = await db.tryOn.findFirstOrThrow({ where: { sessionId } });
-  await expect(confirmCustomerTryOn(token, row.id)).rejects.toMatchObject({
-    status: 404,
-  });
-  await transition(staff, row.id, "tryon", "ACKNOWLEDGED");
-  await transition(staff, row.id, "tryon", "READY");
-  await expect(
-    transition(staff, row.id, "tryon", "COMPLETED"),
-  ).rejects.toMatchObject({ status: 400 });
-  const command = {
-    action: "scan" as const,
-    sessionId,
-    requestId: row.id,
-    code: barcode,
-  };
-  await expect(requestOperation(colleague, command)).rejects.toMatchObject({
-    status: 409,
-  });
-  await Promise.all([
-    requestOperation(staff, command),
-    requestOperation(staff, command),
-  ]);
-  await expect(
-    confirmCustomerTryOn((await journey()).token, row.id),
-  ).rejects.toMatchObject({ status: 404 });
-  await Promise.all([
-    confirmCustomerTryOn(token, row.id),
-    confirmCustomerTryOn(token, row.id),
-  ]);
-  await requestOperation(staff, {
-    action: "scan",
-    sessionId,
-    code: "sinar-fajar:sku:" + otherSku,
-  });
-  await expect(
-    requestOperation(staff, { action: "scan", sessionId, code: "MISSING-SKU" }),
-  ).rejects.toMatchObject({ status: 404 });
-  expect(
-    await db.tryOn.findFirst({ where: { sessionId, source: "staff" } }),
-  ).toBeTruthy();
-  expect(
-    await db.interactionEvent.count({
-      where: { sessionId, name: "tryon_customer_confirmed" },
-    }),
-  ).toBe(1);
-  // Stock is not tracked: a scan confirms any active product, even with no inventory row.
-  await db.inventory.deleteMany({ where: { ...store } });
-  const fresh = await journey();
-  await requestOperation(staff, { action: "scan", sessionId: fresh.sessionId, code: barcode });
-  expect(await db.tryOn.count({ where: { sessionId: fresh.sessionId, source: "staff" } })).toBe(1);
-  expect(await requestOperation(staff, { action: "outcome", id: row.id, kind: "tryon", bought: false })).toEqual({ bought: false });
-  expect(
-    (await customerRequests(store, staff.userId)).requests.find((request) => request.id === row.id)?.outcome,
-  ).toBe("not_bought");
-  expect(await db.transaction.count({ where: { sessionId } })).toBe(0);
+  // No registration is needed to see picks or show them to staff.
+  expect(await db.customerRegistration.count({ where: { sessionId } })).toBe(0);
+  await submitCustomerAction(token, { action: "show_staff", sku, runId });
+  await submitCustomerAction(token, { action: "show_staff", sku, runId });
+  const shown = await db.interactionEvent.findMany({ where: { sessionId, name: "staff_card_shown" } });
+  expect(shown).toHaveLength(2);
+  expect(shown[0]).toMatchObject({ channel: "MOBILE", runId, rank: 1 });
+  // Nothing reaches the staff queue, and only recommended pieces can be shown.
+  expect(await db.productInquiry.count({ where: { sessionId } })).toBe(0);
+  await expect(submitCustomerAction(token, { action: "show_staff", sku: otherSku, runId })).rejects.toMatchObject({ code: "product_unavailable" });
 });
 
 it("sends WhatsApp follow-ups to the registered number and shows staff a WhatsApp link", async () => {
@@ -311,11 +211,10 @@ it("exports the whole journey as row-level CSVs without contact details", async 
     data: { organizationId: store.organizationId, sessionId, name: "Export Person", email: "export@example.test", phone: "0811-000-2222" },
   });
   await db.feedback.create({ data: { organizationId: store.organizationId, sessionId, subject: "recommend", rating: 9 } });
-  await submitCustomerAction(token, { action: "tryon", sku, runId, mode: "in_store" });
-  const tryOn = await db.tryOn.findFirstOrThrow({ where: { sessionId } });
-  // Completing a try-on needs a product scan, covered above; here the request is simply marked done.
-  await db.tryOn.update({ where: { id: tryOn.id }, data: { fulfillmentState: "COMPLETED", acknowledgedAt: new Date(), completedAt: new Date() } });
-  await requestOperation(staff, { action: "outcome", id: tryOn.id, kind: "tryon", bought: true });
+  await submitCustomerAction(token, { action: "show_staff", sku, runId });
+  await submitCustomerAction(token, { action: "inquiry", sku, runId, mode: "later", contact: "whatsapp" });
+  const followUp = await db.productInquiry.findFirstOrThrow({ where: { sessionId } });
+  await transition(staff, followUp.id, "inquiry", "COMPLETED");
 
   const manager = { ...staff, role: "STORE_MANAGER" as const };
   const today = dayKey(new Date());
@@ -332,16 +231,16 @@ it("exports the whole journey as row-level CSVs without contact details", async 
   const cell = (name: string) => JSON.parse("[" + row! + "]")[JSON.parse("[" + header + "]").indexOf(name)];
   expect(cell("Phone registered")).toBe("yes");
   expect(cell("QR scanned")).toBe("yes");
-  expect(cell("Try-ons")).toBe("1");
-  expect(cell("Bought")).toBe("1");
+  expect(cell("Shown to staff")).toBe("1");
+  expect(cell("Follow-up requests")).toBe("1");
   expect(cell("Recommend score (1-10)")).toBe("9");
   expect(sessions).not.toContain("Export Person");
   expect(sessions).not.toContain("export@example.test");
 
   const requests = await requestRows(manager, filter);
-  const request = requests.split("\r\n").find((line) => line.startsWith('"' + tryOn.id));
-  expect(request).toContain('"try-on"');
-  expect(request).toContain('"bought"');
+  const request = requests.split("\r\n").find((line) => line.startsWith('"' + followUp.id));
+  expect(request).toContain('"whatsapp"');
+  expect(request).toContain('"completed"');
   expect(await eventRows(manager, filter)).toContain('"' + sessionId + '"');
   expect(await feedbackRows(manager, filter)).toContain('"recommend","9","1-10"');
 });

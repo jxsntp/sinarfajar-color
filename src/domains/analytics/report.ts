@@ -394,7 +394,7 @@ export async function analyticsReport(
     metrics,
     diagnostics: summary.diagnostics,
     trend,
-    products: productIntelligence(cohortRows, productList, validSales),
+    products: productIntelligence(cohortRows, productList),
     cohort: {
       opening: rows.filter((s) => s.campaignId).length,
       ongoing: rows.filter((s) => !s.campaignId).length,

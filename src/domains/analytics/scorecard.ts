@@ -10,9 +10,7 @@ export const scorecardTargets = [
   { metric: "QR handoff", title: "QR handoff", target: 0.6, unit: "rate", primary: true },
   { metric: "Successful mobile activation", title: "Mobile activation", target: 0.8, unit: "rate" },
   { metric: "Mobile product CTR", title: "Product CTR", target: 0.4, unit: "rate", primary: true },
-  { metric: "Mobile inquiry rate", title: "Mobile inquiry rate", target: 0.2, unit: "rate" },
-  { metric: "Inquiry-to-try-on", title: "Inquiry to try-on", target: 0.6, unit: "rate" },
-  { metric: "Try-on-to-purchase", title: "Try-on to purchase", target: 0.25, unit: "rate" },
+  { metric: "Staff engagement", title: "Staff engagement", target: 0.3, unit: "rate", primary: true },
   { metric: "Mobile return rate", title: "Mobile return rate", target: 0.15, unit: "rate" },
   { metric: "Recommendation relevance", title: "Recommendation relevance", target: 0.85, unit: "rate" },
   { metric: "Customer satisfaction", title: "Customer satisfaction", target: 4.3, unit: "score" },
@@ -58,9 +56,7 @@ export const journeySteps = [
   { stage: "Phone", metric: "Unique mobile report opens", title: "Opened report on phone" },
   { stage: "Phone", metric: "Explicit activation sessions", title: "Asked for jewelry" },
   { stage: "Phone", metric: "Recommendation-clicking sessions", title: "Opened a product" },
-  { stage: "Phone", metric: "Product inquiry sessions", title: "Asked about a product" },
-  { stage: "Store", metric: "Physical try-on sessions", title: "Tried jewelry on" },
-  { stage: "Store", metric: "Attributed purchase sessions", title: "Bought" },
+  { stage: "Store", metric: "Shown-to-staff sessions", title: "Showed staff a piece" },
 ] as const;
 
 export function journey(metrics: Metric[]) {

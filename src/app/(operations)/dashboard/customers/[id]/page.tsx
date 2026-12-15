@@ -118,27 +118,17 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
         )) : <p>No recommendations were requested.</p>}
       </section>
 
-      {(c.inquiries.length > 0 || c.tryOns.length > 0 || c.purchases.length > 0) && (
+      {(c.shownToStaff.length > 0 || c.inquiries.length > 0) && (
         <section aria-labelledby="store">
           <h3 id="store">In the store</h3>
           <ul className="customer-products">
-            {c.inquiries.map((i) => (
-              <li key={"i" + i.sku + i.time}><Product p={i} /><span className="tag">Inquiry · {i.channel} · {i.state}</span><small>{i.time}</small></li>
+            {c.shownToStaff.map((s) => (
+              <li key={"s" + s.sku + s.time}><strong>{s.sku}</strong> {s.name}<span className="tag">Showed staff</span><small>{s.time}</small></li>
             ))}
-            {c.tryOns.map((t) => (
-              <li key={"t" + t.sku + t.time}><Product p={t} /><span className="tag">Try-on · {t.confirmed ? "confirmed" : t.state}</span><small>{t.time}</small></li>
+            {c.inquiries.map((i) => (
+              <li key={"i" + i.sku + i.time}><Product p={i} /><span className="tag">Contact later · {i.state}</span><small>{i.time}</small></li>
             ))}
           </ul>
-          {c.purchases.map((sale) => (
-            <div key={sale.reference} className="customer-run">
-              <p><strong>Purchase {idr(sale.total)}</strong> · {sale.time} · receipt {sale.reference}</p>
-              <ul className="customer-products">
-                {sale.items.map((item) => (
-                  <li key={item.sku}><Product p={item} /><small>× {item.quantity}{item.recommended ? " · was recommended" : ""}</small></li>
-                ))}
-              </ul>
-            </div>
-          ))}
         </section>
       )}
 

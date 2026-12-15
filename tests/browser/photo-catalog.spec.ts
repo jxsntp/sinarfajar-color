@@ -73,17 +73,11 @@ test("publishes catalog photos and shows one visual pick per jewelry category af
     await expect(phone.getByRole("img", { name: "earring", exact: true })).toHaveCount(0);
     const sample = await db.photoCatalogItem.findFirstOrThrow({ where: { organizationId: org.id, category: "earring", state: "PUBLISHED" } });
     const mediaPath = report.reportPath + "/photos/" + sample.id;
-    expect((await phone.request.get(baseURL + mediaPath)).status()).toBe(404);
-    await expect(phone.getByRole("heading", { name: "Daftar untuk melihat perhiasan" })).toBeVisible();
-    const form = phone.locator("form").filter({ has: phone.getByRole("button", { name: "Daftar dan lihat perhiasan" }) });
-    await form.locator('input[name="name"]').fill("Demo Customer");
-    await form.locator('input[name="email"]').fill("customer@example.test");
-    await form.locator('input[name="phone"]').fill("+62 811 555 0123");
-    await form.getByRole("button", { name: "Daftar dan lihat perhiasan" }).click();
-    await expect(phone.getByText("Tanyakan harga, spesifikasi, dan ketersediaan kepada toko.", { exact: false })).toBeVisible();
-    // The heading follows registration without a reload.
+    // No registration: the customer asks for their picks straight away (2026-12-15).
     await expect(phone.getByRole("heading", { name: "Jelajahi perhiasan", level: 1 })).toBeVisible();
-    await expect(phone.getByRole("heading", { name: "Daftar untuk melihat perhiasan" })).toHaveCount(0);
+    await expect(phone.locator('input[name="phone"]')).toHaveCount(0);
+    await phone.getByRole("button", { name: "Temukan perhiasan saya" }).click();
+    await expect(phone.getByText("Tanyakan harga, spesifikasi, dan ketersediaan kepada toko.", { exact: false })).toBeVisible();
     for (const category of categories) {
       const photo = phone.getByRole("img", { name: category, exact: true });
       await expect(photo).toBeVisible();

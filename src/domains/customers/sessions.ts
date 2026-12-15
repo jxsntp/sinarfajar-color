@@ -89,7 +89,7 @@ function where(scope: StaffScope, filter: CustomerFilter): Prisma.CustomerSessio
   };
 }
 
-const listEvents = ["qr_displayed", "mobile_report_opened", "color_fit_yes", "color_fit_no", "recommended_product_clicked"];
+const listEvents = ["qr_displayed", "mobile_report_opened", "color_fit_yes", "color_fit_no", "recommended_product_clicked", "staff_card_shown"];
 
 export async function customerList(scope: StaffScope, filter: CustomerFilter) {
   allow(scope, "dashboard");
@@ -108,7 +108,7 @@ export async function customerList(scope: StaffScope, filter: CustomerFilter) {
         registration: { select: { name: true, email: true, phone: true } },
         colorAnalysisRecords: { select: { paletteSnapshot: true, engineCheck: true } },
         interactionEventRecords: { where: { name: { in: listEvents } }, select: { name: true, occurredAt: true } },
-        _count: { select: { productInquiryRecords: true, tryOnRecords: true, storeTransactions: true, recommendationRunRecords: true } },
+        _count: { select: { productInquiryRecords: true, recommendationRunRecords: true } },
         feedbackRecords: { select: { rating: true } },
       },
     }),
@@ -136,8 +136,7 @@ export async function customerList(scope: StaffScope, filter: CustomerFilter) {
         recommended: s._count.recommendationRunRecords > 0,
         clicked: names.has("recommended_product_clicked"),
         inquiries: s._count.productInquiryRecords,
-        tryOns: s._count.tryOnRecords,
-        purchases: s._count.storeTransactions,
+        shownToStaff: s.interactionEventRecords.filter((e) => e.name === "staff_card_shown").length,
         rating: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
       };
     }),
@@ -159,8 +158,8 @@ const eventLabels: Record<string, string> = {
   recommendation_generated: "Received recommendations",
   recommended_product_clicked: "Opened a recommended product",
   product_detail_viewed: "Viewed product details",
-  product_inquiry_requested: "Asked about a product",
-  tryon_confirmed: "Tried on a product",
+  product_inquiry_requested: "Asked to be contacted later",
+  staff_card_shown: "Showed staff a piece",
   result_saved: "Saved the result",
   share_initiated: "Started sharing",
   social_link_clicked: "Clicked a social link",
@@ -193,8 +192,6 @@ export async function customerDetail(scope: StaffScope, id: string) {
         },
       },
       productInquiryRecords: { select: { createdAt: true, status: true, fulfillmentState: true, channel: true, product: { select: productSelect } } },
-      tryOnRecords: { select: { createdAt: true, confirmedAt: true, fulfillmentState: true, product: { select: productSelect } } },
-      storeTransactions: { select: { soldAt: true, total: true, currency: true, externalRef: true, items: { select: { quantity: true, recommended: true, product: { select: productSelect } } } } },
       feedbackRecords: { select: { rating: true, subject: true, createdAt: true } },
     },
   });
@@ -238,11 +235,9 @@ export async function customerDetail(scope: StaffScope, id: string) {
       items: run.items.map((item) => ({ rank: item.rank, reason: item.reason, ...product(item.product), clicked: clicked.includes(item.product.sku) })),
     })),
     inquiries: session.productInquiryRecords.map((i) => ({ time: jakartaTime(i.createdAt), state: i.fulfillmentState.toLowerCase(), channel: i.channel.replace("_", " "), ...product(i.product) })),
-    tryOns: session.tryOnRecords.map((t) => ({ time: jakartaTime(t.createdAt), confirmed: Boolean(t.confirmedAt), state: t.fulfillmentState.toLowerCase(), ...product(t.product) })),
-    purchases: session.storeTransactions.map((t) => ({
-      time: jakartaTime(t.soldAt), total: Number(t.total), currency: t.currency, reference: t.externalRef,
-      items: t.items.map((i) => ({ quantity: i.quantity, recommended: i.recommended, ...product(i.product) })),
-    })),
+    shownToStaff: session.interactionEventRecords
+      .filter((e) => e.name === "staff_card_shown" && e.product)
+      .map((e) => ({ time: jakartaTime(e.occurredAt), sku: e.product!.sku, name: e.product!.name })),
     feedback: session.feedbackRecords.map((f) => ({ rating: f.rating, subject: f.subject.replaceAll("_", " "), time: jakartaTime(f.createdAt) })),
     timeline: session.interactionEventRecords.map((e) => ({
       time: jakartaTime(e.occurredAt),

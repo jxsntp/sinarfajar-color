@@ -2,7 +2,7 @@
 
 **Type:** implementation case study, no pre-launch baseline. It shows what was built, how customers used it and what we learned. It does not claim the kiosk caused a change in sales.
 
-**Working title:** *From walk-past to try-on: a free color analysis as the opening line of a jewelry conversation*
+**Working title:** *From walk-past to counter: a free color analysis as the opening line of a jewelry conversation*
 
 **Research question:** Does a free, privacy-first color analysis on a mall-facing screen turn passing traffic into qualified jewelry conversations?
 
@@ -34,7 +34,7 @@ The kiosk never sells. It gives something away, and the jewelry follows on the c
 2. **Analyse:** the camera narrows the 16 seasons to a shortlist on the kiosk itself; the customer confirms one by comparing color drapes.
 3. **Hand off:** a QR code moves the result to the customer's phone. The kiosk never shows products.
 4. **Discover:** the phone ranks the catalog by season, gold, face shape, style and occasion, with a short explanation for each piece.
-5. **Talk:** the customer asks staff in store, requests a try-on, or asks to be contacted later on WhatsApp. Staff can scan the customer's QR to see their season and picks.
+5. **Talk:** the customer taps **Show staff** and turns the phone to a staff member, or asks to be contacted later on WhatsApp. No tickets or forms in the store.
 
 *Visuals:* pitch screenshots 1–6 and a one-line flow diagram.
 
@@ -42,8 +42,8 @@ The kiosk never sells. It gives something away, and the jewelry follows on the c
 
 - **Privacy by design.** No photos or face measurements are stored. Only the season, palette, gold, estimated face shape and method version are kept. Reports carry no names; contact details exist only if the customer registers.
 - **Rules decide, AI explains.** Recommendations are ranked by transparent rules that staff can explain. AI only writes the personal explanation, is fact-checked against the product data, and only runs when the customer asks on the phone.
-- **Staff are part of the product.** Requests land in a staff queue with response timing, and staff record "Bought it / Didn't buy" in two taps.
-- **Measured end to end.** Each step from kiosk to purchase outcome is tracked, so drop-off is visible.
+- **Staff are part of the product, without extra admin.** The in-store signal comes from the customer's own tap, so measuring engagement never depends on staff logging tickets.
+- **Measured end to end.** Each step from kiosk to the staff conversation is tracked, so drop-off is visible. Sales stay in the store's own system.
 
 ## 4. What happened (2–3 pages, the core)
 
@@ -55,8 +55,8 @@ The kiosk never sells. It gives something away, and the jewelry follows on the c
 | Engagement | Sessions reaching a color result | Customer sessions: `Season`, `Result source` |
 | Handoff | QR scanned | Customer sessions: `QR scanned` |
 | Intent | Phone registered; recommendation clicks | Customer sessions: `Phone registered`, `Product clicks` |
-| Conversation | In-store inquiries, follow-ups, try-ons | Requests and outcomes |
-| Outcome | "Bought it" after a completed request | Requests and outcomes: `Outcome` |
+| Conversation | Showed staff a piece (staff engagement rate) | Customer sessions: `Shown to staff` |
+| Follow-up | "Contact me later" requests and time to contact | Requests and outcomes |
 | Satisfaction | 1–10 recommend score; color fit yes/no | Survey answers; Customer sessions |
 
 Present it as a funnel chart with counts and step-to-step rates. Call out the biggest drop and discuss why.
@@ -70,9 +70,10 @@ All from the **Customer sessions** export unless noted:
 - **Staff-assisted vs. self-started sessions** (`Staff assisted`).
 - **Camera vs. draping agreement:** how often customers kept the camera's season (`Camera vs draping`). A finding in its own right.
 - **Time to QR scan:** do people scan on the spot or later (`Minutes to QR scan`).
-- **Staff response time vs. outcome:** do faster acknowledgements lead to more purchases (Requests and outcomes: `Minutes to acknowledge`, `Outcome`).
+- **Follow-up speed:** how quickly staff contact customers who leave (Requests and outcomes: `Minutes to contact`).
+- **Sales context:** if Sinar Fajar shares daily sales from its own system, set them beside daily staff engagement (context, not attribution).
 - **Season, gold and face-shape mix:** which profiles appear, and whether outcomes differ.
-- **Top products:** most clicked, most tried, most bought (Product performance).
+- **Top products:** most clicked and most shown to staff (Product performance).
 
 ### 4.3 Customer voice
 
@@ -117,7 +118,7 @@ Turn the missing baseline into the next step:
 - [ ] Get Sinar Fajar's written permission to publish their name and figures (or agree to percentages only).
 
 **During the pilot**
-- [ ] Staff record "Bought it / Didn't buy" on every completed request.
+- [ ] Staff mark each follow-up as contacted.
 - [ ] Note anything unusual by date (promotions, holidays, kiosk downtime) so dips can be explained.
 - [ ] Collect customer quotes with permission.
 
@@ -134,7 +135,7 @@ All are CSV files from **Dashboard → Exports and logs** for the selected dates
 |---|---|---|
 | Customer sessions | Kiosk visit | The funnel, comparisons within the pilot, season and face-shape mix |
 | Event log | Tracked event | Detailed timing and drop-off points |
-| Requests and outcomes | Inquiry, follow-up or try-on | Response times, conversion to "Bought it" |
+| Requests and outcomes | "Contact me later" follow-up | Time to contact |
 | Survey answers | Answer | Recommend score and ratings |
 | All KPI metrics | Metric | Headline numbers with numerators and denominators |
 | Daily counts | Day | Trend charts |

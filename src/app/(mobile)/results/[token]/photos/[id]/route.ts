@@ -2,7 +2,6 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { reportScope } from "@/domains/sessions/service";
-import { isRegistered } from "@/domains/sessions/registration";
 import { photoUrl } from "@/domains/catalog/photo";
 
 const mediaTypes: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
@@ -17,7 +16,6 @@ export async function GET(_req: Request, context: { params: Promise<{ token: str
   if (!token.startsWith("report_") || !z.uuid().safeParse(id).success) return new Response(null, { status: 404, headers });
   try {
     const session = await reportScope(token);
-    if (!(await isRegistered(session))) return new Response(null, { status: 404, headers });
     const item = await db.photoCatalogItem.findFirst({
       where: { id, organizationId: session.organizationId, storeId: session.storeId, state: "PUBLISHED" },
       select: { storagePath: true },

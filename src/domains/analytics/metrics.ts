@@ -92,7 +92,7 @@ export const eventNames = {
   click: ["recommended_product_clicked"],
   detail: ["product_detail_viewed"],
   inquiry: ["product_inquiry_requested"],
-  tryOn: ["tryon_confirmed"],
+  staffCard: ["staff_card_shown"],
   return: ["report_revisited"],
   save: ["results_saved"],
   share: ["report_share_initiated"],
@@ -105,7 +105,7 @@ const productEvents = new Set<EventKind>([
   "click",
   "detail",
   "inquiry",
-  "tryOn",
+  "staffCard",
 ]);
 function matchesEvent(
   session: SessionFact,
@@ -115,12 +115,7 @@ function matchesEvent(
 ) {
   if (!(eventNames[kind] as readonly string[]).includes(event.name))
     return false;
-  if (
-    kind === "tryOn"
-      ? event.channel !== "STAFF"
-      : productEvents.has(kind) && event.channel !== "MOBILE"
-  )
-    return false;
+  if (productEvents.has(kind) && event.channel !== "MOBILE") return false;
   if (kind === "generated" || kind === "activation") {
     return (
       event.channel === "MOBILE" &&
@@ -196,14 +191,7 @@ export function summarize(
     hasClickWithImpression(s, productIds),
   ).length;
   const inquiry = rows.filter((s) => has(s, "inquiry", productIds)).length;
-  const tryOns = rows.filter((s) => has(s, "tryOn", productIds)).length;
-  const qualifyingSale = (s: SessionFact) =>
-    s.sales.some(
-      (sale) =>
-        sale.counted &&
-        (!productIds ||
-          sale.items.some((item) => productIds.has(item.productId))),
-    );
+  const shown = rows.filter((s) => has(s, "staffCard", productIds)).length;
   const attempts = rows.flatMap((s) => s.runs.flatMap((run) => run.attempts));
   const unknownCosts = attempts.filter(
     (attempt) => attempt.cost === null,
@@ -221,7 +209,6 @@ export function summarize(
       .map((f) => f.rating),
   );
   const opensWith = (kind: EventKind) => matchingCount(rows, "open", kind);
-  const financeMissing = "Purchase outcomes unavailable for this cohort";
   const occurredAfter = (
     session: SessionFact,
     first: EventKind,
@@ -314,53 +301,24 @@ export function summarize(
       context.verifiedContent,
       "Independent verification is unavailable",
     ),
-    count("Product inquiry sessions", inquiry),
+    // In-store engagement: the customer showed staff a piece on their phone (2026-12-15).
+    count("Shown-to-staff sessions", shown),
     rate(
-      "Mobile inquiry rate",
-      rows.filter((s) => has(s, "open") && has(s, "inquiry", productIds))
-        .length,
-      opens,
-    ),
-    count("Physical try-on sessions", tryOns),
-    rate(
-      "Inquiry-to-try-on",
-      rows.filter((s) => occurredAfter(s, "inquiry", "tryOn")).length,
-      inquiry,
+      "Staff engagement",
+      rows.filter((s) => has(s, "complete") && has(s, "staffCard", productIds)).length,
+      completed,
     ),
     rate(
-      "Recommendation-to-inquiry",
-      rows.filter((s) => occurredAfter(s, "impression", "inquiry")).length,
+      "Recommendation-to-staff",
+      rows.filter((s) => occurredAfter(s, "impression", "staffCard")).length,
       impressions,
     ),
-    count(
-      "Attributed purchase sessions",
-      context.salesAvailable ? rows.filter(qualifyingSale).length : null,
-      financeMissing,
+    count("Follow-up request sessions", inquiry),
+    rate(
+      "Follow-up request rate",
+      rows.filter((s) => has(s, "open") && has(s, "inquiry", productIds)).length,
+      opens,
     ),
-    context.salesAvailable
-      ? rate(
-          "Try-on-to-purchase",
-          rows.filter((s) =>
-            s.events.some(
-              (e) =>
-                e.name === "tryon_confirmed" &&
-                e.channel === "STAFF" &&
-                (!productIds ||
-                  (!!e.productId && productIds.has(e.productId))) &&
-                s.sales.some(
-                  (sale) =>
-                    sale.counted &&
-                    sale.at >= e.at &&
-                    (!productIds ||
-                      sale.items.some(
-                        (item) => item.productId === e.productId,
-                      )),
-                ),
-            ),
-          ).length,
-          tryOns,
-        )
-      : count("Try-on-to-purchase", null, financeMissing, "rate"),
     count(
       "Customer satisfaction",
       mean(csats),
@@ -407,7 +365,6 @@ export function summarize(
     ),
     unknownProviderCosts: unknownCosts,
     missingFootfall: context.visitors === null,
-    missingVerifiedSales: !context.salesAvailable,
     initiatedAIWithoutActivation: rows.flatMap((s) =>
       s.runs.filter(
         (r) =>
@@ -431,7 +388,6 @@ export type ProductDimension = {
 export function productIntelligence(
   rows: SessionFact[],
   catalog: ProductDimension[],
-  salesAvailable: boolean,
 ) {
   const empty = () => ({
     recommended: 0,
@@ -439,10 +395,8 @@ export function productIntelligence(
     impressions: 0,
     clicks: 0,
     inquiries: 0,
-    tryOns: 0,
-    purchased: 0,
+    shownToStaff: 0,
     afterRecommendation: 0,
-    inquiryTryOn: 0,
   });
   const products = new Map(
     catalog.map((product) => [product.id, { ...product, ...empty() }]),
@@ -507,9 +461,8 @@ export function productIntelligence(
     for (const event of session.events) {
       if (!event.productId || !products.has(event.productId)) continue;
       const p = product(event.productId);
-      if (event.channel === "STAFF" && event.name === "tryon_confirmed")
-        p.tryOns = 1;
       if (event.channel !== "MOBILE") continue;
+      if (event.name === "staff_card_shown") p.shownToStaff = 1;
       if (event.name === "product_detail_viewed") p.viewed = 1;
       if (event.name === "product_inquiry_requested") p.inquiries = 1;
       if (
@@ -542,12 +495,6 @@ export function productIntelligence(
         p.impressions = 1;
         p.clicks = Math.max(p.clicks, row.clicks);
       }
-    for (const sale of session.sales)
-      if (sale.counted)
-        for (const item of sale.items) {
-          if (item.recommended && products.has(item.productId))
-            product(item.productId).purchased = 1;
-        }
     const touched = {
       brand: new Map<string, ReturnType<typeof empty>>(),
       category: new Map<string, ReturnType<typeof empty>>(),
@@ -563,19 +510,6 @@ export function productIntelligence(
               (x) =>
                 x.channel === "MOBILE" &&
                 x.name === "product_inquiry_requested" &&
-                x.at >= e.at,
-            ),
-        ),
-      );
-      p.inquiryTryOn = Number(
-        related.some(
-          (e) =>
-            e.channel === "MOBILE" &&
-            e.name === "product_inquiry_requested" &&
-            related.some(
-              (x) =>
-                x.channel === "STAFF" &&
-                x.name === "tryon_confirmed" &&
                 x.at >= e.at,
             ),
         ),
@@ -610,22 +544,15 @@ export function productIntelligence(
       recommended: p.recommended,
       views: p.viewed,
       inquiries: p.inquiries,
-      tryOns: p.tryOns,
-      purchases: salesAvailable ? p.purchased : null,
+      shownToStaff: p.shownToStaff,
     }));
   return {
     products: result.map((p) => ({
       ...p,
-      purchased: salesAvailable ? p.purchased : null,
-      lowConversion:
-        salesAvailable &&
-        p.impressions >= 10 &&
-        p.purchased / p.impressions < 0.1,
       ctr: p.impressions ? p.clicks / p.impressions : null,
       recommendationToInquiry: p.impressions
         ? p.afterRecommendation / p.impressions
         : null,
-      inquiryToTryOn: p.inquiries ? p.inquiryTryOn / p.inquiries : null,
     })),
     ranked: [...ranked.values()].map((r) => ({
       ...r,
