@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const response = await endpoint("analytics.export", async () => {
     const query = Object.fromEntries(params);
     const section = z
-      .enum(["kpis", "daily", "product", "ranked", "controls", "quality", "experiments"])
+      .enum(["kpis", "daily", "product", "ranked", "controls", "quality"])
       .parse(query.section ?? "kpis");
     delete query.section;
     const staff = await currentStaff("dashboard");
@@ -83,39 +83,6 @@ export async function GET(req: Request) {
         csvRow(["Check", "Value"]),
         ...Object.entries(report.diagnostics).map(([key, value]) =>
           csvRow([key, String(value)]),
-        ),
-      ].join("\r\n");
-    if (section === "experiments")
-      return [
-        csvRow([
-          "Experiment",
-          "Version",
-          "Outcome",
-          "Baseline success",
-          "Baseline n",
-          "Treatment success",
-          "Treatment n",
-          "Absolute difference",
-          "Relative uplift",
-          "95% lower",
-          "95% upper",
-        ]),
-        ...report.experiments.flatMap((e) =>
-          e.outcomes.map((o) =>
-            csvRow([
-              e.name,
-              e.version,
-              o.key,
-              o.baseline.successes,
-              o.baseline.total,
-              o.treatment.successes,
-              o.treatment.total,
-              o.absolute,
-              o.uplift,
-              o.interval?.[0],
-              o.interval?.[1],
-            ]),
-          ),
         ),
       ].join("\r\n");
     return [

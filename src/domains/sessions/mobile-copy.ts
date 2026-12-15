@@ -49,18 +49,19 @@ export const mobileCopy = {
     tryon: "Minta coba di toko",
     later: "Minta dihubungi nanti",
     email: "Email untuk tindak lanjut",
+    contactBy: "Hubungi saya lewat",
+    whatsapp: "WhatsApp (nomor yang Anda daftarkan)",
+    byEmail: "Email",
     send: "Kirim permintaan",
     success: "Permintaan tersimpan.",
     failure: "Permintaan gagal. Coba lagi.",
-    laterOnly: "Sesi toko sudah berakhir. Pilih tindak lanjut melalui email.",
+    laterOnly: "Sesi toko sudah berakhir. Pilih minta dihubungi nanti.",
     feedback: "Beri penilaian",
     rating: "Penilaian",
     marketing: "Preferensi pemasaran",
     optIn: "Izinkan pemasaran",
     optOut: "Cabut izin pemasaran",
     updated: "Pilihan tersimpan.",
-    checkout: "Buat kode kasir",
-    checkoutHint: "Tunjukkan kode terpisah ini kepada kasir dalam 15 menit.",
     social: "Kunjungi media sosial Sinar Fajar",
   },
   en: {
@@ -114,20 +115,34 @@ export const mobileCopy = {
     tryon: "Request an in-store try-on",
     later: "Request a follow-up later",
     email: "Email for follow-up",
+    contactBy: "Contact me by",
+    whatsapp: "WhatsApp (your registered number)",
+    byEmail: "Email",
     send: "Send request",
     success: "Request saved.",
     failure: "The request could not be saved. Try again.",
-    laterOnly: "The store session has ended. Choose email follow-up.",
+    laterOnly: "The store session has ended. Choose a follow-up later.",
     feedback: "Rate your experience",
     rating: "Rating",
     marketing: "Marketing preferences",
     optIn: "Allow marketing",
     optOut: "Withdraw marketing permission",
     updated: "Preference saved.",
-    checkout: "Create cashier code",
-    checkoutHint: "Show this separate code to your cashier within 15 minutes.",
     social: "Visit Sinar Fajar on social media",
   },
 };
 export const mobileText = (locale: string) =>
   mobileCopy[locale === "en-US" ? "en" : "id"];
+
+const goldNames = {
+  id: { yellow: "Emas kuning", rose: "Emas rose", white: "Emas putih" },
+  en: { yellow: "Yellow gold", rose: "Rose gold", white: "White gold" },
+} as const;
+
+/** Shows a catalog gold tag ("yellow", "Rose gold", ...) in the customer's language. */
+export function goldName(value: string | null | undefined, locale: string) {
+  if (!value) return "";
+  const key = value.trim().toLowerCase().replace(/\s*gold$/, "").replace(/^emas\s*/, "");
+  const names = locale === "en-US" ? goldNames.en : goldNames.id;
+  return key in names ? names[key as keyof typeof names] : value;
+}

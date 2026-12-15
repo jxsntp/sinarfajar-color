@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { RetailScanner } from "@/components/retail-scanner";
 import { operationError, operationsRequest } from "@/lib/operations-client";
 import type { customerRequests } from "@/domains/inquiries/queue";
-import { Cashier } from "./cashier";
 
 type Queue = Awaited<ReturnType<typeof customerRequests>>;
 type Request = Queue["requests"][number];
@@ -188,6 +187,13 @@ export function StaffQueue({
           {request.contactEmail && (
             <p>Follow-up email {request.contactEmail}</p>
           )}
+          {request.whatsapp && (
+            <p>
+              <a className="text-button" href={request.whatsapp} target="_blank" rel="noopener noreferrer" data-track="queue-whatsapp">
+                Message on WhatsApp
+              </a>
+            </p>
+          )}
           {request.customerConfirmed && <p>Customer confirmed the try-on.</p>}
           {request.assigned !== "open" && (
             <p>
@@ -220,6 +226,24 @@ export function StaffQueue({
                 ))}
             </div>
           )}
+          {request.outcome === "open" && request.assigned !== "other" && (
+            <div className="controls" aria-label="Purchase outcome">
+              <span>Did the customer buy it?</span>
+              {([true, false] as const).map((bought) => (
+                <Button
+                  key={String(bought)}
+                  disabled={busy}
+                  onClick={() =>
+                    void send({ action: "outcome", id: request.id, kind: request.kind, bought })
+                  }
+                >
+                  {bought ? "Bought it" : "Didn't buy"}
+                </Button>
+              ))}
+            </div>
+          )}
+          {request.outcome === "bought" && <p><strong>Bought</strong></p>}
+          {request.outcome === "not_bought" && <p><strong>Didn&apos;t buy</strong></p>}
           {request.kind === "tryon" &&
             request.state === "READY" &&
             request.assigned === "you" && (
@@ -253,7 +277,6 @@ export function StaffQueue({
           ))}
         </select>
       </label>
-      <Cashier key={storeId} storeId={storeId} />
       <details>
         <summary>Record a staff try-on</summary>
         <ScanInput key={storeId} send={send} />
@@ -261,16 +284,6 @@ export function StaffQueue({
       <p role="status">{error || actionStatus}</p>
       {queue && (
         <>
-          {queue.alerts.length > 0 && (
-            <section>
-              <h2>Store alerts</h2>
-              <ul className="ops-alerts">
-                {queue.alerts.map((alert) => (
-                  <li key={alert.id}>{alert.message}</li>
-                ))}
-              </ul>
-            </section>
-          )}
           {(["in_store", "later", "staff"] as const).map((channel) => {
             const records = queue.requests.filter(
               (request) => request.channel === channel,

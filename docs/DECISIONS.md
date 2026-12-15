@@ -199,3 +199,36 @@ This supersedes the 2026-11-27 rule that no face-shape label or jewelry rule is 
 - **Rule (`src/domains/recommendations/face-fit.ts`):** the usual stylist rule of balance on the product's standard attributes (jenis, bentuk, arah bentuk). Round faces favor vertical pieces, drops and pendants; long faces favor horizontal pieces, studs, hoops and collars; square faces favor curved shapes; heart faces favor teardrops and drops; oval faces get no adjustment. Rings and bracelets are unaffected. Weight `face`, default 2, equal to season fit and below style and occasion. The best reason line explains it ("Its long, vertical line balances the soft width of your face.").
 - **Customer view:** the phone report says "Estimated face shape from the camera: …" and that it is used to pick earrings and necklaces. AI explanations may mention the shape only as an estimate.
 - **Caveats:** face-shape jewelry rules are a stylist convention, not a measured outcome, and a single front-facing webcam reading is approximate (hair over the forehead and head turn shift it).
+
+## 2026-12-14 — In-store requests do not require recorded stock
+
+Context: recommendations stopped using stock and price on 2026-12-12, but phone inquiries and try-on requests still required verified stock at the session's store, so every in-store "ask staff" and try-on request failed with `product_unavailable` while no stock is recorded.
+
+Decision: a phone inquiry or try-on only requires that the product was in the customer's completed recommendation run and is not archived. Staff confirm availability in person. The 2-hour in-store window and the later-contact email rule are unchanged.
+
+Consequence: staff can receive requests for pieces that are not on hand; the card still shows the cabinet location when one is recorded.
+
+## 2026-12-14 — The store TV is landscape; the SF sunburst is the logo
+
+Supersedes the screen target in "2026-12-11 — The kiosk targets a portrait TV": the large screen will be mounted landscape. The portrait layout stays for any portrait screen.
+
+- **Landscape TV first.** On landscape screens wider than 900 px the kiosk sizes type from the screen height with no upper cap (`font-size: max(13px, 2.05vh)`; `1.85vh` on screens 800 px tall or less), so a 1920×1080 and a 4K TV at 1x render alike. The logo and the QR code are larger than in the laptop layout (QR `34vh`). Every step fits one screen without scrolling at 1920×1080, 1366×768, 1280×720 and 1080×1920.
+- **Logo.** The client's SF sunburst mark (`public/brand/sinar-fajar-mark.webp`, trimmed with a transparent background) appears beside the "Sinar Fajar Signature" wordmark on the kiosk and phone pages, beside the name in the staff header and on the sign-in page, and as the browser icon (`src/app/icon.png`). It is configured per organization (`markFor` in `branding.ts`), so other clients keep their own branding.
+
+## 2026-12-14 — Logo only, and no platform name in visible text
+
+- Customer and staff pages show the SF sunburst mark alone, with no "Sinar Fajar" or "Signature" text beside it. The mark's alt text carries the name for screen readers. Organizations without a mark still show their name.
+- No visible text names "Inaura Retail Intelligence". Every page carries `author`, `creator` and `publisher` metadata of "Inaura Research Labs" (`src/app/layout.tsx`). Internal identifiers (cookie names, signing headers) are unchanged.
+
+## 2026-12-14 — Remove the AI laboratory, A/B experiments, POS sales matching and store alerts
+
+**Decision:** With rules deciding every ranking, the AI laboratory (prompt versions, reviewed cases, model comparisons) and the A/B experiment setup had nothing left to test, so both are removed. The explanation model stays an environment setting (`OPENROUTER_EXPLAIN_MODEL`, `OPENROUTER_EXPLAIN_PROVIDER`). Prices and stock are not tracked, so POS sales ingestion, the phone's cashier code, the cashier QR link and sales reconciliation are removed too. In their place, staff record each completed in-store request's outcome in the staff queue: **Bought it** (a price-free `staff` sale linked to the session) or **Didn't buy** (an event). Store alerts are removed: their n8n delivery was never turned on, and the queue already shows every open request with its wait time. The internal job now only runs retention.
+
+**Consequences:** Revenue and average transaction value KPIs are gone; purchase and try-on-to-purchase conversion come from staff-recorded outcomes. Scanning a product to confirm a try-on no longer needs store stock (it used to fail with `inventory_discrepancy` for every SKU). The database tables (`Experiment`, `ExperimentAssignment`, `EvaluationCase`, `EvaluationResult`, `OperationalAlert`, `SaleAdjustment`) are kept and no longer written; dropping them would need a migration and explicit approval.
+
+## 2026-12-15 — WhatsApp follow-up, staff assist view and the TV idle loop
+
+- **WhatsApp follow-up:** "Request a follow-up later" offers WhatsApp to registered customers and uses the phone number they registered with. The inquiry is stored with status `contact_whatsapp` and no email. Staff get a **Message on WhatsApp** click-to-chat link (`wa.me`, Indonesian `08…` numbers become `628…`) with a prefilled greeting. Nothing is sent automatically: an automated WhatsApp sender (n8n with a WhatsApp Business provider) can be added later. No schema change.
+- **Staff assist view (`/staff/assist`):** staff scan the QR on the customer's phone, or paste the report link, and see the customer's first name, season, palette, best gold, estimated face shape and current jewelry picks. It is a staff-authenticated POST, so the report link never appears in a URL. It does not open the report as the customer: no QR handoff is recorded, nothing is ranked and OpenRouter is never called. Store associates only see reports from their own store. Each view writes an `assist_report_viewed` privacy audit with the staff member's ID.
+- **TV idle loop:** after 45 seconds with nobody touching the kiosk's start screen, full-screen scenes rotate every 7 seconds: a season with its colors, the three benefits, and the free offer. Any touch returns to the start screen without starting a session. With reduced motion only the offer scene shows.
+- **Phone:** catalog gold tags show in the customer's language (`yellow` → "Emas kuning"); the registration heading switches to "Jelajahi perhiasan" right after registering; jewelry categories with no picks are hidden, so rings and bracelets appear once the catalog has them.

@@ -44,8 +44,8 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   ).toBeVisible();
   await page.getByRole("link", { name: "Dashboard" }).click();
   await expect(page.getByRole("heading", { name: "Pilot KPI scorecard" })).toBeVisible();
-  await page.getByRole("link", { name: "AI laboratory" }).click();
-  await expect(page.getByText("Registered experiments")).toBeVisible();
+  // The AI laboratory was removed (2026-12-14).
+  await expect(page.getByRole("link", { name: "AI laboratory" })).toHaveCount(0);
   await page.getByRole("link", { name: "Administration", exact: true }).click();
   await page.getByLabel("Device name").fill("Browser test kiosk");
   await page.getByRole("button", { name: "Register device" }).click();

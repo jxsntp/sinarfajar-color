@@ -14,15 +14,7 @@ import {
 } from "@/domains/operations/workflow";
 import { customerRequests } from "@/domains/inquiries/queue";
 import { operationStore } from "@/domains/operations/store";
-import { refreshWaitAlerts, dispatchAlerts } from "@/domains/operations/alerts";
-import {
-  mockPOSAdapter,
-  posCommand,
-  runPOS,
-} from "@/domains/transactions/adapter";
-import { importTransactions } from "@/domains/transactions/import";
-import { operationalReport } from "@/domains/operations/report";
-import { ingest } from "@/domains/analytics/ingest";
+import { assistView } from "@/domains/operations/assist";
 
 let staff: StaffScope, colleague: StaffScope, foreign: StaffScope;
 let store: { organizationId: string; storeId: string };
@@ -140,14 +132,13 @@ it("routes phone requests to the originating store and allows only one concurren
     where: { id: request.id },
     data: { createdAt: new Date(Date.now() - 11 * 60000) },
   });
-  await refreshWaitAlerts(store);
   const queue = await customerRequests(store, staff.userId);
   expect(
     queue.requests.find((row) => row.id === request.id)?.product.location,
   ).toBe("Cabinet A");
-  expect(queue.alerts.map((alert) => alert.kind)).toEqual(
-    expect.arrayContaining(["NEW_REQUEST", "UNACKNOWLEDGED", "EXCESSIVE_WAIT"]),
-  );
+  expect(queue.requests.find((row) => row.id === request.id)?.outcome).toBeNull();
+  // Store alerts were removed (2026-12-14): a request creates none.
+  expect(await db.operationalAlert.count({ where: store })).toBe(0);
   expect((await customerRequests(otherStore, foreign.userId)).requests).toEqual(
     [],
   );
@@ -170,6 +161,8 @@ it("routes phone requests to the originating store and allows only one concurren
   await expect(
     transition(other, request.id, "inquiry", "PREPARING"),
   ).rejects.toMatchObject({ status: 409 });
+  const outcome = { action: "outcome" as const, id: request.id, kind: "inquiry" as const, bought: true };
+  await expect(requestOperation(owner, outcome)).rejects.toMatchObject({ status: 409 });
   for (const state of ["PREPARING", "READY", "COMPLETED"] as const)
     await transition(owner, request.id, "inquiry", state);
   expect(
@@ -178,8 +171,21 @@ it("routes phone requests to the originating store and allows only one concurren
     }),
   ).toBe(1);
   expect(
-    (await operationalReport(store)).metrics.acknowledgedSeconds,
-  ).toBeGreaterThan(600);
+    (await customerRequests(store, owner.userId)).requests.find((row) => row.id === request.id)?.outcome,
+  ).toBe("open");
+  await expect(requestOperation(foreign, outcome)).rejects.toMatchObject({ status: 404 });
+  expect(await requestOperation(owner, outcome)).toEqual({ bought: true });
+  await expect(requestOperation(owner, { ...outcome, bought: false })).rejects.toMatchObject({ status: 409 });
+  // "Bought it" is a price-free staff sale linked to the session and its recommended product.
+  const sale = await db.transaction.findFirstOrThrow({
+    where: { sessionId, source: "staff" },
+    include: { items: true },
+  });
+  expect(sale.total.toNumber()).toBe(0);
+  expect(sale.items).toMatchObject([{ quantity: 1, recommended: true }]);
+  expect(
+    (await customerRequests(store, owner.userId)).requests.find((row) => row.id === request.id)?.outcome,
+  ).toBe("bought");
 });
 
 it("matches product barcode or QR and distinguishes staff activity from customer confirmation", async () => {
@@ -226,7 +232,7 @@ it("matches product barcode or QR and distinguishes staff activity from customer
   });
   await expect(
     requestOperation(staff, { action: "scan", sessionId, code: "MISSING-SKU" }),
-  ).rejects.toMatchObject({ status: 409 });
+  ).rejects.toMatchObject({ status: 404 });
   expect(
     await db.tryOn.findFirst({ where: { sessionId, source: "staff" } }),
   ).toBeTruthy();
@@ -235,177 +241,64 @@ it("matches product barcode or QR and distinguishes staff activity from customer
       where: { sessionId, name: "tryon_customer_confirmed" },
     }),
   ).toBe(1);
+  // Stock is not tracked: a scan confirms any active product, even with no inventory row.
+  await db.inventory.deleteMany({ where: { ...store } });
+  const fresh = await journey();
+  await requestOperation(staff, { action: "scan", sessionId: fresh.sessionId, code: barcode });
+  expect(await db.tryOn.count({ where: { sessionId: fresh.sessionId, source: "staff" } })).toBe(1);
+  expect(await requestOperation(staff, { action: "outcome", id: row.id, kind: "tryon", bought: false })).toEqual({ bought: false });
   expect(
-    await db.operationalAlert.count({
-      where: { ...store, kind: "INVENTORY_DISCREPANCY" },
-    }),
-  ).toBe(1);
+    (await customerRequests(store, staff.userId)).requests.find((request) => request.id === row.id)?.outcome,
+  ).toBe("not_bought");
+  expect(await db.transaction.count({ where: { sessionId } })).toBe(0);
 });
 
-it("links one idempotent sale, tracks exact adjustments and reconciles CSV references", async () => {
+it("sends WhatsApp follow-ups to the registered number and shows staff a WhatsApp link", async () => {
   const { token, sessionId, runId } = await journey();
-  await ingest(token, {
-    event: {
-      id: randomUUID(),
-      name: "recommendation_impression",
-      runId,
-      sku,
-      rank: 1,
-      occurredAt: new Date(),
-    },
-  });
-  const checkout = await submitCustomerAction(token, { action: "checkout" });
-  if (!("code" in checkout) || !checkout.code)
-    throw new Error("Missing cashier code");
-  const externalRef = "RECEIPT-" + randomUUID();
-  const soldAt = new Date().toISOString();
-  const sale = posCommand.parse({
-    type: "sale",
-    soldAt,
-    externalRef,
-    currency: "IDR",
-    total: "125.30",
-    checkoutCode: checkout.code,
-    lines: [
-      { sku, quantity: 1, unitPrice: "100.25" },
-      { sku: otherSku, quantity: 1, unitPrice: "25.05" },
-    ],
-  });
-  const results = await Promise.all([
-    runPOS(mockPOSAdapter, store, sale),
-    runPOS(mockPOSAdapter, store, sale),
-  ]);
-  expect(
-    results.map((result) => "duplicate" in result && result.duplicate).sort(),
-  ).toEqual([false, true]);
-  const row = await db.transaction.findFirstOrThrow({
-    where: { ...store, externalRef },
-    include: { items: { include: { product: true } } },
-  });
-  expect(row).toMatchObject({
-    sessionId,
-    attribution: "rules_assisted",
-    duplicateCount: 1,
-  });
-  expect(row.items.find((item) => item.product.sku === sku)?.recommended).toBe(
-    true,
-  );
-  expect(
-    row.items.find((item) => item.product.sku === otherSku)?.recommended,
-  ).toBe(false);
-  expect(
-    await db.interactionEvent.count({
-      where: { sessionId, name: "purchase_completed" },
-    }),
-  ).toBe(1);
+  // WhatsApp needs a registered phone number.
   await expect(
-    runPOS(
-      mockPOSAdapter,
-      otherStore,
-      posCommand.parse({
-        type: "link",
-        externalRef,
-        checkoutCode: checkout.code,
-      }),
-    ),
-  ).rejects.toMatchObject({ status: 404 });
-  const refund = posCommand.parse({
-    type: "refund",
-    externalRef,
-    adjustmentRef: "REF-1",
-    occurredAt: new Date().toISOString(),
-    amount: "20.10",
+    submitCustomerAction(token, { action: "inquiry", sku, runId, mode: "later", contact: "whatsapp" }),
+  ).rejects.toMatchObject({ code: "contact_required" });
+  await db.customerRegistration.create({
+    data: { organizationId: store.organizationId, sessionId, name: "Sari Dewi", email: "sari@example.test", phone: "0811-555-0123" },
   });
-  await runPOS(mockPOSAdapter, store, refund);
-  expect(await runPOS(mockPOSAdapter, store, refund)).toMatchObject({
-    duplicate: true,
-  });
-  await runPOS(
-    mockPOSAdapter,
-    store,
-    posCommand.parse({
-      type: "cancel",
-      externalRef,
-      adjustmentRef: "CANCEL-1",
-      occurredAt: new Date().toISOString(),
-    }),
-  );
-  const csvRef = "CSV-" + randomUUID();
-  const csv =
-    "type,externalRef,occurredAt,currency,total,sku,quantity,unitPrice\nsale," +
-    csvRef +
-    "," +
-    soldAt +
-    ",IDR,100.25," +
-    sku +
-    ",1,100.25";
-  expect((await importTransactions(store, csv, false))[0].outcome).toBe(
-    "parsed",
-  );
-  expect((await importTransactions(store, csv, true))[0].outcome).toBe(
-    "recorded",
-  );
-  expect((await importTransactions(store, csv, true))[0].outcome).toBe(
-    "duplicate",
-  );
-  const report = await operationalReport(store, [csvRef, "MISSING-REFERENCE"]);
-  expect(report.missing).toEqual(["MISSING-REFERENCE"]);
-  expect(
-    report.transactions.find((item) => item.externalRef === externalRef),
-  ).toMatchObject({ status: "cancelled", net: "0.00" });
-  expect(
-    report.transactions.find((item) => item.externalRef === csvRef),
-  ).toMatchObject({ attribution: "unattributed" });
-  expect(() =>
-    posCommand.parse({ type: "link", externalRef, checkoutCode: token }),
-  ).toThrow();
+  await submitCustomerAction(token, { action: "inquiry", sku, runId, mode: "later", contact: "whatsapp" });
+  const inquiry = await db.productInquiry.findFirstOrThrow({ where: { sessionId } });
+  expect(inquiry).toMatchObject({ channel: "later", status: "contact_whatsapp", contactEmail: null });
+  const row = (await customerRequests(store, staff.userId)).requests.find((r) => r.id === inquiry.id);
+  expect(row?.whatsapp).toMatch(/^https:\/\/wa\.me\/628115550123\?text=/);
+  expect(decodeURIComponent(row!.whatsapp!.split("text=")[1])).toContain("Sari Dewi");
+  // Email follow-ups still work and carry no WhatsApp link.
+  const other = await journey();
+  await submitCustomerAction(other.token, { action: "inquiry", sku, runId: other.runId, mode: "later", email: "later@example.test" });
+  const emailed = await db.productInquiry.findFirstOrThrow({ where: { sessionId: other.sessionId } });
+  expect(emailed).toMatchObject({ status: "contact_later", contactEmail: "later@example.test" });
+  expect((await customerRequests(store, staff.userId)).requests.find((r) => r.id === emailed.id)?.whatsapp).toBeNull();
 });
 
-it("applies ordered inventory snapshots and keeps alerts retryable when n8n fails", async () => {
-  const observedAt = new Date().toISOString();
-  const snapshot = posCommand.parse({
-    type: "inventory",
-    observedAt,
-    items: [{ sku, onHand: 8 }],
+it("shows staff a customer's season and picks from their report QR without opening it as the customer", async () => {
+  const { token, sessionId } = await journey();
+  await db.customerRegistration.create({
+    data: { organizationId: store.organizationId, sessionId, name: "Rina Kusuma", email: "rina@example.test", phone: "+62 812 000 1111" },
   });
-  expect(await runPOS(mockPOSAdapter, store, snapshot)).toEqual({ updated: 1 });
-  expect(await runPOS(mockPOSAdapter, store, snapshot)).toEqual({ updated: 0 });
-  const older = posCommand.parse({
-    type: "inventory",
-    observedAt: new Date(Date.parse(observedAt) - 1000).toISOString(),
-    items: [{ sku, onHand: 1 }],
-  });
-  expect(await runPOS(mockPOSAdapter, store, older)).toEqual({ updated: 0 });
-  vi.stubEnv(
-    "OPS_N8N_WEBHOOK",
-    "https://automation.example.test/webhook/operations",
-  );
-  const transport = vi.fn(async () => new Response(null, { status: 503 }));
-  const delivery = await dispatchAlerts(store, transport);
-  expect(delivery.failed).toBeGreaterThan(0);
-  expect(
-    await db.operationalAlert.count({
-      where: {
-        ...store,
-        kind: "INVENTORY_DISCREPANCY",
-        deliveredAt: null,
-        attempts: { gt: 0 },
-      },
-    }),
-  ).toBe(1);
-  expect((await dispatchAlerts(store, transport)).failed).toBe(0);
+  const view = await assistView(staff, "https://color.example.test/results/" + token);
+  expect(view.sessionId).toBe(sessionId);
+  expect(view.firstName).toBe("Rina");
+  expect(view.picks.map((pick) => pick.sku)).toContain(sku);
+  // A staff scan is not the customer's QR handoff, and every view is audited.
+  expect((await db.mobileReportToken.findFirstOrThrow({ where: { sessionId } })).handedOffAt).not.toBeNull();
+  expect(await db.privacyAudit.count({ where: { organizationId: store.organizationId, actorId: staff.userId, action: "assist_report_viewed" } })).toBeGreaterThan(0);
+  // The bare token works too; another store's associate and unknown codes get nothing.
+  expect((await assistView(staff, token)).sessionId).toBe(sessionId);
+  await expect(assistView(foreign, token)).rejects.toMatchObject({ code: "store_unavailable" });
+  await expect(assistView(staff, "https://color.example.test/results/" + "x".repeat(43))).rejects.toMatchObject({ code: "report_unavailable" });
+  await expect(assistView(staff, "not a report")).rejects.toMatchObject({ code: "report_unavailable" });
 });
 
-it("distinguishes an AI-assisted sale and keeps a verified receipt when its code cannot be matched", async () => {
-  const { token, sessionId, runId } = await journey();
-  await db.recommendationRun.update({ where: { id: runId }, data: { strategy: "openrouter" } });
-  await ingest(token, { event: { id: randomUUID(), name: "recommendation_impression", runId, sku, rank: 1, occurredAt: new Date() } });
-  const checkout = await submitCustomerAction(token, { action: "checkout" });
-  if (!("code" in checkout) || !checkout.code) throw new Error("Missing cashier code");
-  const externalRef = "AI-RECEIPT-" + randomUUID();
-  const sale = posCommand.parse({ type: "sale", soldAt: new Date().toISOString(), externalRef, currency: "IDR", total: "100.25", checkoutCode: issue("checkout"),
-    lines: [{ sku, quantity: 1, unitPrice: "100.25" }] });
-  expect(await runPOS(mockPOSAdapter, store, sale)).toMatchObject({ attribution: "unattributed" });
-  expect(await runPOS(mockPOSAdapter, store, posCommand.parse({ type: "link", externalRef, checkoutCode: checkout.code }))).toEqual({ attribution: "ai_assisted" });
-  expect(await db.transaction.count({ where: { ...store, externalRef, sessionId } })).toBe(1);
+it("does not record a QR handoff when staff scan a report the customer never opened", async () => {
+  const session = await startSession(kiosk);
+  const token = issue("report");
+  await issueReport(session.credential, { profile: "warm", palette: ["#F1D0AA"], reportCredential: token });
+  await assistView(staff, token);
+  expect((await db.mobileReportToken.findFirstOrThrow({ where: { sessionId: session.sessionId } })).handedOffAt).toBeNull();
 });

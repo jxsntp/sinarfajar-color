@@ -9,9 +9,10 @@ import { z } from "zod";
 import Link from "next/link";
 import { brandFor } from "@/domains/organizations/branding";
 import { stylingReason } from "@/domains/recommendations/reason-copy";
-import { mobileText } from "@/domains/sessions/mobile-copy";
+import { goldName, mobileText } from "@/domains/sessions/mobile-copy";
 import { InventoryGuard } from "./inventory-guard";
 import { Inquiry } from "./inquiry";
+import { isRegistered } from "@/domains/sessions/registration";
 export default async function Product({
   params,
   searchParams,
@@ -36,7 +37,7 @@ export default async function Product({
   const result = await readResult(token, run.id);
   const p = result.items.find((item) => item.sku === sku);
   if (!p) notFound();
-  const brand = await brandFor(scope.organizationId);
+  const [brand, registered] = await Promise.all([brandFor(scope.organizationId), isRegistered(scope)]);
   const text = mobileText(brand.locale);
   return (
     <InventoryGuard token={token} baseline={result} sku={sku} price={p.price} currency={p.currency} locale={brand.locale}>
@@ -62,11 +63,11 @@ export default async function Product({
         {[p.brand, p.sku, p.purity].filter(Boolean).join(" · ")}
       </p>
       <p>
-        {p.goldColor} {p.weightGrams && " · " + p.weightGrams + " g"}
+        {[goldName(p.goldColor, brand.locale), p.weightGrams && p.weightGrams + " g"].filter(Boolean).join(" · ")}
       </p>
       <p>{p.gemstones}</p>
       <p>{p.explanation ?? stylingReason(p.reason, brand.locale)}</p>
-      <Inquiry token={token} sku={p.sku} runId={run.id} locale={brand.locale} />
+      <Inquiry token={token} sku={p.sku} runId={run.id} locale={brand.locale} registered={registered} />
     </InventoryGuard>
   );
 }

@@ -61,13 +61,12 @@ const permitted = {
     "ui_interaction",
   ],
   STAFF: ["staff_session_reviewed"],
-  POS: ["pos_session_link_checked"],
+  POS: [] as string[],
 } satisfies Record<Channel, string[]>;
 export function checkProducer(channel: Channel, name: string) {
   if (!permitted[channel].includes(name))
     throw new HttpError(403, "event_not_permitted");
 }
-type ExperimentVersion = { experimentId: string; variant: string; experiment: { version: number } };
 type EventData = {
   id: string;
   name: string;
@@ -86,18 +85,10 @@ export async function writeEvent(
   const { organizationId, id: sessionId } = session;
   // Only ui_interaction names a control, and it always does.
   if ((event.name === "ui_interaction") !== Boolean(event.target)) throw new HttpError(400, "invalid_event_target");
-  // One round trip: lock the session and read the experiment versions the event records.
-  const [locked] = await tx.$queryRaw<{ assignments: ExperimentVersion[] }[]>`
-    SELECT COALESCE((
-      SELECT json_agg(json_build_object('experimentId', a."experimentId", 'variant', a.variant,
-        'experiment', json_build_object('version', e.version)) ORDER BY a."createdAt", a.id)
-      FROM "ExperimentAssignment" a
-      JOIN "Experiment" e ON e.id = a."experimentId" AND e."organizationId" = a."organizationId"
-      WHERE a."organizationId" = s."organizationId" AND a."sessionId" = s.id
-    ), '[]'::json) AS assignments
-    FROM "CustomerSession" s WHERE s.id = ${sessionId}::uuid AND s."organizationId" = ${organizationId}::uuid
+  // Lock the session so duplicate checks and the insert see one consistent order.
+  await tx.$queryRaw`
+    SELECT s.id FROM "CustomerSession" s WHERE s.id = ${sessionId}::uuid AND s."organizationId" = ${organizationId}::uuid
     FOR NO KEY UPDATE OF s`;
-  const assignments = locked?.assignments ?? [];
   if (
     [
       "qr_displayed",
@@ -148,7 +139,6 @@ export async function writeEvent(
       organizationId,
       sessionId,
       channel,
-      experimentVersions: assignments,
     },
     skipDuplicates: true,
   });

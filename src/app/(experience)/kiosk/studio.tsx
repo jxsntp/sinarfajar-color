@@ -20,12 +20,12 @@ import { SeasonCamera, type SeasonReadout } from "./season-camera";
 import { SeasonDrape } from "./season-drape";
 import { AttractShowcase } from "./attract-showcase";
 import { AttractBenefits } from "./attract-benefits";
+import { AttractLoop } from "./attract-loop";
 
 type Session = {
   sessionId: string;
   credential: string;
   expiresAt: string;
-  variant: string;
   station: Station;
   /** The camera station for the season analysis, when this kiosk and origin allow it. */
   trialStation?: Station;
@@ -406,7 +406,10 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
 
         <div className="studio-stage">
           {!session ? (
-            <AttractShowcase teaser={text.teaser} locale={locale} />
+            <>
+              <AttractShowcase teaser={text.teaser} locale={locale} />
+              <AttractLoop copy={text} locale={locale} />
+            </>
           ) : step === "privacy" ? (
             <figure className="season-wheel" style={wheelStyle} aria-hidden>
               <span>16</span>

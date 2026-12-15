@@ -8,6 +8,10 @@ import "@fontsource/cormorant-garamond/500-italic.css";
 import "./globals.css";
 export const metadata: Metadata = {
   title: "Analisis Warna · Sinar Fajar Signature",
+  // Made by Inaura Research Labs: carried in page metadata only, never in visible text.
+  authors: [{ name: "Inaura Research Labs" }],
+  creator: "Inaura Research Labs",
+  publisher: "Inaura Research Labs",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

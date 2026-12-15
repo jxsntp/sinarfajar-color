@@ -9,14 +9,18 @@ export function Inquiry({
   sku,
   runId,
   locale,
+  registered = false,
 }: {
   token: string;
   sku: string;
   runId: string;
   locale: string;
+  registered?: boolean;
 }) {
   const text = mobileText(locale);
   const [choice, setChoice] = useState("inquiry");
+  const [contact, setContact] = useState<"whatsapp" | "email">(registered ? "whatsapp" : "email");
+  const byEmail = choice === "later" && contact === "email";
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   return (
@@ -33,7 +37,8 @@ export function Inquiry({
             sku,
             runId,
             mode: choice === "later" ? "later" : "in_store",
-            email: choice === "later" ? form.get("email") : undefined,
+            ...(choice === "later" ? { contact } : {}),
+            email: byEmail ? form.get("email") : undefined,
           });
           setStatus(text.success);
         } catch (error) {
@@ -60,7 +65,16 @@ export function Inquiry({
           <option value="later">{text.later}</option>
         </select>
       </label>
-      {choice === "later" && (
+      {choice === "later" && registered && (
+        <label>
+          {text.contactBy}
+          <select value={contact} onChange={(event) => setContact(event.target.value as "whatsapp" | "email")}>
+            <option value="whatsapp">{text.whatsapp}</option>
+            <option value="email">{text.byEmail}</option>
+          </select>
+        </label>
+      )}
+      {byEmail && (
         <label>
           {text.email}
           <input

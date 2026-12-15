@@ -44,8 +44,6 @@ export default async function Discover({
       <Link prefetch={false} className="text-button" href={"/results/" + token}>
         {text.report}
       </Link>
-      <h1>{trialRegistered === false ? text.register : text.title}</h1>
-      <p>{trial ? (trialRegistered ? "" : text.registerHint) : text.hint}</p>
       <DiscoveryForm
         token={token}
         locale={brand.locale}

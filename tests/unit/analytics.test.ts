@@ -7,7 +7,6 @@ import {
   type EventFact,
 } from "@/domains/analytics/metrics";
 import { csvRow } from "@/domains/analytics/csv";
-import { compareExperiments, wilson } from "@/domains/experiments/statistics";
 import { financialResult } from "@/domains/analytics/inputs";
 
 const event = (
@@ -34,7 +33,6 @@ const session = (id: string, events: EventFact[]): SessionFact => ({
   runs: [],
   sales: [],
   feedback: [],
-  assignments: [],
 });
 const context = { visitors: 10, verifiedContent: null, salesAvailable: false };
 describe("known analytics data", () => {
@@ -88,7 +86,7 @@ describe("known analytics data", () => {
       numerator: 1,
       denominator: 1,
     });
-    expect(read("Attributed net revenue")?.value).toBeNull();
+    expect(read("Attributed purchase sessions")?.value).toBeNull();
     expect(result.diagnostics.clickWithoutImpression).toBe(1);
   });
   it("deduplicates brand activity across SKUs and uses a matching run impression", () => {
@@ -137,54 +135,19 @@ describe("known analytics data", () => {
     });
     expect(data.products.find((p) => p.sku === "A")?.purchased).toBeNull();
   });
-  it("compares original assignments with mature denominators and Wilson-Newcombe intervals", () => {
-    const assign = (
-      id: string,
-      variant: string,
-      events: EventFact[],
-      at = 0,
-    ) => ({
-      ...session(id, events),
-      assignments: [{ experimentId: "e", variant, at }],
-    });
-    const rows = [
-      assign("a", "B", []),
-      assign("b", "B", [event("product_inquiry_requested")]),
-      assign("c", "C", [
-        event("product_inquiry_requested"),
-        event("recommendation_fallback"),
-      ]),
-      assign("d", "C", [event("product_inquiry_requested")]),
-      assign("e", "C", [], 86400000),
-    ];
-    const [result] = compareExperiments(
-      rows,
-      [
-        {
-          id: "e",
-          name: "mobile-ranking",
-          version: 2,
-          state: "RUNNING",
-          primaryOutcome: "inquiry",
-          observationDays: 1,
-          minimumPerArm: 10,
-        },
-      ],
-      86400001,
-      false,
-    );
-    expect(result.groups[1]).toMatchObject({
-      assigned: 3,
-      mature: 2,
-      fallback: 1,
-    });
-    expect(result.sampleReady).toBe(false);
-    const inquiry = result.outcomes.find(
-      (outcome) => outcome.key === "inquiry",
-    )!;
-    expect(inquiry).toMatchObject({ absolute: 0.5, uplift: 1, primary: true });
-    expect(inquiry.interval![0]).toBeLessThan(0);
-    expect(wilson(0, 0)).toBeNull();
+  it("counts a staff-recorded purchase with no price as a conversion", () => {
+    const confirmed = event("tryon_confirmed", 5, { channel: "STAFF", productId: "one" });
+    const bought = {
+      ...session("bought", [confirmed]),
+      sales: [{ net: 0, counted: true, at: 6, items: [{ productId: "one", recommended: true }] }],
+    };
+    const declined = session("declined", [event("tryon_confirmed", 5, { channel: "STAFF", productId: "one" })]);
+    const result = summarize([bought, declined], { ...context, salesAvailable: true });
+    const read = (label: string) => result.metrics.find((m) => m.label === label);
+    expect(read("Attributed purchase sessions")?.value).toBe(1);
+    expect(read("Try-on-to-purchase")).toMatchObject({ value: 0.5, numerator: 1, denominator: 2 });
+    // Revenue KPIs were removed with the POS feed: prices are not tracked.
+    expect(read("Attributed net revenue")).toBeUndefined();
   });
   it("requires a comparable control for incremental contribution and quotes CSV formula-like cells", () => {
     const d = (value: number) => new Prisma.Decimal(value);

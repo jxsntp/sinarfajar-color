@@ -89,15 +89,11 @@ flowchart LR
   A --> P[Prepare and mark ready]
   P --> T[Staff scans product and confirms try-on]
   T --> C[Optional independent phone confirmation]
-  M --> H[Separate cashier QR]
-  H --> L[Link to a recorded store sale]
-  POS[Mock POS or CSV input] --> L
-  L --> R[Reconciliation and operations metrics]
-  Q --> N[Internal alerts]
-  N --> WEB[Optional n8n delivery]
+  T --> O[Staff records Bought it or Didn't buy]
+  O --> K[Purchase KPIs]
 ```
 
-The queue polls every ten seconds while visible and uses authenticated store scope. Claim and transition updates check the expected state and assignee atomically. Product scanning runs locally in the staff browser. The cashier QR stores a distinct fifteen-minute credential, scoped to the originating store. Sale ingestion and attribution use exact decimal values and store-scoped external references.
+The queue polls every ten seconds while visible and uses authenticated store scope. Claim and transition updates check the expected state and assignee atomically. Product scanning runs locally in the staff browser. Once a request is completed, staff record its outcome: "Bought it" writes a price-free staff sale referenced `request:<id>` and linked to the session, and "Didn't buy" writes an event. POS ingestion, the cashier QR, reconciliation and store alerts were removed on 2026-12-14.
 
 ## Phase 5 analysis and evaluation
 

@@ -8,3 +8,6 @@ test-results/
 playwright-report/
 .qa/
 public/vision/wasm/
+
+# Local database backups (contain customer data; never commit)
+/backups/

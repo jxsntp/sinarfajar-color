@@ -4,7 +4,6 @@ import { HttpError } from "@/lib/http";
 import { currentStaff } from "../authentication/staff";
 import { storeFilter } from "../authentication/access";
 import { kioskScope, reportScope } from "../sessions/service";
-import { posStore } from "../integrations/pos";
 import { checkProducer, eventInput, writeEvent } from "./events";
 
 export const ingestInput = z
@@ -69,8 +68,10 @@ export async function ingest(
         throw new HttpError(400, "unexpected_reference");
       return writeEvent(tx, session, channel, base);
     }
-    const channel = staff ? "STAFF" : "POS";
-    const scope = staff ? storeFilter(staff) : await posStore(tx, token ?? "");
+    // Only kiosk, phone and signed-in staff produce events; the POS integration was removed (2026-12-14).
+    if (!staff) throw new HttpError(401, "invalid_event_producer");
+    const channel = "STAFF";
+    const scope = storeFilter(staff);
     checkProducer(channel, input.event.name);
     if (input.event.runId || input.event.sku || input.event.rank)
       throw new HttpError(400, "unexpected_reference");
@@ -101,7 +102,6 @@ export async function readEvents(sessionId: string) {
       runId: true,
       productId: true,
       rank: true,
-      experimentVersions: true,
       session: { select: { deviceId: true, storeId: true, assisted: true } },
     },
   });

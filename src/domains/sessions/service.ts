@@ -7,7 +7,6 @@ import { issue, digest } from "@/lib/credentials";
 import { HttpError } from "@/lib/http";
 import { storeFilter, allow, type StaffScope } from "../authentication/access";
 import { writeEvent } from "../analytics/events";
-import { assignExperiment } from "../experiments/assign";
 import { cameraNotice, cameraTrialFor, currentStation, stationFor } from "../color-analysis/stations";
 import { resultInput } from "../color-analysis/result";
 import { colorStyles } from "../color-analysis/swatches";
@@ -20,7 +19,7 @@ export async function startSession(deviceKey: string, host?: string | null) {
   const deviceHash = digest(deviceKey, "device");
   const credential = issue("kiosk");
   const expiresAt = new Date(Date.now() + env().KIOSK_SESSION_MINUTES * 60000);
-  // Allow for the device lock and session, experiment and event writes over a remote connection.
+  // Allow for the device lock and session and event writes over a remote connection.
   return db.$transaction(async (tx) => {
     const [device] = await tx.$queryRaw<
       { id: string; organizationId: string; storeId: string }[]
@@ -58,10 +57,6 @@ export async function startSession(deviceKey: string, host?: string | null) {
         campaignId: campaign?.id,
       },
     });
-    const assignment = await assignExperiment(tx, session, "kiosk-reveal", [
-      "palette-first",
-      "metals-first",
-    ]);
     await writeEvent(tx, session, "KIOSK", {
       id: randomUUID(),
       name: "kiosk_session_started",
@@ -72,7 +67,6 @@ export async function startSession(deviceKey: string, host?: string | null) {
       sessionId: session.id,
       credential,
       expiresAt,
-      variant: assignment?.variant ?? "palette-first",
       station,
       trialStation: cameraTrialFor(station, host, currentStation(device.id)),
       cameraNotice,

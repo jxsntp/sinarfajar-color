@@ -1,7 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
-import QRCode from "qrcode";
-import Image from "next/image";
+import { useState } from "react";
 import { TryOnConfirmation } from "./try-on-confirmation";
 import { visibleEvent } from "@/lib/client-events";
 import { experience, type Tone } from "@/domains/sessions/palette";
@@ -74,19 +72,6 @@ export function ReportTools({
   const copy = experience(locale);
   const text = mobileText(locale);
   const [status, setStatus] = useState("");
-  const [checkout, setCheckout] = useState<{
-    code: string;
-    expiresAt: string;
-    image: string;
-  } | null>(null);
-  useEffect(() => {
-    if (!checkout) return;
-    const timer = setTimeout(
-      () => setCheckout(null),
-      Math.max(0, Date.parse(checkout.expiresAt) - Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [checkout]);
   async function card(share: boolean) {
     setStatus("");
     try {
@@ -121,14 +106,8 @@ export function ReportTools({
   async function act(input: object) {
     setStatus("");
     try {
-      const result = await mobileAction(token, input);
-      if (result.code) {
-        setCheckout({
-          code: result.code,
-          expiresAt: result.expiresAt,
-          image: await QRCode.toDataURL(result.code, { width: 220, margin: 4 }),
-        });
-      } else setStatus(text.updated);
+      await mobileAction(token, input);
+      setStatus(text.updated);
     } catch {
       setStatus(text.failure);
     }
@@ -223,30 +202,6 @@ export function ReportTools({
         </div>
       </details>
       <TryOnConfirmation token={token} locale={locale} />
-      <details>
-        <summary>{text.checkout}</summary>
-        <Button data-track="report-checkout" onClick={() => void act({ action: "checkout" })}>
-          {text.checkout}
-        </Button>
-        {checkout && (
-          <p role="status" className="break-all">
-            {text.checkoutHint}
-            <br />
-            <Image
-              src={checkout.image}
-              alt={
-                locale === "en-US"
-                  ? "Cashier attribution QR"
-                  : "QR atribusi kasir"
-              }
-              width={220}
-              height={220}
-              unoptimized
-            />
-            <code>{checkout.code}</code>
-          </p>
-        )}
-      </details>
       <p role="status">{status}</p>
     </div>
   );

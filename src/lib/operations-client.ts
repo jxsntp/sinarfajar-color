@@ -25,18 +25,13 @@ const messages: Record<string, string> = {
   tryon_not_ready: "Mark the request ready before confirming the try-on.",
   assigned_matching_tryon_required:
     "Scan the SKU shown on your assigned try-on request.",
-  inventory_discrepancy:
-    "The scan did not match available store inventory. An alert was recorded.",
   invalid_product_label:
     "Use an SKU, catalog barcode or Sinar Fajar product QR.",
-  checkout_unavailable:
-    "This cashier code is expired, outside the sale window or belongs to another store.",
-  transaction_already_linked:
-    "This sale is already linked to a different session.",
-  missing_original_sale:
-    "Import or record the verified transaction before linking it.",
-  duplicate_transaction_conflict:
-    "An existing transaction uses this reference with different details.",
+  product_unavailable: "No active catalog product matches that label.",
+  request_not_completed: "Complete the request before recording whether the customer bought it.",
+  report_unavailable: "That report wasn't found, has expired, or belongs to another store.",
+  invalid_request: "Scan the customer's report QR or paste the report link.",
+  outcome_recorded: "The purchase outcome for this request is already recorded.",
 };
 export function operationError(error: unknown) {
   return error instanceof Error && messages[error.message]

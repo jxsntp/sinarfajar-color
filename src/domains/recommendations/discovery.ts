@@ -30,7 +30,6 @@ import { explanationRequest, explanationSettings, storedExplanations, type Expla
 import { reserveAttempt } from "./budget";
 import { resolvePaletteContext, storedPalette } from "./palette-evidence";
 import { loadPhotoCandidates, photoInstruction, photoPromptLabel, photoShortlist, readPhotoPicks, rulePhotoPicks } from "./photo-picks";
-import { experimentPlan, mobileAssignment } from "../experiments/assign";
 
 
 
@@ -72,34 +71,21 @@ async function prepare(token: string, key: string, requested: Preferences) {
     const palette = resolvePaletteContext(prefs, analysis);
     const photoCandidates = trial ? await photoShortlist(tx, session, prefs, palette) : [];
     const photoMode = photoCandidates.length > 0;
-    const plan = photoMode ? null : await experimentPlan(tx, organizationId, "mobile-ranking");
-    const assignment = photoMode ? null : await mobileAssignment(tx, session);
-    const settings = settingsSchema.parse(
-      assignment?.experiment.rankingSnapshot ?? plan?.rankingSnapshot ?? org.rankingSettings,
-    );
+    const settings = settingsSchema.parse(org.rankingSettings);
     const candidates = photoMode ? [] : await selectCandidates(
       new ProductCatalogService(tx).eligiblePages(session, prefs),
       { preferences: prefs, palette, color: null, weights: settings.weights },
       settings.candidateLimit ?? 24,
     );
-    // The rules engine decides every ranking (decision 2026-12-13). AI only explains the
-    // chosen pieces, so no new AI-ranking experiment arms are assigned.
-    void plan;
+    // The rules engine decides every ranking (decision 2026-12-13); AI only explains the chosen pieces.
     settings.strategy = "rules";
-    const chosenPrompt = !photoMode && settings.promptId
-      ? await tx.promptVersion.findFirstOrThrow({
-          where: { organizationId, id: settings.promptId },
-        })
-      : null;
-    const selectedPromptLabel = photoMode ? photoPromptLabel
-      : chosenPrompt ? chosenPrompt.name + "-v" + chosenPrompt.version : promptLabel;
+    const selectedPromptLabel = photoMode ? photoPromptLabel : promptLabel;
     const fingerprint = hash([
       prefs,
       palette,
       settings,
       org.catalogVersion,
       selectedPromptLabel,
-      assignment?.id,
       ...(palette?.categoryCoverage ? [candidates.map(({ sku }) => sku)] : []),
       ...(photoMode ? [photoCandidates] : []),
     ]);
@@ -127,13 +113,11 @@ async function prepare(token: string, key: string, requested: Preferences) {
       const promptKey = photoMode
         ? { organizationId, name: "photo-catalog", version: 1 }
         : { organizationId, name: "catalog-ranking", version: 2 };
-      const prompt =
-        chosenPrompt ??
-        (await tx.promptVersion.upsert({
+      const prompt = await tx.promptVersion.upsert({
           where: { organizationId_name_version: promptKey },
           create: { ...promptKey, template: photoMode ? photoInstruction : instruction },
           update: {},
-        }));
+        });
       run = await tx.recommendationRun.create({
         data: {
           ...scope,
@@ -148,7 +132,6 @@ async function prepare(token: string, key: string, requested: Preferences) {
           catalogVersion: org.catalogVersion,
           promptVersionId: prompt.id,
           promptLabel: selectedPromptLabel,
-          variant: assignment?.variant,
         },
       });
       const fields = {

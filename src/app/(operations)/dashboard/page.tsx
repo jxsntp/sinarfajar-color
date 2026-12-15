@@ -35,7 +35,6 @@ const exports = [
   { section: "product", label: "Product performance", detail: "Recommendations, views, clicks, inquiries, try-ons and purchases per product." },
   { section: "ranked", label: "Recommendation log", detail: "Every recommended product with its rank, strategy, impressions and clicks." },
   { section: "controls", label: "Button and control usage", detail: "How often each kiosk and phone control was pressed." },
-  { section: "experiments", label: "Experiments", detail: "A/B comparison outcomes with intervals." },
   { section: "quality", label: "Data quality checks", detail: "Coverage and consistency checks behind the numbers." },
 ] as const;
 
@@ -84,7 +83,7 @@ export default async function Dashboard({
   const photos = Object.fromEntries(products.map((p) => [p.id, p.photo]));
   const scores = report ? scorecard(report.metrics) : [];
   const steps = report ? journey(report.metrics) : [];
-  const moreFilters = ["campaign", "brand", "category", "assisted", "variant"].some((key) => value(key));
+  const moreFilters = ["campaign", "brand", "category", "assisted"].some((key) => value(key));
   return (
     <>
       <nav className="controls" aria-label="Management sections">
@@ -158,22 +157,6 @@ export default async function Dashboard({
                 <option value="">All sessions</option>
                 <option value="assisted">Staff-assisted</option>
                 <option value="self">Self-service</option>
-              </select>
-            </label>
-            <label>
-              Assigned variant
-              <select name="variant" defaultValue={value("variant")}>
-                <option value="">All arms</option>
-                {[
-                  "B",
-                  "C",
-                  "rules",
-                  "openrouter",
-                  "palette-first",
-                  "metals-first",
-                ].map((arm) => (
-                  <option key={arm}>{arm}</option>
-                ))}
               </select>
             </label>
           </div>

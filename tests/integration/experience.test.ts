@@ -10,16 +10,13 @@ import {
 } from "@/domains/sessions/service";
 import { identity } from "../support/identity";
 import { registerDevice } from "@/domains/devices/service";
-import {
-  resolveCheckout,
-  submitCustomerAction,
-} from "@/domains/inquiries/customer";
+import { customerAction, submitCustomerAction } from "@/domains/inquiries/customer";
 import { activate } from "@/domains/recommendations/discovery";
 import { ingest } from "@/domains/analytics/ingest";
 
 afterAll(() => db.$disconnect());
 
-it("recovers a lost report response, keeps the report through reset and separates checkout credentials", async () => {
+it("recovers a lost report response and keeps the report through reset", async () => {
   const org = await db.organization.create({
     data: { slug: "experience-" + randomUUID(), name: "Experience test" },
   });
@@ -33,12 +30,8 @@ it("recovers a lost report response, keeps the report through reset and separate
   const store = await db.store.create({
     data: { organizationId: org.id, name: "Test store", code: "ONE" },
   });
-  const other = await db.store.create({
-    data: { organizationId: org.id, name: "Other store", code: "TWO" },
-  });
   const kiosk = await registerDevice(staff, store.id, "Kiosk", "KIOSK");
   const session = await startSession(kiosk.credential);
-  expect(["palette-first", "metals-first"]).toContain(session.variant);
   const token = issue("report");
   const input = {
     profile: "uncertain" as const,
@@ -61,25 +54,8 @@ it("recovers a lost report response, keeps the report through reset and separate
       where: { sessionId: session.sessionId },
     }),
   ).toBe(0);
-  const checkout = await submitCustomerAction(token, { action: "checkout" });
-  if (!("code" in checkout) || !checkout.code)
-    throw new Error("Missing checkout code");
-  const pos = await registerDevice(staff, store.id, "Cashier", "POS");
-  const otherPos = await registerDevice(
-    staff,
-    other.id,
-    "Other cashier",
-    "POS",
-  );
-  expect(await resolveCheckout(pos.credential, checkout.code)).toEqual({
-    sessionId: session.sessionId,
-  });
-  await expect(
-    resolveCheckout(otherPos.credential, checkout.code),
-  ).rejects.toMatchObject({ status: 404 });
-  await expect(reportScope(checkout.code)).rejects.toMatchObject({
-    status: 401,
-  });
+  // The cashier code was removed with the POS integration (2026-12-14).
+  expect(customerAction.safeParse({ action: "checkout" }).success).toBe(false);
   await db.mobileReportToken.updateMany({
     where: { sessionId: session.sessionId },
     data: { expiresAt: new Date(0) },
@@ -144,6 +120,15 @@ it("scopes later contact and try-on, and counts only one click per recommendatio
     ...reference,
     mode: "in_store",
   });
+  // In-store requests no longer depend on recorded stock (DECISIONS 2026-12-14).
+  await submitCustomerAction(token, {
+    action: "inquiry",
+    ...reference,
+    mode: "in_store",
+  });
+  expect(
+    await db.productInquiry.count({ where: { sessionId: session.sessionId, channel: "in_store" } }),
+  ).toBe(1);
   await submitCustomerAction(token, {
     action: "inquiry",
     ...reference,
@@ -155,7 +140,7 @@ it("scopes later contact and try-on, and counts only one click per recommendatio
   ).toBe(1);
   expect(
     await db.productInquiry.findFirst({
-      where: { sessionId: session.sessionId },
+      where: { sessionId: session.sessionId, channel: "later" },
     }),
   ).toMatchObject({
     channel: "later",

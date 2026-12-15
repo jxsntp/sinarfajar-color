@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { localKioskAllowed } from "@/domains/devices/development";
 import { env } from "@/lib/env";
 import type { CSSProperties } from "react";
-import { brandFor, messages, taglineFor } from "@/domains/organizations/branding";
+import { brandFor, markFor, messages, taglineFor } from "@/domains/organizations/branding";
 import { Wordmark } from "@/components/season";
 import { Studio } from "./studio";
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function Kiosk() {
       style={{ "--accent": brand.accent } as CSSProperties}
     >
       <header className="mast">
-        <Wordmark name={brand.name} tagline={taglineFor(brand.slug)} />
+        <Wordmark name={brand.name} tagline={taglineFor(brand.slug)} mark={markFor(brand.slug)} />
         {/* Enrolled kiosks hide staff sign-in from customers; staff can still open /login directly. */}
         {!cookieStore.has("inaura_device") && <Link href="/login">{t.staff}</Link>}
       </header>

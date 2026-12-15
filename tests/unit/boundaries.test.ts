@@ -20,8 +20,8 @@ describe("credential domains", () => {
   });
 });
 it.each([
-  ["PLATFORM_ADMIN", ["staff", "dashboard", "admin", "lab"]],
-  ["ORG_ADMIN", ["staff", "dashboard", "admin", "lab"]],
+  ["PLATFORM_ADMIN", ["staff", "dashboard", "admin"]],
+  ["ORG_ADMIN", ["staff", "dashboard", "admin"]],
   ["STORE_MANAGER", ["staff", "dashboard"]],
   ["SALES_ASSOCIATE", ["staff"]],
   ["MARKETING_ANALYST", ["dashboard"]],
@@ -30,7 +30,7 @@ it.each([
   (role: Role, expected) => {
     expect(navigation(role)).toEqual(expected);
     const scope = { role, organizationId: "a", storeId: null, userId: "b" };
-    for (const area of ["staff", "dashboard", "admin", "lab"] as const) {
+    for (const area of ["staff", "dashboard", "admin"] as const) {
       const permits = navigation(role).includes(area);
       if (permits) expect(() => allow(scope, area)).not.toThrow();
       else expect(() => allow(scope, area)).toThrow("permission_denied");

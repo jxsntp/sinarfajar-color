@@ -5,7 +5,6 @@ import { HttpError } from "@/lib/http";
 import { allow, storeFilter, type StaffScope } from "../authentication/access";
 import { writeEvent } from "../analytics/events";
 import { reportScope } from "../sessions/service";
-import { raiseAlert } from "./alerts";
 import type { FulfillmentState, Prisma } from "@prisma/client";
 
 export const requestKind = z.enum(["inquiry", "tryon"]);
@@ -23,6 +22,14 @@ export const requestCommand = z.discriminatedUnion("action", [
         "COMPLETED",
         "CANCELLED",
       ]),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("outcome"),
+      id: z.uuid(),
+      kind: requestKind,
+      bought: z.boolean(),
     })
     .strict(),
   z
@@ -63,6 +70,7 @@ export async function requestOperation(
 ) {
   allow(scope, "staff");
   if (input.action === "scan") return staffScan(scope, input);
+  if (input.action === "outcome") return recordOutcome(scope, input);
   return db.$transaction(async (tx) => {
     const where = {
       id: input.id,
@@ -108,22 +116,6 @@ export async function requestOperation(
         ? await tx.productInquiry.updateMany({ where: expected, data })
         : await tx.tryOn.updateMany({ where: expected, data });
     if (!update.count) throw new HttpError(409, "request_changed");
-    const resolved = ["ACKNOWLEDGED", "COMPLETED", "CANCELLED"].includes(
-      input.state,
-    );
-    if (resolved)
-      await tx.operationalAlert.updateMany({
-        where: {
-          organizationId: scope.organizationId,
-          storeId: row.session.storeId,
-          subject: row.id,
-          resolvedAt: null,
-          ...(input.state === "ACKNOWLEDGED"
-            ? { kind: { in: ["NEW_REQUEST", "UNACKNOWLEDGED"] } }
-            : {}),
-        },
-        data: { resolvedAt: now },
-      });
     await writeEvent(
       tx,
       row.session,
@@ -164,25 +156,8 @@ async function staffScan(
     if (products.length > 1)
       throw new HttpError(409, "ambiguous_product_label");
     const product = products[0];
-    const stock =
-      product &&
-      (await tx.inventory.findFirst({
-        where: {
-          organizationId: scope.organizationId,
-          storeId: session.storeId,
-          productId: product.id,
-        },
-      }));
-    if (!stock || stock.onHand < 1) {
-      await raiseAlert(
-        tx,
-        session,
-        "INVENTORY_DISCREPANCY",
-        session.id + ":" + (product?.id ?? "missing"),
-        "Staff scanned an item that the store inventory could not confirm.",
-      );
-      return { error: true as const };
-    }
+    // Stock is not tracked (decision 2026-12-12): the scanned label only has to name an active product.
+    if (!product) throw new HttpError(404, "product_unavailable");
     const now = new Date();
     const where = {
       organizationId: scope.organizationId,
@@ -217,15 +192,6 @@ async function staffScan(
         },
       });
       if (!updated.count) throw new HttpError(409, "tryon_not_ready");
-      await tx.operationalAlert.updateMany({
-        where: {
-          organizationId: scope.organizationId,
-          storeId: session.storeId,
-          subject: existing.id,
-          resolvedAt: null,
-        },
-        data: { resolvedAt: now },
-      });
       await writeEvent(
         tx,
         session,
@@ -263,8 +229,91 @@ async function staffScan(
     );
     return { confirmed: true as const, id: row.id };
   });
-  if ("error" in result) throw new HttpError(409, "inventory_discrepancy");
   return result;
+}
+
+/** The purchase outcome of a completed request: a price-free staff sale, or a recorded "didn't buy" (2026-12-14). */
+export const outcomeReference = (id: string) => "request:" + id;
+async function recordOutcome(
+  scope: StaffScope,
+  input: Extract<z.infer<typeof requestCommand>, { action: "outcome" }>,
+) {
+  return db.$transaction(async (tx) => {
+    const where = {
+      id: input.id,
+      organizationId: scope.organizationId,
+      session: storeFilter(scope),
+    };
+    const select = {
+      id: true,
+      session: true,
+      productId: true,
+      fulfillmentState: true,
+    } as const;
+    const row =
+      input.kind === "inquiry"
+        ? await tx.productInquiry.findFirst({ where: { ...where, channel: "in_store" }, select })
+        : await tx.tryOn.findFirst({ where, select });
+    if (!row) throw new HttpError(404, "request_unavailable");
+    if (row.fulfillmentState !== "COMPLETED") throw new HttpError(409, "request_not_completed");
+    await lockSession(tx, row.session.id, scope.organizationId);
+    const reference = outcomeReference(row.id);
+    const [sale, declined] = await Promise.all([
+      tx.transaction.findFirst({
+        where: { organizationId: scope.organizationId, storeId: row.session.storeId, externalRef: reference },
+        select: { id: true },
+      }),
+      tx.interactionEvent.findFirst({
+        where: {
+          organizationId: scope.organizationId,
+          sessionId: row.session.id,
+          productId: row.productId,
+          name: "request_not_purchased",
+          occurredAt: { gte: row.session.createdAt },
+        },
+        select: { id: true },
+      }),
+    ]);
+    if (sale || declined) throw new HttpError(409, "outcome_recorded");
+    if (input.bought) {
+      const recommended = await tx.recommendationItem.findFirst({
+        where: {
+          organizationId: scope.organizationId,
+          productId: row.productId,
+          run: { sessionId: row.session.id },
+        },
+        select: { id: true },
+      });
+      const created = await tx.transaction.create({
+        data: {
+          organizationId: scope.organizationId,
+          storeId: row.session.storeId,
+          sessionId: row.session.id,
+          externalRef: reference,
+          source: "staff",
+          attribution: "staff_recorded",
+          total: 0,
+        },
+      });
+      await tx.transactionItem.create({
+        data: {
+          organizationId: scope.organizationId,
+          transactionId: created.id,
+          productId: row.productId,
+          quantity: 1,
+          unitPrice: 0,
+          recommended: !!recommended,
+        },
+      });
+    }
+    await writeEvent(
+      tx,
+      row.session,
+      "STAFF",
+      event(input.bought ? "request_purchased" : "request_not_purchased", row.productId),
+    );
+    return { bought: input.bought };
+  });
 }
 
 export async function customerTryOns(token: string) {

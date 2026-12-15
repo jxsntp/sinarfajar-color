@@ -35,7 +35,7 @@ async function scannerFixture(page: Page, image: string) {
   }, image);
 }
 
-test("fills a mobile try-on, decodes product and cashier QR and reconciles the linked receipt", async ({
+test("fills a mobile try-on, decodes the product QR and records the purchase outcome", async ({
   page,
   browser,
   request,
@@ -100,7 +100,7 @@ test("fills a mobile try-on, decodes product and cashier QR and reconciles the l
     data: { profile: "warm", palette: ["#D4A475"] },
   });
   expect(issued.ok()).toBeTruthy();
-  const { reportPath, reportUrl } = (await issued.json()).data;
+  const { reportUrl } = (await issued.json()).data;
 
   const phone = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -144,53 +144,29 @@ test("fills a mobile try-on, decodes product and cashier QR and reconciles the l
     .getByRole("button", { name: "Saya mencoba perhiasan ini" })
     .click();
   await expect(mobile.getByText("Dikonfirmasi", { exact: true })).toBeVisible();
-  await mobile.locator("summary").filter({ hasText: "Buat kode kasir" }).click();
-  await mobile
-    .getByRole("button", { name: "Buat kode kasir", exact: true })
-    .click();
-  const qr = mobile.getByRole("img", { name: "QR atribusi kasir" });
-  await expect(qr).toBeVisible();
-  const source = await qr.getAttribute("src");
-  if (!source) throw new Error("Missing cashier QR");
-
-  const reference = "BROWSER-RECEIPT";
-  const receipt = await page.request.post("/api/operations/pos", {
-    data: {
-      storeId,
-      command: {
-        type: "sale",
-        externalRef: reference,
-        soldAt: new Date().toISOString(),
-        currency: "IDR",
-        total: "250000.00",
-        lines: [{ sku: "TEST-NECKLACE", quantity: 1, unitPrice: "250000.00" }],
-      },
-    },
-  });
-  expect(receipt.ok()).toBeTruthy();
+  // The cashier code and POS sales matching were removed (2026-12-14).
+  await expect(mobile.getByText("Buat kode kasir")).toHaveCount(0);
   await page.bringToFront();
-  await page.getByText("Link a cashier code", { exact: true }).click();
-  await page.getByLabel("Verified transaction reference").fill(reference);
-  await scannerFixture(page, source);
-  await page.getByRole("button", { name: "Scan cashier QR" }).click();
-  const cashierCode = page.getByRole("textbox", {
-    name: "Cashier code",
-    exact: true,
-  });
-  await expect(cashierCode).toHaveValue(/^checkout_/, { timeout: 12000 });
-  expect(await cashierCode.inputValue()).not.toContain(
-    reportPath.split("/").pop(),
-  );
-  await page.getByRole("button", { name: "Link transaction" }).click();
-  await expect(
-    page.getByText("Transaction linked.", { exact: true }),
-  ).toBeVisible();
-  // The sales reconciliation page was removed; check the linked sale in the database.
-  await expect(page.getByRole("link", { name: "Sales reconciliation and metrics" })).toHaveCount(0);
+  await expect(page.getByText("Link a cashier code")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Store alerts" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Bought it" }).click();
+  await expect(card.getByText("Bought", { exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Didn't buy" })).toHaveCount(0);
   const sale = await db.transaction.findFirstOrThrow({
-    where: { organizationId: org.id, externalRef: reference },
+    where: { organizationId: org.id, sessionId, source: "staff" },
     include: { items: { include: { product: true } } },
   });
   expect(sale.items.map((i) => [i.product.sku, i.quantity, i.recommended])).toEqual([["TEST-NECKLACE", 1, true]]);
+
+  // Staff assist: open the customer's report link from the queue and see their picks.
+  await page.getByRole("link", { name: /Assist a customer/ }).click();
+  await expect(page.getByRole("heading", { name: "Assist a customer" })).toBeVisible();
+  await page.getByLabel("Customer report link").fill(reportUrl);
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Customer report" })).toBeVisible();
+  await expect(page.getByText("Pearl Necklace")).toBeVisible();
+  await page.getByLabel("Customer report link").fill("not a report link");
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByText(/Scan the customer's report QR|wasn't found/)).toBeVisible();
   await phone.close();
 });

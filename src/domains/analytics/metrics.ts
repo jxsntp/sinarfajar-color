@@ -28,13 +28,10 @@ export type RunFact = {
 };
 export type SaleFact = {
   net: number;
+  /** A purchase that counts: a staff-recorded "bought it", or an imported receipt with a positive net. */
+  counted: boolean;
   at: number;
   items: { productId: string; recommended: boolean }[];
-};
-export type AssignmentFact = {
-  experimentId: string;
-  variant: string;
-  at: number;
 };
 export type SessionFact = {
   id: string;
@@ -47,7 +44,6 @@ export type SessionFact = {
   runs: RunFact[];
   sales: SaleFact[];
   feedback: { subject: string; rating: number }[];
-  assignments: AssignmentFact[];
 };
 
 export type Metric = {
@@ -204,12 +200,10 @@ export function summarize(
   const qualifyingSale = (s: SessionFact) =>
     s.sales.some(
       (sale) =>
-        sale.net > 0 &&
+        sale.counted &&
         (!productIds ||
           sale.items.some((item) => productIds.has(item.productId))),
     );
-  const sales = rows.flatMap((s) => s.sales.filter((sale) => sale.net > 0));
-  const revenues = sales.reduce((total, sale) => total + sale.net, 0);
   const attempts = rows.flatMap((s) => s.runs.flatMap((run) => run.attempts));
   const unknownCosts = attempts.filter(
     (attempt) => attempt.cost === null,
@@ -227,9 +221,7 @@ export function summarize(
       .map((f) => f.rating),
   );
   const opensWith = (kind: EventKind) => matchingCount(rows, "open", kind);
-  const financeMissing = "Verified sales feed unavailable for this cohort";
-  const productRevenueMissing =
-    "Receipt totals are store-level under product filters";
+  const financeMissing = "Purchase outcomes unavailable for this cohort";
   const occurredAfter = (
     session: SessionFact,
     first: EventKind,
@@ -345,24 +337,6 @@ export function summarize(
       context.salesAvailable ? rows.filter(qualifyingSale).length : null,
       financeMissing,
     ),
-    count(
-      "Attributed net revenue",
-      context.salesAvailable && !productIds ? revenues : null,
-      productIds ? productRevenueMissing : financeMissing,
-      "IDR",
-    ),
-    count(
-      "Average transaction value",
-      context.salesAvailable && !productIds && sales.length
-        ? revenues / sales.length
-        : null,
-      productIds
-        ? productRevenueMissing
-        : context.salesAvailable
-          ? "No completed receipts"
-          : financeMissing,
-      "IDR",
-    ),
     context.salesAvailable
       ? rate(
           "Try-on-to-purchase",
@@ -375,7 +349,7 @@ export function summarize(
                   (!!e.productId && productIds.has(e.productId))) &&
                 s.sales.some(
                   (sale) =>
-                    sale.net > 0 &&
+                    sale.counted &&
                     sale.at >= e.at &&
                     (!productIds ||
                       sale.items.some(
@@ -569,7 +543,7 @@ export function productIntelligence(
         p.clicks = Math.max(p.clicks, row.clicks);
       }
     for (const sale of session.sales)
-      if (sale.net > 0)
+      if (sale.counted)
         for (const item of sale.items) {
           if (item.recommended && products.has(item.productId))
             product(item.productId).purchased = 1;

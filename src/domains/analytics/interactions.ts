@@ -23,7 +23,6 @@ export const controlNames: Record<string, string> = {
   "report-save": "Phone · Save palette card",
   "report-share": "Phone · Share palette card",
   "report-social": "Phone · Social link",
-  "report-checkout": "Phone · Checkout",
   "discover-submit": "Phone · Get recommendations",
   "privacy-marketing": "Phone · Withdraw marketing consent",
   "privacy-camera": "Phone · Withdraw camera consent",

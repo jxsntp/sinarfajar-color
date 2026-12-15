@@ -83,10 +83,13 @@ export function SeasonAxesView({ axes, locale }: { axes: SeasonAxes; locale: str
   );
 }
 
-/** The organization's wordmark: its name in serif capitals, with an optional script tagline. */
-export function Wordmark({ name, tagline }: { name: string; tagline?: string }) {
+/** The organization's logo: its mark alone when it has one, otherwise its name in serif capitals with an optional script tagline. */
+export function Wordmark({ name, tagline, mark }: { name: string; tagline?: string; mark?: string }) {
+  const label = tagline ? name + " " + tagline : name;
+  // eslint-disable-next-line @next/next/no-img-element -- a small local logo; no optimization needed
+  if (mark) return <img className="brand-mark" src={mark} alt={label} />;
   return (
-    <span className="wordmark" aria-label={tagline ? name + " " + tagline : name}>
+    <span className="wordmark" aria-label={label} role="img">
       <span className="wordmark-name">{name}</span>
       {tagline && <span className="wordmark-script">{tagline}</span>}
     </span>

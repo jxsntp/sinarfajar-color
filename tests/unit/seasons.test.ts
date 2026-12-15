@@ -101,5 +101,6 @@ describe("ui_interaction events", () => {
     expect(eventInput.safeParse({ ...base, name: "ui_interaction" }).success).toBe(false);
     expect(eventInput.safeParse({ ...base, name: "ui_interaction", target: "Hello World" }).success).toBe(false);
     expect(eventInput.safeParse({ ...base, name: "qr_displayed", target: "camera-start" }).success).toBe(false);
-  });
+    // Loading the events module pulls in the database client, which can exceed 5 s while the full suite runs.
+  }, 30000);
 });

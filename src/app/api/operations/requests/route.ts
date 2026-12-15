@@ -3,7 +3,6 @@ import { endpoint, requireOrigin } from "@/lib/http";
 import { currentStaff } from "@/domains/authentication/staff";
 import { operationStore } from "@/domains/operations/store";
 import { customerRequests } from "@/domains/inquiries/queue";
-import { refreshWaitAlerts } from "@/domains/operations/alerts";
 import {
   requestCommand,
   requestOperation,
@@ -16,7 +15,6 @@ export const GET = (req: Request) =>
       staff,
       z.uuid().parse(new URL(req.url).searchParams.get("storeId")),
     );
-    await refreshWaitAlerts(scope);
     return customerRequests(scope, staff.userId);
   });
 export const POST = (req: Request) =>

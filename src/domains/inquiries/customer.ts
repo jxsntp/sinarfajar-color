@@ -1,13 +1,10 @@
-import { verifiedInventory } from "../inventory/freshness";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/http";
-import { digest, issue } from "@/lib/credentials";
 import { reportScope } from "../sessions/service";
-import { posStore } from "../integrations/pos";
 import { writeEvent } from "../analytics/events";
-import { raiseAlert } from "../operations/alerts";
+import { isRegistered } from "../sessions/registration";
 
 export const customerAction = z.discriminatedUnion("action", [
   z
@@ -17,6 +14,7 @@ export const customerAction = z.discriminatedUnion("action", [
       runId: z.uuid(),
       mode: z.enum(["in_store", "later"]),
       email: z.email().max(254).optional(),
+      contact: z.enum(["email", "whatsapp"]).optional(),
     })
     .strict(),
   z
@@ -26,7 +24,6 @@ export const customerAction = z.discriminatedUnion("action", [
     })
     .strict(),
   z.object({ action: z.literal("marketing"), granted: z.boolean() }).strict(),
-  z.object({ action: z.literal("checkout") }).strict(),
 ]);
 
 export async function submitCustomerAction(
@@ -50,18 +47,6 @@ export async function submitCustomerAction(
         occurredAt: new Date(),
         ...reference,
       });
-    if (input.action === "checkout") {
-      const code = issue("checkout");
-      const expiresAt = new Date(Date.now() + 900000);
-      await tx.customerSession.update({
-        where: { id: session.id },
-        data: {
-          checkoutHash: digest(code, "checkout"),
-          checkoutExpiresAt: expiresAt,
-        },
-      });
-      return { code, expiresAt };
-    }
     if ("rating" in input) {
       const subject = input.action === "relevance" ? "relevance" : "discovery";
       if (
@@ -120,14 +105,6 @@ export async function submitCustomerAction(
         product: {
           sku: input.sku,
           archived: false,
-          stock: {
-            some: {
-              organizationId: scope.organizationId,
-              storeId: session.storeId,
-              onHand: { gt: 0 },
-              ...verifiedInventory(),
-            },
-          },
         },
       },
     });
@@ -140,7 +117,11 @@ export async function submitCustomerAction(
       Date.now() - origin.createdAt.getTime() > 2 * 3600000
     )
       throw new HttpError(409, "use_later_contact");
-    if (input.mode === "later" && !input.email)
+    const whatsapp = input.mode === "later" && input.contact === "whatsapp";
+    // WhatsApp follow-ups go to the phone number the customer registered with.
+    if (whatsapp && !(await isRegistered(session, tx)))
+      throw new HttpError(400, "contact_required");
+    if (input.mode === "later" && !whatsapp && !input.email)
       throw new HttpError(400, "contact_required");
     const where = { ...scope, productId: item.productId };
     const reference = {
@@ -159,14 +140,7 @@ export async function submitCustomerAction(
           select: { id: true },
         }))
       ) {
-        const created = await tx.tryOn.create({ data: where });
-        await raiseAlert(
-          tx,
-          session,
-          "NEW_REQUEST",
-          created.id,
-          "New in-store try-on request.",
-        );
+        await tx.tryOn.create({ data: where });
         await track("tryon_requested", reference);
       }
     } else {
@@ -178,40 +152,17 @@ export async function submitCustomerAction(
         },
       });
       if (!previous) {
-        const created = await tx.productInquiry.create({
+        await tx.productInquiry.create({
           data: {
             ...where,
             channel: input.mode,
-            status: input.mode === "later" ? "contact_later" : "requested",
-            contactEmail: input.mode === "later" ? input.email : null,
+            status: whatsapp ? "contact_whatsapp" : input.mode === "later" ? "contact_later" : "requested",
+            contactEmail: input.mode === "later" && !whatsapp ? input.email : null,
           },
         });
-        if (input.mode === "in_store")
-          await raiseAlert(
-            tx,
-            session,
-            "NEW_REQUEST",
-            created.id,
-            "New in-store product inquiry.",
-          );
         await track("product_inquiry_requested", reference);
       }
     }
     return { saved: true };
-  });
-}
-
-export async function resolveCheckout(posCredential: string, code: string) {
-  return db.$transaction(async (tx) => {
-    const scope = await posStore(tx, posCredential);
-    const session = await tx.customerSession.findFirst({
-      where: {
-        ...scope,
-        checkoutHash: digest(code, "checkout"),
-        checkoutExpiresAt: { gt: new Date() },
-      },
-    });
-    if (!session) throw new HttpError(404, "checkout_unavailable");
-    return { sessionId: session.id };
   });
 }

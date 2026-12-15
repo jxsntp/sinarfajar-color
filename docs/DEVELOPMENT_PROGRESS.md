@@ -406,3 +406,43 @@ On the owner's Windows webcam the kiosk picture went dark when a capture started
 - Staff pages check the signed-in user once per request and in one round trip; the dashboard loads its report in parallel. Forged-token integration test added.
 - Rules now decide every phone recommendation; AI (Upstage Solar Mini 4.5 via OpenRouter, the cheapest JSON-capable model) writes a fact-checked explanation per piece, falling back to the rule reason. Tests: 7 unit tests for the fact check and request; discovery and color-engine integration tests rewritten for rules-only ranking and explanations. Live AI quality unverified: no OpenRouter key is configured yet.
 - Estimated face shape (oval, round, square, heart, long) from the kiosk camera's face proportions now guides earring and necklace ranking (weight 2); only the label is stored; camera notice v2. Unit tests for the estimate and rule; the camera integration test checks the label is stored.
+
+### 2026-12-14 — In-store requests without stock
+
+- Removed the verified-stock requirement from phone inquiries and try-on requests (`src/domains/inquiries/customer.ts`). See DECISIONS 2026-12-14.
+- `tests/integration/experience.test.ts` now also sends an in-store inquiry; it and `operations.test.ts` pass (7 tests). Typecheck and build pass.
+- Verified end to end on a production build: a phone try-on request reaches the Store operations queue.
+
+### 2026-12-14 — Landscape TV and new logo
+
+- SF sunburst logo on every page and as the app icon; landscape kiosk sized for the store TV (see DECISIONS 2026-12-14).
+- Checked every kiosk step for page and panel overflow at 1920×1080, 1366×768, 1280×720 and 1080×1920: none. Reviewed screenshots of the kiosk, phone report, sign-in, staff queue and dashboard.
+- Typecheck, lint, 88 unit tests and the kiosk, camera, journey and operations browser tests pass. The operations test failed once waiting for the cashier QR decode and passed on rerun.
+
+### 2026-12-14 — Demo data removed from the shared database
+
+With project-owner approval, test and demo data were backed up to `backups/2026-12-14-demo-data/` (git-ignored; contains customer contact details) and deleted:
+- 105 test organizations with everything in them, 138 test staff logins (`@example.test`) and their profiles and memberships.
+- All sinar-fajar customer activity (479 sessions across all orgs, reports, events, recommendation runs, inquiries, try-ons, survey answers, registrations), store alerts, the 5 archived products and 89 test kiosk devices.
+- 141 product photo files no longer referenced by any product.
+
+Kept: the sinar-fajar organization, the Puri Mall store, the 24 SKUs and their photos, 3 staff accounts, the 5 named devices and the sinar-fajar privacy audit log. With the owner's approval, the last 73 test organizations and their 77 prompt versions were then backed up and deleted, lifting the `immutable_prompt_version` trigger only inside that one transaction; the trigger is enabled again. Only the sinar-fajar organization remains.
+
+## 2026-12-14 — Removed the AI laboratory, experiments, POS sales and store alerts
+
+- [x] Removed `/admin/ai-lab`, `/api/admin/ai-lab`, `/api/admin/evaluation` and the lab role area; the explanation model stays an environment setting.
+- [x] Removed the A/B experiment setup: no kiosk or mobile arms are assigned, events no longer record experiment versions, and the dashboard variant filter and experiments CSV are gone.
+- [x] Removed POS sales matching: `/api/pos/checkout`, `/api/operations/pos`, `/api/operations/reconciliation`, the phone cashier code and the staff cashier QR link.
+- [x] Added **Bought it / Didn't buy** on completed in-store requests in the staff queue; purchase KPIs count staff-recorded outcomes. Removed the revenue and average transaction value KPIs.
+- [x] Removed store alerts (`/api/operations/alerts`, the queue section and the dispatch job). Try-on scans no longer require stock.
+- Verified: typecheck, lint, 88 unit tests, 13 integration tests (analytics, experience, operations, discovery), production build, and the operations, journey, analytics and kiosk browser tests. The tests wrote new test organizations and users to the shared database.
+
+## 2026-12-15 — WhatsApp follow-up, staff assist, TV idle loop and phone fixes
+
+- [x] Phone: gold tags translated, registration heading follows registration, empty jewelry categories hidden.
+- [x] WhatsApp follow-up for registered customers, with a **Message on WhatsApp** link in the staff queue.
+- [x] Staff assist view at `/staff/assist` (`POST /api/operations/assist`), linked from the request queue.
+- [x] Full-screen idle loop on the kiosk start screen.
+- [ ] Rings and bracelets: needs SKUs and photos from Sinar Fajar; the code is ready.
+- [ ] Automatic WhatsApp sending: needs a WhatsApp Business provider account.
+- Verified: typecheck, lint, unit tests (new: WhatsApp numbers, assist codes, gold names), operations integration tests (new: WhatsApp follow-up, assist view, no handoff on staff scan), production build, and the idle-loop, store operations (with assist), journey, kiosk and photo-catalog browser tests.

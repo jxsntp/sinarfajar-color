@@ -304,6 +304,9 @@ dd {
 
 
 /* Wordmark: serif capitals with a script tagline, as on sinarfajarsignature.com */
+.brand-lockup, .mast-brand { display: inline-flex; align-items: center; gap: 12px; }
+.brand-mark { height: 64px; width: auto; flex: none; display: block; }
+.mast-brand .brand-mark { height: 52px; }
 .wordmark { display: inline-grid; justify-items: center; line-height: 1; color: var(--accent); }
 .wordmark-name { font-family: var(--serif); font-weight: 600; font-size: 1.55rem; letter-spacing: .16em; text-transform: uppercase; }
 .wordmark-script { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 1.05rem; color: var(--champagne); margin-top: 2px; }
@@ -486,6 +489,7 @@ dd {
   .kiosk-shell .mast > a { position: absolute; right: 0; font-size: .7rem; }
   .kiosk-shell .wordmark-name { font-size: 1.9rem; }
   .kiosk-shell .wordmark-script { font-size: 1.25rem; }
+  .kiosk-shell .brand-mark { height: 4.5vh; }
   .kiosk-shell .enroll { margin-bottom: 2vh; font-size: .8rem; }
 
   .season-studio { grid-template-columns: 1fr; align-content: safe center; justify-items: center; gap: 3.5vh; padding: 3vh 0;
@@ -569,15 +573,19 @@ dd {
   .season-axes dd { font-size: .85rem; grid-template-columns: 1fr 5rem; }
 }
 /*
- * Kiosk on a landscape screen (a laptop or a TV on its base). Like the portrait layout, every step
- * fits one screen without scrolling: type and pictures are sized from the screen height.
+ * Kiosk on a landscape screen: the store's large TV (the main target, read from a step or two away)
+ * or a laptop. Like the portrait layout, every step fits one screen without scrolling: type and
+ * pictures are sized from the screen height, with no upper cap so a 4K TV at 1x scales too.
  */
 @media (orientation: landscape) and (min-width: 901px) {
-  html:has(.kiosk-shell) { font-size: clamp(13px, 1.8vh, 24px); }
+  html:has(.kiosk-shell) { font-size: max(13px, 2.05vh); }
   body:has(.kiosk-shell) { overflow: hidden; }
   .kiosk-shell { max-width: none; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 0 5vw; }
   .kiosk-shell .mast { min-height: 8vh; padding-block: 1vh; }
   .kiosk-shell .enroll { margin-bottom: 1.5vh; }
+  .kiosk-shell .brand-mark { height: 7.5vh; }
+  .kiosk-shell .wordmark-name { font-size: 1.8rem; }
+  .kiosk-shell .wordmark-script { font-size: 1.2rem; }
   .season-studio { min-height: 0; padding: 2.5vh 0; gap: 2.4vh 5vw; align-content: safe center; overflow-y: auto; scrollbar-width: none; }
   .season-studio::-webkit-scrollbar { display: none; }
   .season-studio h1 { font-size: 3rem; line-height: 1.05; margin: .1em 0 .3em; }
@@ -612,7 +620,11 @@ dd {
   .season-studio .color-fit { margin-top: 1rem; padding-block: 10px; }
   .result-aside { gap: 1.6vh; }
   .handoff { padding: 1.6vh; }
-  .handoff .qr { width: min(26vh, 100%); }
+  .handoff .qr { width: min(34vh, 100%); }
+}
+/* Short laptop screens (768px and below) need slightly smaller type to keep every step on one screen. */
+@media (orientation: landscape) and (min-width: 901px) and (max-height: 800px) {
+  html:has(.kiosk-shell) { font-size: max(13px, 1.85vh); }
 }
 @media (max-width: 520px) { .season-colors { grid-template-columns: repeat(4, minmax(0, 1fr)); } .season-extras { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
@@ -715,3 +727,35 @@ dd {
 .export-list a { font-weight: 600; }
 .export-list a::after { content: " ↓"; }
 .export-list span { font-size: .85rem; color: var(--muted); }
+
+/* Staff assist view */
+.assist-swatches { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+.assist-swatches li { display: flex; align-items: center; gap: .4rem; font-size: .85rem; }
+.assist-swatches span { width: 1.75rem; height: 1.75rem; border-radius: 999px; border: 1px solid #0002; }
+.assist-facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
+.assist-facts dt { font-weight: 600; }
+.assist-picks { display: grid; gap: .75rem; padding: 0; list-style: none; }
+
+/* Kiosk idle loop: full-screen scenes sized to read from across the walkway. */
+.attract-loop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 4vmin; cursor: pointer;
+  color: #2b2118; text-align: center;
+  background: radial-gradient(120% 100% at 50% 35%, color-mix(in oklab, var(--drape-a) 22%, #fffaf3) 0 35%, color-mix(in oklab, var(--drape-a) 55%, var(--drape-c)) 100%);
+  transition: --drape-a 2s ease, --drape-b 2s ease, --drape-c 2s ease; }
+.attract-loop-scene { display: grid; justify-items: center; gap: 2.5vmin; max-width: 90vw; animation: attract-loop-in 1.2s ease both; }
+.attract-loop-question { font-size: clamp(1.6rem, 4.2vmin, 4rem); margin: 0; }
+.attract-loop-season { font-family: var(--serif); font-size: clamp(3rem, 13vmin, 12rem); line-height: 1; margin: 0; }
+.attract-loop-local { font-size: clamp(1.4rem, 4vmin, 3.5rem); margin: 0; opacity: .8; }
+.attract-loop-swatches { display: flex; gap: 2vmin; padding: 0; margin: 2vmin 0 0; list-style: none; }
+.attract-loop-swatches li { width: clamp(2.5rem, 9vmin, 8rem); aspect-ratio: 1; border-radius: 999px; border: .4vmin solid #fffaf3; box-shadow: 0 1vmin 3vmin #0002; }
+.attract-loop .attract-benefits { max-width: none; gap: 6vmin; margin: 0; }
+.attract-loop .attract-benefits li { font-size: clamp(1.6rem, 5vmin, 4.5rem); }
+.attract-loop .attract-benefits svg { width: clamp(4rem, 16vmin, 14rem); height: clamp(4rem, 16vmin, 14rem); }
+.attract-loop-offer { font-family: var(--serif); font-size: clamp(3rem, 11vmin, 10rem); line-height: 1.05; margin: 0; }
+.attract-loop-fine { font-size: clamp(1.4rem, 4vmin, 3.5rem); margin: 0; }
+.attract-loop-tap { position: absolute; bottom: 5vmin; left: 0; right: 0; margin: 0; font-size: clamp(1.2rem, 3.4vmin, 3rem); font-weight: 600;
+  animation: attract-loop-pulse 2.4s ease-in-out infinite; }
+@keyframes attract-loop-in { from { opacity: 0; transform: translateY(2vmin); } to { opacity: 1; transform: none; } }
+@keyframes attract-loop-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .attract-loop, .attract-loop-scene, .attract-loop-tap { animation: none; transition: none; }
+}

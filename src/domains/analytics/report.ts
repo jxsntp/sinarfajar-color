@@ -3,7 +3,6 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { allow, type StaffScope } from "../authentication/access";
-import { compareExperiments } from "../experiments/statistics";
 import { summarize, productIntelligence, type SessionFact } from "./metrics";
 
 const dayMs = 86400000;
@@ -20,9 +19,6 @@ export const filters = z
     category: z.string().max(80).optional(),
     campaign: z.union([z.uuid(), z.enum(["opening", "ongoing"])]).optional(),
     assisted: z.enum(["assisted", "self"]).optional(),
-    variant: z
-      .enum(["B", "C", "rules", "openrouter", "palette-first", "metals-first"])
-      .optional(),
   })
   .strict()
   .refine(
@@ -115,7 +111,7 @@ export async function analyticsReport(
       : campaign === "opening"
         ? { not: null }
         : campaign;
-  const [source, catalog, daily, campaigns, protocols, receiptStores] =
+  const [source, catalog, daily, campaigns] =
     await Promise.all([
       // One round trip for each session's events, runs, items and attempts instead of one per relation.
       db.customerSession.findMany({
@@ -129,9 +125,6 @@ export async function analyticsReport(
             filter.assisted === undefined
               ? undefined
               : filter.assisted === "assisted",
-          experimentAssignmentRecords: filter.variant
-            ? { some: { variant: filter.variant } }
-            : undefined,
         },
         take: 20001,
         select: {
@@ -178,8 +171,9 @@ export async function analyticsReport(
             },
           },
           storeTransactions: {
-            where: { soldAt: range, source: "csv" },
+            where: { soldAt: range, source: { in: ["csv", "staff"] } },
             select: {
+              source: true,
               soldAt: true,
               total: true,
               adjustments: {
@@ -193,9 +187,6 @@ export async function analyticsReport(
             where: { createdAt: range },
             orderBy: { updatedAt: "desc" },
             select: { subject: true, rating: true, createdAt: true },
-          },
-          experimentAssignmentRecords: {
-            select: { experimentId: true, variant: true, createdAt: true },
           },
         },
       }),
@@ -242,32 +233,6 @@ export async function analyticsReport(
           endsAt: true,
         },
       }),
-      db.experiment.findMany({
-        where: {
-          organizationId,
-          name: { in: ["mobile-ranking", "kiosk-reveal"] },
-        },
-        orderBy: [{ name: "asc" }, { version: "desc" }],
-        select: {
-          id: true,
-          name: true,
-          version: true,
-          state: true,
-          primaryOutcome: true,
-          minimumPerArm: true,
-          observationDays: true,
-        },
-      }),
-      db.transaction.findMany({
-        where: {
-          organizationId,
-          storeId: { in: storeIds },
-          soldAt: range,
-          source: "csv",
-        },
-        distinct: ["storeId"],
-        select: { storeId: true },
-      }),
     ]);
   if (source.length > 20000)
     throw new HttpError(422, "analytics_window_too_large");
@@ -281,8 +246,8 @@ export async function analyticsReport(
     }))
   )
     throw new HttpError(404, "campaign_unavailable");
-  const validSales =
-    storeIds.length > 0 && receiptStores.length === storeIds.length;
+  // Staff record each purchase outcome in the queue, so every store has a purchase source (2026-12-14).
+  const validSales = storeIds.length > 0;
   const rows: SessionFact[] = source.map((s) => {
     const base = s.createdAt.getTime();
     const eligible = (date: Date) =>
@@ -326,18 +291,17 @@ export async function analyticsReport(
       })),
       sales: s.storeTransactions
         .filter((sale) => eligible(sale.soldAt))
-        .map((sale) => ({
-          net: sale.adjustments
+        .map((sale) => {
+          const net = sale.adjustments
             .reduce((total, a) => total.minus(a.amount), sale.total)
-            .toNumber(),
+            .toNumber();
+          return {
+          net,
+          counted: sale.source === "staff" || net > 0,
           at: sale.soldAt.getTime(),
           items: sale.items,
-        })),
-      assignments: s.experimentAssignmentRecords.map((a) => ({
-        experimentId: a.experimentId,
-        variant: a.variant,
-        at: a.createdAt.getTime(),
-      })),
+          };
+        }),
       feedback: s.feedbackRecords
         .filter((record) => record.createdAt.getTime() <= base + 30 * dayMs)
         .map(({ subject, rating }) => ({ subject, rating })),
@@ -372,7 +336,7 @@ export async function analyticsReport(
     }),
   );
   const approved = (column: "visitors" | "verifiedContent") => {
-    if (filter.assisted || filter.variant || !cohorts.length) return null;
+    if (filter.assisted || !cohorts.length) return null;
     const observations = cohorts.map(
       (key) =>
         daily.find(
@@ -431,12 +395,6 @@ export async function analyticsReport(
     diagnostics: summary.diagnostics,
     trend,
     products: productIntelligence(cohortRows, productList, validSales),
-    experiments: compareExperiments(
-      rows,
-      protocols,
-      asOf.getTime(),
-      validSales,
-    ),
     cohort: {
       opening: rows.filter((s) => s.campaignId).length,
       ongoing: rows.filter((s) => !s.campaignId).length,

@@ -5,7 +5,7 @@ import { identity } from "../support/identity";
 
 const db = new PrismaClient();
 test.afterAll(() => db.$disconnect());
-test("managers view scoped KPIs and CSVs and admins create a reviewed comparison", async ({
+test("managers view scoped KPIs and CSVs without the removed lab, experiments or revenue", async ({
   page,
 }) => {
   const slug = "metrics-" + randomUUID();
@@ -67,32 +67,17 @@ test("managers view scoped KPIs and CSVs and admins create a reviewed comparison
   expect(await controls.text()).toContain('"Presses"');
   // Store operations and financial input pages were removed from the staff app.
   await expect(page.getByRole("link", { name: "Approved data and financial evaluation" })).toHaveCount(0);
-  await page.getByRole("link", { name: "AI laboratory", exact: true }).click();
-  await page
-    .locator("summary")
-    .filter({ hasText: "Save human-reviewed test case" })
-    .click();
-  await page.getByLabel("Case name").fill("Ring evaluator");
-  await page.getByLabel("Reviewed relevant SKUs").fill("METRIC-RING");
-  await page.getByRole("button", { name: "Save reviewed case" }).click();
-  await page
-    .locator("summary")
-    .filter({ hasText: "Compare rules and model variants" })
-    .click();
-  await expect(page.getByLabel("Reviewed case")).toContainText(
-    "Ring evaluator",
-  );
-  await page.getByRole("button", { name: "Run comparison" }).click();
-  const history = page.getByRole("row").filter({ hasText: "Ring evaluator" });
-  await expect(history).toContainText("100.0%");
+  // The AI laboratory, A/B experiments and revenue KPIs were removed (2026-12-14).
+  await expect(page.getByRole("link", { name: "AI laboratory" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Experiments" })).toHaveCount(0);
+  expect((await page.request.get("/api/admin/evaluation")).status()).toBe(404);
+  expect(await response.text()).not.toContain("Attributed net revenue");
   await db.membership.update({
     where: {
       userId_organizationId: { userId: staff.userId, organizationId: org.id },
     },
     data: { role: "MARKETING_ANALYST" },
   });
-  const denied = await page.request.get("/api/admin/evaluation");
-  expect(denied.status()).toBe(403);
   const noFinance = await page.request.get(
     "/api/analytics/inputs?storeId=" + store.id,
   );

@@ -5,7 +5,6 @@ export const destinations = {
   staff: "/staff",
   dashboard: "/dashboard",
   admin: "/admin",
-  lab: "/admin/ai-lab",
 } as const;
 export type Area = keyof typeof destinations;
 export type Role = StaffRole | "PLATFORM_ADMIN";
@@ -16,8 +15,8 @@ export type StaffScope = {
   role: Role;
 };
 const matrix: Record<Role, readonly Area[]> = {
-  PLATFORM_ADMIN: ["staff", "dashboard", "admin", "lab"],
-  ORG_ADMIN: ["staff", "dashboard", "admin", "lab"],
+  PLATFORM_ADMIN: ["staff", "dashboard", "admin"],
+  ORG_ADMIN: ["staff", "dashboard", "admin"],
   STORE_MANAGER: ["staff", "dashboard"],
   SALES_ASSOCIATE: ["staff"],
   MARKETING_ANALYST: ["dashboard"],

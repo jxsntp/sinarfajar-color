@@ -2,11 +2,13 @@
 
 ## Administrator
 
-Sign in under the assigned organization. Verify store membership, maintain catalog and pricing, and register only expected kiosk or cashier devices. Deliver setup credentials through an approved private channel and enroll them on the assigned device. Revoke retired or compromised devices immediately. Confirm the new device heartbeat and test QR or cashier scope before closing the change. Review catalog and inventory audit history. Use AI Lab on synthetic cases and obtain approved provider and budget before enabling paid traffic. Record the active experiment, observation window and comparison group before interpreting differences.
+Sign in under the assigned organization. Verify store membership, maintain catalog and pricing, and register only expected kiosk or cashier devices. Deliver setup credentials through an approved private channel and enroll them on the assigned device. Revoke retired or compromised devices immediately. Confirm the new device heartbeat and test QR or cashier scope before closing the change. Review catalog and inventory audit history. Obtain an approved provider and budget before enabling AI explanations (`OPENROUTER_EXPLAIN_MODEL`).
 
-## Sales associate and cashier
+## Sales associate
 
-Open the store queue at shift start. Acknowledge new requests promptly and aim for two minutes during the pilot. Assign the request, confirm the product and cabinet, then update Preparing, Ready, Completed or Cancelled. Scan the product code in the staff workflow when recording physical interaction. Let the customer confirm the try-on independently when offered. Cashiers scan the dedicated checkout code from the customer's phone and reconcile it to the verified transaction reference and actual purchased lines. Avoid copying private report links into POS, support or staff chat. Record refunds and cancellations against the original verified sale. Use the authorized CSV path while the vendor adapter is pending.
+Open the store queue at shift start. Acknowledge new requests promptly and aim for two minutes during the pilot. Assign the request, confirm the product and cabinet, then update Preparing, Ready, Completed or Cancelled. Scan the product code in the staff workflow when recording physical interaction. Let the customer confirm the try-on independently when offered. After completing a request, tap **Bought it** or **Didn't buy** on its card; the purchase KPIs depend on this. Avoid copying private report links into support or staff chat.
+
+To help a customer who comes to the counter, open **Assist a customer** from the queue and scan the QR on their phone report: you see their season, colors, best gold and jewelry picks. For a **Later follow-up** with WhatsApp, tap **Message on WhatsApp** to open a chat with the number they registered.
 
 ## Catalog and product import
 
@@ -15,7 +17,7 @@ Use Admin Catalog to preview a CSV, map headers and read row errors. Include SKU
 ## Kiosk setup and support
 
 1. Provision a mini PC with a supported Windows or Linux build, current Chromium or Edge, automatic security updates and a dedicated restricted kiosk OS account. Configure power recovery and startup under the restricted account. Lock down remote administration to authorized support with MFA. Keep staff accounts out of the kiosk browser profile.
-2. Use a dedicated profile and managed launch equivalent to `chromium --kiosk --user-data-dir=<dedicated-profile> https://<approved-origin>/kiosk`. Launch automatically on sign-in or through the supported kiosk policy. Test restart and verify the attract screen. Confirm the browser honors camera, origin and permission settings.
+2. Use a dedicated profile and managed launch equivalent to `chromium --kiosk --user-data-dir=<dedicated-profile> https://<approved-origin>/kiosk`. Launch automatically on sign-in or through the supported kiosk policy. Test restart and verify the attract screen, and that the full-screen idle loop appears after 45 seconds untouched and a touch returns to the start screen. Confirm the browser honors camera, origin and permission settings.
 3. Connect the touchscreen, set native resolution and test taps, focus, reachable controls, scroll and dwell. Validate camera field of view, stable lighting and neutral background. Compare manual warm, cool, neutral and uncertain samples. The camera is optional, and automatic classification remains off pending specialist validation.
 4. Register the assigned device and enroll it at the kiosk, then confirm heartbeat. Test a live mobile QR scan under store lighting using independent iOS and Android devices. Confirm QR handoff and session reset leave the phone report usable while returning the kiosk to attract.
 5. Test store Wi-Fi loss and recovery. The browser queues bounded telemetry with stable event IDs. Reconnect and check event delivery and absence of duplicates. Keep inventory freshness enforcement enabled. If the kiosk cannot reach the service, use the approved manual retail process.

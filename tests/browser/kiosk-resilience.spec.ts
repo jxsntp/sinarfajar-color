@@ -68,7 +68,7 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   await page.goto("/kiosk");
   await expect(page.getByRole("link", { name: "Staff sign in" })).toHaveCount(0);
   await expect(page.getByText("Connect device")).toHaveCount(0);
-  await expect(page.getByLabel("Sinar Fajar Signature")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Sinar Fajar Signature" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "FREE Color Analysis" })).toBeVisible();
   const started = page.waitForResponse((response) => response.url().endsWith("/api/kiosk/sessions"));
   await page.getByRole("button", { name: "Find My True Season", exact: true }).click();

@@ -6,13 +6,19 @@ import { inventoryUnavailable, useCurrentInventory } from "@/lib/use-current-inv
 import { Button } from "@/components/ui/button";
 import { recoverEvents, visibleEvent } from "@/lib/client-events";
 import { stylingReason } from "@/domains/recommendations/reason-copy";
-import { mobileText } from "@/domains/sessions/mobile-copy";
+import { goldName, mobileText } from "@/domains/sessions/mobile-copy";
 import { jewelryCategories, jewelryCategory } from "@/domains/recommendations/jewelry-categories";
 import type { readResult } from "@/domains/recommendations/discovery";
 import type { PaletteSnapshot } from "@/domains/color-analysis/result";
 import { PhotoPickCards } from "./photo-pick-cards";
 
 type Result = Awaited<ReturnType<typeof readResult>>;
+
+/** Shows only the categories that have picks, so a catalog without rings or bracelets doesn't show empty sections. */
+function withPicks<T extends { category: string | null; items: unknown[] }>(groups: T[]): T[] {
+  const filled = groups.filter((group) => group.items.length);
+  return filled.length ? filled : [{ ...groups[0], category: null, items: [] }];
+}
 type Item = Result["items"][number];
 
 export function ProductVisibility({
@@ -113,7 +119,7 @@ function Card({
         </Link>
       </h2>
       <p>
-        {[item.brand, item.goldColor, item.purity].filter(Boolean).join(" · ")}
+        {[item.brand, goldName(item.goldColor, locale), item.purity].filter(Boolean).join(" · ")}
       </p>
       <dl>
         <dt>{text.sku}</dt>
@@ -172,6 +178,8 @@ export function DiscoveryForm({
   }, [token]);
   return (
     <>
+      <h1>{trial && !registered ? text.register : text.title}</h1>
+      {(!trial || !registered) && <p>{trial ? text.registerHint : text.hint}</p>}
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -294,9 +302,9 @@ export function DiscoveryForm({
           {result.photoItems ? <>
             {!!result.photoItems.length && <ProductVisibility token={token} runId={result.runId} />}
             <PhotoPickCards items={result.photoItems} locale={locale} token={token} />
-          </> : (trial ? jewelryCategories.map((category) => ({
+          </> : (trial ? withPicks(jewelryCategories.map((category) => ({
             category, items: result.items.filter((item) => jewelryCategory(item.category) === category),
-          })) : [{ category: null, items: result.items }]).map(({ category, items }) => (
+          }))) : [{ category: null, items: result.items }]).map(({ category, items }) => (
             <section key={category ?? "all"}>
               {category && <h3>{text.jewelryCategories[category]}</h3>}
               {items.length ? items.map((item) => (
