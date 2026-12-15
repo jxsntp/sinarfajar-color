@@ -6,9 +6,9 @@ Sign in under the assigned organization. Verify store membership, maintain catal
 
 ## Sales associate
 
-In the store, customers show you the piece they like on their phone (a full-screen card with photo, name and SKU). There is nothing to tap in the staff app for this; the customer's tap is what the engagement KPI counts. Optionally open **Assist a customer** and scan their report QR to see their season, gold and picks. The staff queue only lists customers who asked to be contacted later: message them (WhatsApp link on the card, or email) and tap **Contacted**. Sales are recorded in the store's own system, not in this app. Avoid copying private report links into support or staff chat.
+In the store, customers show you the piece they like on their phone (a full-screen card with photo, name and SKU). There is nothing to do in the staff app for this; the customer's tap is what the engagement KPI counts. When you have helped them with that piece, **tap the card three times quickly** on the customer's phone: it shows "✓ Dikonfirmasi staf" and confirms the conversation was real. A single tap does nothing. The staff queue only lists customers who asked to be contacted later: message them (WhatsApp link on the card, or email) and tap **Contacted**. Sales are recorded in the store's own system, not in this app. Avoid copying private report links into support or staff chat.
 
-To help a customer who comes to the counter, open **Assist a customer** from the queue and scan the QR on their phone report: you see their season, colors, best gold and jewelry picks. For a **Later follow-up** with WhatsApp, tap **Message on WhatsApp** to open a chat with the number they registered.
+For a **Later follow-up** with WhatsApp, tap **Message on WhatsApp** to open a chat with the number they registered.
 
 ## Catalog and product import
 

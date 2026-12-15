@@ -5,7 +5,7 @@ import { identity } from "../support/identity";
 
 const db = new PrismaClient();
 test.afterAll(() => db.$disconnect());
-test("admin imports a mapped CSV, edits inventory, uploads a photo and evaluates the current catalog",async({page,request})=>{
+test("admin imports a mapped CSV, edits inventory, and uploads a photo without running recommendations",async({page,request})=>{
   const slug = "browser-" + randomUUID();
   const org=await db.organization.create({data:{name:"Catalog fixture",slug}});
   await db.store.create({data:{organizationId:org.id,code:"PURI",name:"Test store"}});
@@ -58,8 +58,5 @@ test("admin imports a mapped CSV, edits inventory, uploads a photo and evaluates
   const photo = await db.productImage.findFirstOrThrow({where:{organizationId:org.id}});
   const image=await request.get(process.env.SUPABASE_URL+"/storage/v1/object/public/product-photos/"+photo.storagePath);
   expect(image.ok()).toBeTruthy();expect(await image.body()).toEqual(bytes);
-  await page.getByRole("link",{name:"AI laboratory"}).click();
-  await page.getByRole("button",{name:"Run local evaluation"}).click();
-  await expect(page.locator("pre")).toContainText("UI-1");
   expect(await db.recommendationRun.count({where:{organizationId:org.id}})).toBe(0);
 });

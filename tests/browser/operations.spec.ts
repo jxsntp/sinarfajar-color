@@ -88,6 +88,12 @@ test("shows staff a piece from the phone and routes a WhatsApp follow-up to the 
   await expect(staffCard.getByText("TEST-NECKLACE")).toBeVisible();
   await expect(staffCard.getByRole("heading", { name: "Pearl Necklace" })).toBeVisible();
   await expect.poll(() => db.interactionEvent.count({ where: { sessionId, name: "staff_card_shown" } })).toBe(1);
+  // A single tap does nothing; the staff member's triple tap confirms.
+  await staffCard.getByText("TEST-NECKLACE").click();
+  await expect(staffCard.getByText("✓ Dikonfirmasi staf")).toHaveCount(0);
+  await staffCard.getByText("TEST-NECKLACE").click({ clickCount: 3 });
+  await expect(staffCard.getByText("✓ Dikonfirmasi staf")).toBeVisible();
+  await expect.poll(() => db.interactionEvent.count({ where: { sessionId, name: "staff_card_confirmed" } })).toBe(1);
   await staffCard.getByRole("button", { name: "Tutup" }).click();
   await expect(staffCard).toHaveCount(0);
   // Try-ons and in-store requests are gone from the phone.
@@ -110,16 +116,5 @@ test("shows staff a piece from the phone and routes a WhatsApp follow-up to the 
   await expect(card.getByText("Completed", { exact: true })).toBeVisible();
   await expect(page.getByText("Record a staff try-on")).toHaveCount(0);
 
-  // Staff assist: open the customer's report link from the queue and see their picks.
-  await page.getByRole("link", { name: /Assist a customer/ }).click();
-  await expect(page.getByRole("heading", { name: "Assist a customer" })).toBeVisible();
-  await page.getByLabel("Customer report link").fill(reportUrl);
-  await page.getByRole("button", { name: "Open", exact: true }).click();
-  // The customer registered for the follow-up, so staff see their first name.
-  await expect(page.getByRole("heading", { name: "Helping Sari" })).toBeVisible();
-  await expect(page.getByText("Pearl Necklace")).toBeVisible();
-  await page.getByLabel("Customer report link").fill("not a report link");
-  await page.getByRole("button", { name: "Open", exact: true }).click();
-  await expect(page.getByText(/Scan the customer's report QR|wasn't found/)).toBeVisible();
   await phone.close();
 });

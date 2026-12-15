@@ -58,3 +58,27 @@ export function placement(box: readonly [number, number, number, number] | null)
   if (Math.abs(cx - 0.5) > 0.15 || Math.abs(cy - 0.5) > 0.18 || x < 0.03 || x + w > 0.97 || y < 0.02 || y + h > 0.98) return "off";
   return "ok";
 }
+
+/** Whether the light on the face suits the measurement: "bright" (washed out), "dark" or "ok". */
+export type Lighting = "ok" | "bright" | "dark";
+
+/**
+ * Judges RGBA pixels from the middle of the face (cheeks and nose). Washed-out skin pushes results
+ * toward light seasons and the measurement rejects clipped pixels, so this asks for softer light first.
+ */
+export function lighting(pixels: Uint8ClampedArray): Lighting {
+  let count = 0, luma = 0, blown = 0, crushed = 0;
+  for (let i = 0; i + 3 < pixels.length; i += 4) {
+    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+    count++;
+    luma += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (Math.min(r, g, b) > 240) blown++;
+    if (Math.max(r, g, b) < 20) crushed++;
+  }
+  if (!count) return "ok";
+  const mean = luma / count;
+  if (blown / count > 0.06 || mean > 215) return "bright";
+  // Deep skin in good light averages well above 35, so only a genuinely underlit face is "dark".
+  if (crushed / count > 0.3 || mean < 35) return "dark";
+  return "ok";
+}

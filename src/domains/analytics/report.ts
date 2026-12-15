@@ -170,19 +170,6 @@ export async function analyticsReport(
               },
             },
           },
-          storeTransactions: {
-            where: { soldAt: range, source: { in: ["csv", "staff"] } },
-            select: {
-              source: true,
-              soldAt: true,
-              total: true,
-              adjustments: {
-                where: { occurredAt: { lte: asOf } },
-                select: { amount: true },
-              },
-              items: { select: { productId: true, recommended: true } },
-            },
-          },
           feedbackRecords: {
             where: { createdAt: range },
             orderBy: { updatedAt: "desc" },
@@ -247,7 +234,6 @@ export async function analyticsReport(
   )
     throw new HttpError(404, "campaign_unavailable");
   // Staff record each purchase outcome in the queue, so every store has a purchase source (2026-12-14).
-  const validSales = storeIds.length > 0;
   const rows: SessionFact[] = source.map((s) => {
     const base = s.createdAt.getTime();
     const eligible = (date: Date) =>
@@ -289,19 +275,6 @@ export async function analyticsReport(
           output: a.outputTokens,
         })),
       })),
-      sales: s.storeTransactions
-        .filter((sale) => eligible(sale.soldAt))
-        .map((sale) => {
-          const net = sale.adjustments
-            .reduce((total, a) => total.minus(a.amount), sale.total)
-            .toNumber();
-          return {
-          net,
-          counted: sale.source === "staff" || net > 0,
-          at: sale.soldAt.getTime(),
-          items: sale.items,
-          };
-        }),
       feedback: s.feedbackRecords
         .filter((record) => record.createdAt.getTime() <= base + 30 * dayMs)
         .map(({ subject, rating }) => ({ subject, rating })),
@@ -361,7 +334,6 @@ export async function analyticsReport(
           (attempt) => (attempt.at ?? row.start) <= row.start + 30 * dayMs,
         ),
       })),
-    sales: row.sales.filter((sale) => sale.at <= row.start + 30 * dayMs),
   }));
   const productList = catalog.map((p) => ({ ...p, brand: p.brand.name }));
   const productIds =
@@ -373,7 +345,6 @@ export async function analyticsReport(
     {
       visitors: approved("visitors"),
       verifiedContent: approved("verifiedContent"),
-      salesAvailable: validSales,
     },
     productIds,
   );

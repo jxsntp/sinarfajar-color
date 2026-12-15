@@ -24,11 +24,9 @@ ActivationRequest binds a session-scoped request key to its preference hash and 
 
 CustomerSession carries an assisted flag and optional hashed cashier code with a short expiry. ColorAnalysis references the camera consent within the same tenant and session and stores only the manually selected tone, palette and coarse quality state. ProductInquiry distinguishes in-store from later contact; a later request stores the explicitly entered email. Try-on, feedback and marketing consent use their dedicated records.
 
-### Trial photo catalog
+### Removed tables (2026-12-15)
 
-`PhotoCatalogItem` belongs to an organization and store and stores the original media path, display label, publication state, optional vision proposal and approved appearance tags. The service validates publication and archiving and records an audit row. Proposals have a model identifier and a short analysis lease prevents overlapping provider calls. Web database roles have no direct access to the table. Catalog photo inference reserves usage through `InferenceAttempt` with a null recommendation run ID.
-
-Trial `RecommendationRun` rows may use `photoCandidateIds` and `photoPicks` instead of commercial recommendation item rows. These store the shortlist identity and selected photo ID with reason emphasis. Each read resolves current published rows at the report's store. Photo publication gives no evidence of price, purity or stock.
+Migration `202612150018_drop_unused_features` drops the tables of removed features: `PhotoCatalogItem`, `Experiment`, `ExperimentAssignment`, `OperationalAlert`, `TryOn`, `Transaction`, `TransactionItem`, `SaleAdjustment`, `EvaluationCase`, `EvaluationResult` and `AIModelConfig`, and the `photoCandidateIds`, `photoPicks` and `modelConfigId` columns of `RecommendationRun`. `PromptVersion` stays because recommendation runs reference it. The rows were exported to the git-ignored `backups/2026-12-15-dropped-tables/` before the migration ran. Sections below that describe these tables are historical.
 
 ## Phase 4 operational and POS records
 

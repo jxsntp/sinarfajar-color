@@ -126,7 +126,6 @@ it("scopes later contact and Show staff, and counts only one click per recommend
     mode: "later",
     email: "followup@example.test",
   });
-  expect(await db.tryOn.count({ where: { sessionId: session.sessionId } })).toBe(0);
   expect(
     await db.productInquiry.findFirst({
       where: { sessionId: session.sessionId, channel: "later" },

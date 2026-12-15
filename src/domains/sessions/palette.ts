@@ -96,7 +96,7 @@ export const experienceCopy = {
     discover: "Jelajahi perhiasan",
     elapsed: "Sesi akan berakhir otomatis jika tidak digunakan.",
     share: "Bagikan kartu palet",
-    save: "Unduh kartu palet",
+    save: "Simpan kartu palet",
     sharedError: "Kartu tidak dapat dibagikan. Anda dapat mengunduhnya.",
   },
   en: {
@@ -168,7 +168,7 @@ export const experienceCopy = {
     discover: "Explore jewelry",
     elapsed: "The kiosk resets automatically when idle.",
     share: "Share palette card",
-    save: "Download palette card",
+    save: "Save palette card",
     sharedError: "Sharing is unavailable. You can download the card.",
   },
 };

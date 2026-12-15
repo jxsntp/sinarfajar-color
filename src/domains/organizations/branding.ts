@@ -11,11 +11,15 @@ export const pilot = {
   tagline: "Signature",
   /** The SF sunburst logo, served from public/. */
   mark: "/brand/sinar-fajar-mark.webp",
+  /** The Instagram handle printed on the saved palette card. */
+  instagram: "sinarfajargold",
 };
 /** The wordmark tagline for an organization, when it has one. */
 export const taglineFor = (slug: string) => slug === pilot.slug ? pilot.tagline : undefined;
 /** The organization's logo image, when it has one. */
 export const markFor = (slug: string) => slug === pilot.slug ? pilot.mark : undefined;
+/** The organization's Instagram handle (without @), when it has one. */
+export const instagramFor = (slug: string) => slug === pilot.slug ? pilot.instagram : undefined;
 /** One lookup per server render, shared by a layout and its page. */
 export const brandFor = cache(async (organizationId?: string) => {
   const where = organizationId

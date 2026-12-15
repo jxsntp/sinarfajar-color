@@ -8,7 +8,7 @@ import type { SeasonText } from "@/domains/sessions/season-copy";
 import type { Lab } from "@/domains/color-analysis/swatches";
 import { CameraVideo, useCamera } from "./camera-runtime";
 import type { TrialDiagnostics } from "./capture.worker";
-import { placeInPreview, placement, regionInPreview, type Placement, type PreviewBox, type Size } from "./preview-geometry";
+import { placeInPreview, placement, regionInPreview, type Lighting, type Placement, type PreviewBox, type Size } from "./preview-geometry";
 import type { TrackResponse } from "./face-track.worker";
 
 /** How often the guide looks for the face, in milliseconds. */
@@ -97,6 +97,8 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
   const [tracker, setTracker] = useState<"loading" | "on" | "off">("loading");
   const [place, setPlace] = useState<Placement>("none");
   const placeRef = useRef<Placement>("none");
+  const [light, setLight] = useState<Lighting>("ok");
+  const lightRef = useRef<Lighting>("ok");
   // Only an injected test result skips the placement check; the test build alone does not.
   const testResult = useSyncExternalStore(noSubscribe,
     () => fixture && !!(window as FixtureWindow).__seasonFixture, () => false);
@@ -112,6 +114,9 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
       if (data.kind === "ready") { trackerRef.current = "on"; setTracker("on"); return; }
       waiting = false;
       const judged = placement(data.box);
+      const light: Lighting = data.light ?? "ok";
+      lightRef.current = light;
+      setLight(light);
       placeRef.current = judged;
       setPlace(judged);
       const element = video.current, frame = preview.current;
@@ -138,10 +143,11 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
     return () => { stopped = true; clearTimeout(timer); worker.terminate(); };
   }, [stream, capturing]);
   // The outline turns gold, and the button unlocks, only when the face is where the measurement can use it.
-  const aligned = tracker === "on" && place === "ok";
+  const aligned = tracker === "on" && place === "ok" && light === "ok";
   const canStart = !!stream && (tracker === "off" || aligned);
   const placeHint = tracker !== "on" || aligned ? undefined
-    : place === "far" ? text.moveCloser : place === "near" ? text.moveBack : place === "off" ? text.center : text.findFace;
+    : place === "far" ? text.moveCloser : place === "near" ? text.moveBack : place === "off" ? text.center
+    : place === "ok" && light === "bright" ? text.tooBright : place === "ok" && light === "dark" ? text.tooDark : text.findFace;
   useEffect(() => {
     alive.current = true;
     void open(station.camera).catch(() => { if (alive.current) onFailure("camera_denied"); });
@@ -157,7 +163,7 @@ export function SeasonCamera({ station, text, fixture = false, onFailure, onResu
         await new Promise((resolve) => setTimeout(resolve, 1000));
         if (!alive.current) return;
         // Moving out of place during the countdown stops it, so no frames are measured off-center.
-        if (trackerRef.current === "on" && placeRef.current !== "ok" && !testResult) { setCount(undefined); return; }
+        if (trackerRef.current === "on" && (placeRef.current !== "ok" || lightRef.current !== "ok") && !testResult) { setCount(undefined); return; }
       }
       setCount(undefined);
       if (!video.current) return;

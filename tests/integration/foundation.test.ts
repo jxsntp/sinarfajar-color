@@ -143,7 +143,7 @@ it("expires report and kiosk credentials independently", async () => {
   });
   await expect(reportScope(report)).rejects.toMatchObject({ status: 401 });
 });
-it("deduplicates concurrent delivery and accepts POS events only in the originating store", async () => {
+it("deduplicates concurrent delivery and rejects events from POS devices", async () => {
   const { session, report } = await journey();
   const input = {
     sessionId: session.sessionId,
@@ -168,23 +168,8 @@ it("deduplicates concurrent delivery and accepts POS events only in the originat
     name: "pos_session_link_checked" as const,
     occurredAt: new Date(),
   };
-  await ingest(pos.credential, { sessionId: session.sessionId, event });
-  const otherStore = await db.store.create({
-    data: {
-      organizationId: admin.organizationId,
-      code: randomUUID(),
-      name: "Other",
-    },
-  });
-  const otherDevice = await registerDevice(
-    admin,
-    otherStore.id,
-    "Other POS",
-    "POS",
-  );
-  await expect(
-    ingest(otherDevice.credential, { sessionId: session.sessionId, event }),
-  ).rejects.toMatchObject({ status: 404 });
+  // POS sales were removed (2026-12-14): a POS device can no longer record events.
+  await expect(ingest(pos.credential, { sessionId: session.sessionId, event })).rejects.toMatchObject({ status: 401 });
 });
 it("serializes kiosk restarts and enforces device revocation on active sessions", async () => {
   const device = await registerDevice(admin, storeId, "Kiosk", "KIOSK");

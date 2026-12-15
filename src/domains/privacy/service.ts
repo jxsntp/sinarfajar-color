@@ -25,13 +25,6 @@ async function erase(tx: Tx, scope: Scope, action: string) {
     select: { id: true },
   })) throw new HttpError(409, "recommendation_in_progress");
 
-  const inquiries = await tx.productInquiry.findMany({ where, select: { id: true } });
-  const tryOns = await tx.tryOn.findMany({ where, select: { id: true } });
-  await tx.operationalAlert.deleteMany({
-    where: { organizationId, storeId, subject: { in: [...inquiries, ...tryOns].map((entry) => entry.id) } },
-  });
-  await tx.transactionItem.updateMany({ where: { organizationId, transaction: { ...where, storeId } }, data: { recommended: false } });
-  await tx.transaction.updateMany({ where: { ...where, storeId }, data: { sessionId: null, attribution: "unattributed" } });
   await tx.interactionEvent.deleteMany({ where });
   await tx.activationRequest.deleteMany({ where });
   // Preserve quota accounting without retaining a relationship to the customer.
@@ -42,10 +35,8 @@ async function erase(tx: Tx, scope: Scope, action: string) {
   await tx.consent.deleteMany({ where });
   await tx.feedback.deleteMany({ where });
   await tx.customerPreference.deleteMany({ where });
-  await tx.experimentAssignment.deleteMany({ where });
   await tx.mobileReportToken.deleteMany({ where });
   await tx.productInquiry.deleteMany({ where });
-  await tx.tryOn.deleteMany({ where });
   await tx.customerSession.deleteMany({ where: { id, organizationId, storeId } });
   await tx.privacyAudit.create({ data: { organizationId, storeId, action } });
 }

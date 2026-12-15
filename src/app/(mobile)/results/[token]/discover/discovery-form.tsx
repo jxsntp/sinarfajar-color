@@ -10,7 +10,6 @@ import { goldName, mobileText } from "@/domains/sessions/mobile-copy";
 import { jewelryCategories, jewelryCategory } from "@/domains/recommendations/jewelry-categories";
 import type { readResult } from "@/domains/recommendations/discovery";
 import type { PaletteSnapshot } from "@/domains/color-analysis/result";
-import { PhotoPickCards } from "./photo-pick-cards";
 
 type Result = Awaited<ReturnType<typeof readResult>>;
 
@@ -50,7 +49,6 @@ export function ProductVisibility({
         seen = true;
         if (sku && rank)
           void visibleEvent(token, detail ? "product_detail_viewed" : "recommendation_impression", { runId, sku, rank });
-        else void visibleEvent(token, "photo_recommendation_impression", { runId });
       }
     };
     const observer = new IntersectionObserver((entries) => {
@@ -283,10 +281,7 @@ export function DiscoveryForm({
         <section>
           <h2>{text.selection}</h2>
           {result.fallback && <p>{text.fallback}</p>}
-          {result.photoItems ? <>
-            {!!result.photoItems.length && <ProductVisibility token={token} runId={result.runId} />}
-            <PhotoPickCards items={result.photoItems} locale={locale} token={token} />
-          </> : (trial ? withPicks(jewelryCategories.map((category) => ({
+          {(trial ? withPicks(jewelryCategories.map((category) => ({
             category, items: result.items.filter((item) => jewelryCategory(item.category) === category),
           }))) : [{ category: null, items: result.items }]).map(({ category, items }) => (
             <section key={category ?? "all"}>

@@ -469,3 +469,13 @@ Kept: the sinar-fajar organization, the Puri Mall store, the 24 SKUs and their p
 - Leaving that position during the 3-2-1 countdown cancels it. If the face tracker cannot load, the customer can still start as before.
 - Checked: typecheck, lint, 93 unit tests (new placement test), build, and the camera, kiosk and journey browser tests. Not yet checked with a real face on the kiosk camera.
 
+
+## 2026-12-15 — Remove unused features; staff confirm, lighting check, gold on the card
+
+- **Removed:** the staff assist view, the phone's experience and relevance ratings, and the photo-catalog recommendations. Satisfaction now comes from the kiosk's 1–10 recommend answer; "Colors suit me" replaces relevance on the scorecard.
+- **Database:** migration `202612150018_drop_unused_features` dropped 11 unused tables and 3 unused `RecommendationRun` columns on the live project, after their rows were exported to `backups/2026-12-15-dropped-tables/`. Analytics no longer reads sales, privacy erasure no longer touches the dropped tables, and the AI budget and monitor count only customer inference.
+- **Staff confirmation:** a triple tap on the Show staff card records `staff_card_confirmed`. New metrics "Staff-confirmed sessions" and "Staff confirmation rate", plus a `Staff confirmed` column in the session export.
+- **Lighting check:** the tracker judges the middle of the face; too bright or too dark holds Analyze with a hint.
+- **Palette card:** shows the best gold under the season name.
+- **Development database:** tests refuse the live project unless `TESTS_ON_LIVE_DATABASE=allow` (set in `.env` for now). Creating the development project is the owner's step (docs/DEPLOYMENT.md).
+- **Not yet verified on hardware:** the lighting thresholds are starting values, checked with unit tests on synthetic skin tones, not on the store's TV camera.

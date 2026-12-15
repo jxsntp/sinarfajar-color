@@ -28,16 +28,6 @@ export async function ingest(
       const channel = kiosk ? "KIOSK" : "MOBILE";
       checkProducer(channel, input.event.name);
       const { sku, runId, rank, ...base } = input.event;
-      if (base.name === "photo_recommendation_impression") {
-        if (!runId || sku || rank) throw new HttpError(400, "invalid_recommendation_reference");
-        const run = await tx.recommendationRun.findFirst({
-          where: { id: runId, organizationId: session.organizationId, sessionId: session.id, status: "COMPLETE" },
-          select: { photoPicks: true },
-        });
-        if (!Array.isArray(run?.photoPicks) || !run.photoPicks.length)
-          throw new HttpError(400, "invalid_recommendation_reference");
-        return writeEvent(tx, session, channel, { ...base, runId });
-      }
       if (
         [
           "recommendation_impression",

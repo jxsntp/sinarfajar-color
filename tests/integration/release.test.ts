@@ -77,7 +77,7 @@ it("separates expired device, preview activation and other organizations from a 
   expect(await db.recommendationRun.count({ where: { sessionId: customer.session.sessionId } })).toBe(0);
 });
 
-it("withdraws consent and erases a report without discarding quota or verified financial records", async () => {
+it("withdraws consent and erases a report without discarding quota records", async () => {
   const { session, token, scope } = await fixture();
   await submitCustomerAction(token, { action: "marketing", granted: true });
   await customerPrivacy(token, { action: "withdraw", purpose: "marketing" });
@@ -86,14 +86,10 @@ it("withdraws consent and erases a report without discarding quota or verified f
   expect(latest?.granted).toBe(false);
   const run = await activate(token, randomUUID(), {});
   const charge = await db.inferenceAttempt.create({ data: { organizationId: scope.organizationId, runId: run.runId, reservedUsd: "0.005" } });
-  const sale = await db.transaction.create({
-    data: { ...scope, sessionId: session.sessionId, externalRef: randomUUID(), total: "123.45", attribution: "rules" },
-  });
   expect(await customerPrivacy(token, { action: "erase", confirm: "delete" })).toEqual({ erased: true });
   await expect(reportScope(token)).rejects.toMatchObject({ status: 401 });
   expect(await db.customerSession.findUnique({ where: { id: session.sessionId } })).toBeNull();
   expect(await db.recommendationRun.findUnique({ where: { id: run.runId } })).toBeNull();
-  expect(await db.transaction.findUnique({ where: { id: sale.id } })).toMatchObject({ sessionId: null, attribution: "unattributed", total: sale.total });
   const keptCharge = await db.inferenceAttempt.findUniqueOrThrow({ where: { id: charge.id } });
   expect(keptCharge.runId).toBeNull();
   expect(keptCharge.reservedUsd.toString()).toBe("0.005");

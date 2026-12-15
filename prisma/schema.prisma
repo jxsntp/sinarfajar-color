@@ -58,17 +58,11 @@ model Organization {
   colorAnalysisRecords        ColorAnalysis[]
   mobileReportTokenRecords    MobileReportToken[]
   consentRecords              Consent[]
-  aIModelConfigRecords        AIModelConfig[]
   promptVersionRecords        PromptVersion[]
   recommendationRunRecords    RecommendationRun[]
   recommendationItemRecords   RecommendationItem[]
-  experimentRecords           Experiment[]
-  experimentAssignmentRecords ExperimentAssignment[]
   interactionEventRecords     InteractionEvent[]
   productInquiryRecords       ProductInquiry[]
-  tryOnRecords                TryOn[]
-  transactionRecords          Transaction[]
-  transactionItemRecords      TransactionItem[]
   feedbackRecords             Feedback[]
 }
 
@@ -131,7 +125,6 @@ model InferenceAttempt {
 
 model UserProfile {
   assignedInquiries ProductInquiry[]
-  assignedTryOns    TryOn[]
   catalogAudits     CatalogAudit[]
   id                String           @id @default(uuid()) @db.Uuid
   platformAdmin     Boolean          @default(false)
@@ -144,10 +137,6 @@ model Store {
   analyticsCampaigns AnalyticsCampaign[]
   analyticsDailyRows AnalyticsDaily[]
   financialPeriods   FinancialPeriod[]
-  photoCatalog       PhotoCatalogItem[]
-  evaluationCases    EvaluationCase[]
-  operationalAlerts  OperationalAlert[]
-  sales              Transaction[]
   id                 String              @id @default(uuid()) @db.Uuid
   organizationId     String              @db.Uuid
   code               String
@@ -256,8 +245,6 @@ model Product {
   recommendationItems RecommendationItem[]
   events              InteractionEvent[]
   inquiries           ProductInquiry[]
-  tryOns              TryOn[]
-  transactionItems    TransactionItem[]
 
   @@unique([organizationId, barcode])
   @@unique([organizationId, id])
@@ -278,26 +265,6 @@ model ProductImage {
 
   @@unique([organizationId, id])
   @@unique([organizationId, productId, storagePath])
-}
-
-model PhotoCatalogItem {
-  id                String    @id @default(uuid()) @db.Uuid
-  organizationId    String    @db.Uuid
-  storeId           String    @db.Uuid
-  storagePath       String
-  label             String
-  state             String    @default("DRAFT")
-  category          String?
-  tags              Json?
-  proposal          Json?
-  proposalModel     String?
-  analysisStartedAt DateTime? @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
-  store             Store     @relation(fields: [organizationId, storeId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-
-  @@unique([organizationId, storagePath])
-  @@index([organizationId, storeId, state, category])
 }
 
 model Inventory {
@@ -344,11 +311,8 @@ model CustomerSession {
   mobileReportTokenRecords    MobileReportToken[]
   consentRecords              Consent[]
   recommendationRunRecords    RecommendationRun[]
-  experimentAssignmentRecords ExperimentAssignment[]
   interactionEventRecords     InteractionEvent[]
   productInquiryRecords       ProductInquiry[]
-  tryOnRecords                TryOn[]
-  storeTransactions           Transaction[]
   feedbackRecords             Feedback[]
 
   @@unique([organizationId, id])
@@ -454,23 +418,7 @@ model Consent {
   @@index([organizationId, sessionId])
 }
 
-model AIModelConfig {
-  id             String              @id @default(uuid()) @db.Uuid
-  organizationId String              @db.Uuid
-  provider       String
-  model          String
-  enabled        Boolean             @default(false)
-  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
-  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  runs           RecommendationRun[]
-
-  @@unique([organizationId, id])
-  @@unique([organizationId, provider, model])
-}
-
 model PromptVersion {
-  evaluations    EvaluationResult[]
   id             String              @id @default(uuid()) @db.Uuid
   organizationId String              @db.Uuid
   name           String
@@ -492,8 +440,6 @@ model RecommendationRun {
   colorContext     Json?
   catalogVersion   Int                  @default(0)
   candidateSkus    String[]             @default([])
-  photoCandidateIds String[]            @default([]) @db.Uuid
-  photoPicks        Json                @default("[]")
   assignedStrategy String               @default("rules")
   variant          String?
   modelIdentifier  String?
@@ -512,14 +458,12 @@ model RecommendationRun {
   organizationId   String               @db.Uuid
   sessionId        String               @db.Uuid
   strategy         String
-  modelConfigId    String?              @db.Uuid
   promptVersionId  String?              @db.Uuid
   fallback         Boolean              @default(false)
   createdAt        DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime             @updatedAt @db.Timestamptz(3)
   organization     Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   session          CustomerSession      @relation(fields: [organizationId, sessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  modelConfig      AIModelConfig?       @relation(fields: [organizationId, modelConfigId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   promptVersion    PromptVersion?       @relation(fields: [organizationId, promptVersionId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   items            RecommendationItem[]
   events           InteractionEvent[]
@@ -546,45 +490,6 @@ model RecommendationItem {
   @@unique([organizationId, id])
   @@unique([organizationId, runId, rank])
   @@unique([organizationId, runId, productId])
-}
-
-model Experiment {
-  state           String                 @default("LEGACY")
-  primaryOutcome  String?
-  minimumPerArm   Int?
-  observationDays Int?
-  openedAt        DateTime?              @db.Timestamptz(3)
-  closedAt        DateTime?              @db.Timestamptz(3)
-  protocol        String?
-  rankingSnapshot Json?
-  id              String                 @id @default(uuid()) @db.Uuid
-  organizationId  String                 @db.Uuid
-  name            String
-  version         Int
-  createdAt       DateTime               @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime               @updatedAt @db.Timestamptz(3)
-  organization    Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  assignments     ExperimentAssignment[]
-
-  @@unique([organizationId, id])
-  @@unique([organizationId, name, version])
-}
-
-model ExperimentAssignment {
-  id             String          @id @default(uuid()) @db.Uuid
-  organizationId String          @db.Uuid
-  sessionId      String          @db.Uuid
-  experimentId   String          @db.Uuid
-  variant        String
-  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  session        CustomerSession @relation(fields: [organizationId, sessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  experiment     Experiment      @relation(fields: [organizationId, experimentId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
-  @@unique([organizationId, sessionId, experimentId])
-  @@index([organizationId, sessionId])
 }
 
 model InteractionEvent {
@@ -638,76 +543,6 @@ model ProductInquiry {
   @@index([organizationId, sessionId])
 }
 
-model TryOn {
-  fulfillmentState    FulfillmentState @default(PENDING)
-  assigneeId          String?          @db.Uuid
-  assignee            UserProfile?     @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
-  acknowledgedAt      DateTime?        @db.Timestamptz(3)
-  completedAt         DateTime?        @db.Timestamptz(3)
-  cancelledAt         DateTime?        @db.Timestamptz(3)
-  source              String           @default("customer")
-  scannedAt           DateTime?        @db.Timestamptz(3)
-  customerConfirmedAt DateTime?        @db.Timestamptz(3)
-  id                  String           @id @default(uuid()) @db.Uuid
-  organizationId      String           @db.Uuid
-  sessionId           String           @db.Uuid
-  productId           String           @db.Uuid
-  confirmedAt         DateTime?        @db.Timestamptz(3)
-  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
-  organization        Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  session             CustomerSession  @relation(fields: [organizationId, sessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  product             Product          @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
-  @@index([organizationId, fulfillmentState, createdAt])
-  @@index([organizationId, sessionId])
-}
-
-model Transaction {
-  source         String            @default("legacy")
-  soldAt         DateTime          @default(now()) @db.Timestamptz(3)
-  attribution    String            @default("unattributed")
-  duplicateCount Int               @default(0)
-  store          Store             @relation(fields: [organizationId, storeId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  adjustments    SaleAdjustment[]
-  id             String            @id @default(uuid()) @db.Uuid
-  organizationId String            @db.Uuid
-  sessionId      String?           @db.Uuid
-  storeId        String            @db.Uuid
-  externalRef    String
-  total          Decimal           @db.Decimal(16, 2)
-  currency       String            @default("IDR")
-  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
-  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  origin         CustomerSession?  @relation(fields: [organizationId, storeId, sessionId], references: [organizationId, storeId, id], onDelete: Restrict, onUpdate: NoAction)
-  items          TransactionItem[]
-
-  @@unique([organizationId, id])
-  @@unique([organizationId, storeId, externalRef])
-  @@index([organizationId, storeId, soldAt])
-  @@index([organizationId, sessionId])
-}
-
-model TransactionItem {
-  recommended    Boolean      @default(false)
-  id             String       @id @default(uuid()) @db.Uuid
-  organizationId String       @db.Uuid
-  transactionId  String       @db.Uuid
-  productId      String       @db.Uuid
-  quantity       Int
-  unitPrice      Decimal      @db.Decimal(16, 2)
-  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  transaction    Transaction  @relation(fields: [organizationId, transactionId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  product        Product      @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
-  @@index([organizationId, transactionId])
-}
-
 model Feedback {
   id             String          @id @default(uuid()) @db.Uuid
   organizationId String          @db.Uuid
@@ -738,38 +573,6 @@ enum OperationalAlertKind {
   EXCESSIVE_WAIT
   INVENTORY_DISCREPANCY
   INCIDENT
-}
-
-model OperationalAlert {
-  id             String               @id @default(uuid()) @db.Uuid
-  organizationId String               @db.Uuid
-  storeId        String               @db.Uuid
-  store          Store                @relation(fields: [organizationId, storeId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  kind           OperationalAlertKind
-  subject        String
-  message        String
-  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
-  resolvedAt     DateTime?            @db.Timestamptz(3)
-  deliveredAt    DateTime?            @db.Timestamptz(3)
-  leaseUntil     DateTime?            @db.Timestamptz(3)
-  attempts       Int                  @default(0)
-
-  @@unique([organizationId, storeId, kind, subject])
-  @@index([organizationId, storeId, resolvedAt, createdAt])
-}
-
-model SaleAdjustment {
-  id             String      @id @default(uuid()) @db.Uuid
-  organizationId String      @db.Uuid
-  transactionId  String      @db.Uuid
-  transaction    Transaction @relation(fields: [organizationId, transactionId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  externalRef    String
-  kind           String
-  amount         Decimal     @db.Decimal(16, 2)
-  occurredAt     DateTime    @db.Timestamptz(3)
-  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
-
-  @@unique([organizationId, transactionId, externalRef])
 }
 
 model AnalyticsCampaign {
@@ -822,54 +625,6 @@ model FinancialPeriod {
   updatedAt          DateTime @updatedAt @db.Timestamptz(3)
 
   @@unique([organizationId, storeId, month])
-}
-
-model EvaluationCase {
-  id             String             @id @default(uuid()) @db.Uuid
-  organizationId String             @db.Uuid
-  storeId        String             @db.Uuid
-  store          Store              @relation(fields: [organizationId, storeId], references: [organizationId, id], onDelete: Restrict)
-  name           String
-  profile        Json
-  expectedSkus   String[]
-  reviewerId     String             @db.Uuid
-  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
-  results        EvaluationResult[]
-
-  @@unique([organizationId, id])
-  @@index([organizationId, storeId, createdAt])
-}
-
-model EvaluationResult {
-  id             String         @id @default(uuid()) @db.Uuid
-  organizationId String         @db.Uuid
-  caseId         String         @db.Uuid
-  evaluationCase EvaluationCase @relation(fields: [organizationId, caseId], references: [organizationId, id], onDelete: Restrict)
-  batchId        String         @db.Uuid
-  promptId       String?        @db.Uuid
-  prompt         PromptVersion? @relation(fields: [organizationId, promptId], references: [organizationId, id], onDelete: Restrict)
-  label          String
-  model          String?
-  provider       String?
-  candidates     String[]
-  ranking        Json           @default("[]")
-  configuration  Json           @default("{}")
-  status         String         @default("pending")
-  schemaValid    Boolean?
-  invalidSkus    Int?
-  returnedSkus   Int?
-  relevantCount  Int?
-  outputCount    Int?
-  durationMs     Int?
-  inputTokens    Int?
-  outputTokens   Int?
-  reservedUsd    Decimal?       @db.Decimal(12, 8)
-  costUsd        Decimal?       @db.Decimal(12, 8)
-  fallback       Boolean        @default(false)
-  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
-
-  @@unique([organizationId, batchId, label])
-  @@index([organizationId, createdAt])
 }
 
 model RateBucket {

@@ -1,4 +1,5 @@
 import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
+import { lighting, type Lighting } from "./preview-geometry";
 
 /**
  * Finds the face in a preview frame so the kiosk's guide can follow it. Runs on this device only:
@@ -6,7 +7,9 @@ import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
  */
 export type TrackCommand = { kind: "frame"; bitmap: ImageBitmap; time: number };
 /** The face's bounds as fractions of the frame, or null when there is no single face. */
-export type TrackResponse = { kind: "ready" } | { kind: "face"; box: [number, number, number, number] | null } | { kind: "error" };
+export type TrackResponse = { kind: "ready" }
+  | { kind: "face"; box: [number, number, number, number] | null; light?: Lighting }
+  | { kind: "error" };
 
 let model: FaceLandmarker | undefined;
 const loading = (async () => {
@@ -38,7 +41,12 @@ self.onmessage = async ({ data }: MessageEvent<TrackCommand>) => {
       left = Math.min(left, x); right = Math.max(right, x);
       top = Math.min(top, y); bottom = Math.max(bottom, y);
     }
-    self.postMessage({ kind: "face", box: [left, top, right - left, bottom - top] } satisfies TrackResponse);
+    // The light is judged on the middle of the face: cheeks and nose, away from hair and background.
+    const sx = Math.round((left + (right - left) * 0.25) * canvas.width), sy = Math.round((top + (bottom - top) * 0.4) * canvas.height);
+    const sw = Math.max(1, Math.round((right - left) * 0.5 * canvas.width)), sh = Math.max(1, Math.round((bottom - top) * 0.35 * canvas.height));
+    const inside = sx >= 0 && sy >= 0 && sx + sw <= canvas.width && sy + sh <= canvas.height;
+    const light = inside ? lighting(context.getImageData(sx, sy, sw, sh).data) : undefined;
+    self.postMessage({ kind: "face", box: [left, top, right - left, bottom - top], light } satisfies TrackResponse);
   } catch {
     self.postMessage({ kind: "error" } satisfies TrackResponse);
   } finally {

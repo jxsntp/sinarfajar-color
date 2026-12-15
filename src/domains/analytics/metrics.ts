@@ -26,13 +26,6 @@ export type RunFact = {
   gold?: string;
   budget?: number;
 };
-export type SaleFact = {
-  net: number;
-  /** A purchase that counts: a staff-recorded "bought it", or an imported receipt with a positive net. */
-  counted: boolean;
-  at: number;
-  items: { productId: string; recommended: boolean }[];
-};
 export type SessionFact = {
   id: string;
   storeId: string;
@@ -42,7 +35,6 @@ export type SessionFact = {
   assisted: boolean;
   events: EventFact[];
   runs: RunFact[];
-  sales: SaleFact[];
   feedback: { subject: string; rating: number }[];
 };
 
@@ -93,6 +85,7 @@ export const eventNames = {
   detail: ["product_detail_viewed"],
   inquiry: ["product_inquiry_requested"],
   staffCard: ["staff_card_shown"],
+  staffConfirmed: ["staff_card_confirmed"],
   return: ["report_revisited"],
   save: ["results_saved"],
   share: ["report_share_initiated"],
@@ -175,7 +168,6 @@ export function summarize(
   context: {
     visitors: number | null;
     verifiedContent: number | null;
-    salesAvailable: boolean;
   },
   productIds?: ReadonlySet<string>,
 ) {
@@ -196,15 +188,10 @@ export function summarize(
   const unknownCosts = attempts.filter(
     (attempt) => attempt.cost === null,
   ).length;
-  const csats = rows.flatMap((s) =>
+  // Satisfaction is the kiosk's 1-10 "would you recommend Sinar Fajar" answer (2026-12-15).
+  const recommends = rows.flatMap((s) =>
     s.feedback
-      .filter((f) => f.subject === "discovery")
-      .slice(0, 1)
-      .map((f) => f.rating),
-  );
-  const relevance = rows.flatMap((s) =>
-    s.feedback
-      .filter((f) => f.subject === "relevance")
+      .filter((f) => f.subject === "recommend")
       .slice(0, 1)
       .map((f) => f.rating),
   );
@@ -313,6 +300,13 @@ export function summarize(
       rows.filter((s) => occurredAfter(s, "impression", "staffCard")).length,
       impressions,
     ),
+    // Staff confirm on the customer's phone with a triple tap: a quality check on "shown to staff".
+    count("Staff-confirmed sessions", rows.filter((s) => has(s, "staffConfirmed", productIds)).length),
+    rate(
+      "Staff confirmation rate",
+      rows.filter((s) => has(s, "staffCard", productIds) && has(s, "staffConfirmed", productIds)).length,
+      shown,
+    ),
     count("Follow-up request sessions", inquiry),
     rate(
       "Follow-up request rate",
@@ -320,24 +314,19 @@ export function summarize(
       opens,
     ),
     count(
-      "Customer satisfaction",
-      mean(csats),
-      "No satisfaction ratings",
+      "Recommend score",
+      mean(recommends),
+      "No recommend answers",
       "score",
     ),
-    count("Customer satisfaction responses", csats.length),
+    count("Recommend answers", recommends.length),
     rate(
-      "Customer satisfaction response rate",
+      "Recommend answer rate",
       rows.filter(
         (s) =>
-          has(s, "open") && s.feedback.some((f) => f.subject === "discovery"),
+          has(s, "complete") && s.feedback.some((f) => f.subject === "recommend"),
       ).length,
-      opens,
-    ),
-    rate(
-      "Recommendation relevance",
-      relevance.filter((r) => r >= 4).length,
-      relevance.length,
+      completed,
     ),
     count(
       "AI operating cost",

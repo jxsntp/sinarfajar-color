@@ -120,6 +120,8 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
     reducedMotion: "reduce",
   });
   const mobile = await phone.newPage();
+  // A phone browser without a share sheet (as in many in-app browsers).
+  await mobile.addInitScript(() => { Object.defineProperty(navigator, "canShare", { value: undefined }); });
   await mobile.bringToFront();
   const response = await mobile.goto(reportUrl);
   expect(response?.headers()["cache-control"]).toContain("no-store");
@@ -162,9 +164,11 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
       where: { sessionId: session.sessionId },
     }),
   ).toBe(0);
-  const download = mobile.waitForEvent("download");
-  await mobile.getByRole("button", { name: "Unduh kartu palet" }).click();
-  expect((await download).suggestedFilename()).toBe("sinar-fajar-palette.png");
+  // Phones get the card as an image to press and hold, so it can go to Photos rather than Files.
+  await mobile.getByRole("button", { name: "Simpan kartu palet" }).click();
+  const saved = mobile.getByRole("dialog", { name: "Simpan kartu palet" });
+  expect(await saved.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1080);
+  await saved.getByRole("button", { name: "Tutup" }).click();
   await expect.poll(() => db.interactionEvent.count({ where: { sessionId: session.sessionId, name: "results_saved" } })).toBe(1);
   await mobile.getByText("Preferensi pemasaran", { exact: true }).click();
   await mobile.getByRole("button", { name: "Izinkan pemasaran" }).click();

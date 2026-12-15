@@ -96,7 +96,6 @@ export default async function Catalog({
   return (
     <>
       <h2>Katalog produk</h2>
-      <Link href={"/admin/catalog/photos?" + new URLSearchParams({ store: storeId })}>Manage photo catalog</Link>
       <form className="controls">
         <label>
           Store

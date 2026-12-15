@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { mobileSession } from "@/domains/sessions/report";
-import { brandFor, messages } from "@/domains/organizations/branding";
+import { brandFor, instagramFor, markFor, messages } from "@/domains/organizations/branding";
 import { experience, isTone } from "@/domains/sessions/palette";
 import { Gold, NamedPalette, Swatches } from "@/components/palette";
 import { readPalette, readTrial } from "@/domains/color-analysis/result";
@@ -14,6 +14,7 @@ import Link from "next/link";
 import { SeasonResultCard } from "@/components/season";
 import { seasonFor } from "@/domains/color-analysis/seasons";
 import { seasonCopy } from "@/domains/sessions/season-copy";
+import { goldName } from "@/domains/sessions/mobile-copy";
 
 export default async function Report({
   params,
@@ -83,6 +84,10 @@ export default async function Report({
         swatchNames={season ? season.colors.map(({ name }) => name[lang])
           : swatches.length ? swatches.map((swatch) => swatch.label[lang]) : undefined}
         brand={brand.name}
+        seasonLine={season?.description[lang]}
+        gold={goldName(trial?.gold ?? (analysis.metal === "yellow" || analysis.metal === "white" ? analysis.metal : season?.metal), brand.locale) || undefined}
+        logo={markFor(brand.slug)}
+        instagram={instagramFor(brand.slug)}
         social={env().PUBLIC_SOCIAL_URL}
       />
       <PrivacyControls token={token} locale={brand.locale} />

@@ -54,7 +54,6 @@ const permitted = {
     "report_share_initiated",
     "results_saved",
     "social_link_clicked",
-    "photo_recommendation_impression",
     "recommendation_impression",
     "recommended_product_clicked",
     "product_detail_viewed",

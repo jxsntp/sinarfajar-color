@@ -20,13 +20,10 @@ export async function reserveAttempt(
         coalesce(sum(coalesce("costUsd","reservedUsd")) FILTER (WHERE "createdAt" >= ${start}),0)::float8 AS daily,
         coalesce(sum(coalesce("costUsd","reservedUsd")) FILTER (WHERE "runId" = ${runId}::uuid),0)::float8 AS run
       FROM "InferenceAttempt" WHERE "organizationId" = ${organizationId}::uuid AND ("createdAt" >= ${start} OR "runId" = ${runId}::uuid)`;
-    const [lab] = await tx.$queryRaw<
-      { calls: number; spend: number }[]
-    >`SELECT count(*)::int AS calls, coalesce(sum(coalesce("costUsd","reservedUsd")),0)::float8 AS spend FROM "EvaluationResult" WHERE "organizationId"=${organizationId}::uuid AND "reservedUsd" IS NOT NULL AND "createdAt">=${start}`;
-    if (usage.calls + lab.calls >= c.AI_DAILY_REQUESTS)
+    if (usage.calls >= c.AI_DAILY_REQUESTS)
       throw new ProviderFailure("quota");
     if (
-      usage.daily + lab.spend + estimate > c.AI_DAILY_USD ||
+      usage.daily + estimate > c.AI_DAILY_USD ||
       usage.run + estimate > Math.min(c.AI_RUN_USD, runLimit ?? Infinity)
     )
       throw new ProviderFailure("cost_limit");

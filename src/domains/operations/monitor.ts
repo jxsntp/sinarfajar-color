@@ -4,8 +4,7 @@ import { env } from "@/lib/env";
 async function probeDatabase(clientSlug: string) {
   const [state] = await db.$queryRaw<{ organization: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM "Organization" WHERE "slug" = ${clientSlug}) AS organization,
-           EXISTS (SELECT 1 FROM "Inventory") AS inventory,
-           EXISTS (SELECT 1 FROM "PhotoCatalogItem") AS photo_catalog
+           EXISTS (SELECT 1 FROM "Inventory") AS inventory
   `;
   if (!state?.organization) throw new Error("organization_not_configured");
 }
@@ -50,13 +49,11 @@ export async function operationalSnapshot(now = new Date()) {
         percentile_cont(0.95) WITHIN GROUP (ORDER BY "latencyMs")
           FILTER (WHERE strategy = 'openrouter' AND status = 'COMPLETE')::float8 AS "openRouterP95Ms"
       FROM "RecommendationRun" WHERE "createdAt" >= ${from}`,
-    db.$queryRaw<{ providerAttempts: number; reservedOrActualUsd: string; reportedUsd: string; unknownCost: number; missingActivation: number; labReservedOrActualUsd: string }[]>`
+    db.$queryRaw<{ providerAttempts: number; reservedOrActualUsd: string; reportedUsd: string; unknownCost: number; missingActivation: number }[]>`
       SELECT count(*)::int AS "providerAttempts",
         coalesce(sum(coalesce(a."costUsd",a."reservedUsd")),0)::text AS "reservedOrActualUsd",
         coalesce(sum(a."costUsd"),0)::text AS "reportedUsd",
         count(*) FILTER (WHERE a."costUsd" IS NULL)::int AS "unknownCost",
-        (SELECT coalesce(sum(coalesce("costUsd","reservedUsd")),0)::text FROM "EvaluationResult"
-          WHERE "createdAt" >= ${from} AND "reservedUsd" IS NOT NULL) AS "labReservedOrActualUsd",
         count(*) FILTER (WHERE a."runId" IS NOT NULL AND NOT EXISTS (
           SELECT 1 FROM "InteractionEvent" e WHERE e."organizationId" = r."organizationId"
            AND e."sessionId" = r."sessionId" AND e."runId" = r.id AND e.name = 'recommendation_requested'
@@ -79,7 +76,7 @@ export async function operationalSnapshot(now = new Date()) {
   const checks = {
     preActivationInference: a.missingActivation > 0,
     latency: (r.openRouterP95Ms ?? 0) >= 5000,
-    spending: Number(a.reservedOrActualUsd) + Number(a.labReservedOrActualUsd) >= env().MONITOR_DAILY_USD,
+    spending: Number(a.reservedOrActualUsd) >= env().MONITOR_DAILY_USD,
     qrIssuance: o.qrIssuanceErrors > 0,
     incompleteRecommendations: r.interrupted > 0,
     fallbackFrequency: r.complete >= 10 && r.fallbacks / r.complete >= 0.25,

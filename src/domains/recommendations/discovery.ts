@@ -28,7 +28,6 @@ import {
 import { explanationRequest, explanationSettings, storedExplanations, type Explanations } from "./explanations";
 import { reserveAttempt } from "./budget";
 import { resolvePaletteContext, storedPalette } from "./palette-evidence";
-import { loadPhotoCandidates, photoInstruction, photoPromptLabel, photoShortlist, readPhotoPicks, rulePhotoPicks } from "./photo-picks";
 
 
 
@@ -68,25 +67,21 @@ async function prepare(token: string, key: string, requested: Preferences) {
     const prefs: Preferences = trial ? { preferredGold: trial.gold } : requested;
     const preferenceHash = hash(prefs);
     const palette = resolvePaletteContext(prefs, analysis);
-    const photoCandidates = trial ? await photoShortlist(tx, session, prefs, palette) : [];
-    const photoMode = photoCandidates.length > 0;
     const settings = settingsSchema.parse(org.rankingSettings);
-    const candidates = photoMode ? [] : await selectCandidates(
+    const candidates = await selectCandidates(
       new ProductCatalogService(tx).eligiblePages(session, prefs),
       { preferences: prefs, palette, color: null, weights: settings.weights },
       settings.candidateLimit ?? 24,
     );
     // The rules engine decides every ranking (decision 2026-12-13); AI only explains the chosen pieces.
     settings.strategy = "rules";
-    const selectedPromptLabel = photoMode ? photoPromptLabel : promptLabel;
     const fingerprint = hash([
       prefs,
       palette,
       settings,
       org.catalogVersion,
-      selectedPromptLabel,
+      promptLabel,
       ...(palette?.categoryCoverage ? [candidates.map(({ sku }) => sku)] : []),
-      ...(photoMode ? [photoCandidates] : []),
     ]);
     const existingKey = await tx.activationRequest.findUnique({
       where: { organizationId_sessionId_key: { ...scope, key } },
@@ -109,12 +104,10 @@ async function prepare(token: string, key: string, requested: Preferences) {
         })) >= 8
       )
         throw new HttpError(429, "alternatives_limit");
-      const promptKey = photoMode
-        ? { organizationId, name: "photo-catalog", version: 1 }
-        : { organizationId, name: "catalog-ranking", version: 2 };
+      const promptKey = { organizationId, name: "catalog-ranking", version: 2 };
       const prompt = await tx.promptVersion.upsert({
           where: { organizationId_name_version: promptKey },
-          create: { ...promptKey, template: photoMode ? photoInstruction : instruction },
+          create: { ...promptKey, template: instruction },
           update: {},
         });
       run = await tx.recommendationRun.create({
@@ -127,10 +120,9 @@ async function prepare(token: string, key: string, requested: Preferences) {
           strategy: settings.strategy,
           assignedStrategy: settings.strategy,
           candidateSkus: candidates.map((c) => c.sku),
-          photoCandidateIds: photoCandidates.map(({ id }) => id),
           catalogVersion: org.catalogVersion,
           promptVersionId: prompt.id,
-          promptLabel: selectedPromptLabel,
+          promptLabel,
         },
       });
       const fields = {
@@ -144,11 +136,8 @@ async function prepare(token: string, key: string, requested: Preferences) {
         create: { ...scope, ...fields },
         update: fields,
       });
-      if (photoMode) await event(tx, session, "photo_recommendation_requested", run.id);
-      else {
-        await event(tx, session, "mobile_preferences_completed", run.id);
-        await event(tx, session, "recommendation_requested", run.id);
-      }
+      await event(tx, session, "mobile_preferences_completed", run.id);
+      await event(tx, session, "recommendation_requested", run.id);
     }
     if (!existingKey)
       await tx.activationRequest.create({
@@ -278,7 +267,6 @@ export async function readResult(token: string, runId: string) {
     strategy: run.strategy,
     fallback: run.fallback,
     preferences: prefs,
-    ...(run.photoCandidateIds.length ? { photoItems: await readPhotoPicks(db, session, run.photoPicks, prefs, palette) } : {}),
   };
 }
 export async function activate(
@@ -291,9 +279,7 @@ export async function activate(
   const age = Date.now() - run.createdAt.getTime();
   if (run.status === "COMPLETE" || (!owner && age < 45000))
     return readResult(token, run.id);
-  const photoMode = run.photoCandidateIds.length > 0;
-  const photos = await loadPhotoCandidates(db, session, run.photoCandidateIds, prefs, palette);
-  const candidates = photoMode ? [] : await new ProductCatalogService().eligible(
+  const candidates = await new ProductCatalogService().eligible(
     session,
     prefs,
     run.candidateSkus,
@@ -307,8 +293,7 @@ export async function activate(
   };
   const strategy = "rules";
   const failure: string | null = owner ? null : "interrupted";
-  const photoPicks = photoMode ? rulePhotoPicks(photos) : [];
-  const ranked: Ranking = photoMode ? [] : (await rulesEngine.rank(input)).items;
+  const ranked: Ranking = (await rulesEngine.rank(input)).items;
   // AI writes a personal explanation for each piece the rules chose. Any explanation that
   // fails its fact check, or a slow or failed call, keeps the rule-based reason.
   const explain = explanationSettings();
@@ -334,7 +319,7 @@ export async function activate(
     >`SELECT status FROM "RecommendationRun" WHERE id = ${run.id}::uuid AND "organizationId" = ${session.organizationId}::uuid FOR NO KEY UPDATE`;
     if (!state) throw new HttpError(401, "invalid_report");
     if (state.status === "COMPLETE") return;
-    const current = photoMode ? [] : await new ProductCatalogService(tx).eligible(
+    const current = await new ProductCatalogService(tx).eligible(
       session,
       prefs,
       ranked.map((r) => r.sku),
@@ -355,8 +340,6 @@ export async function activate(
         : [];
     });
     if (items.length) await tx.recommendationItem.createMany({ data: items });
-    const published = photoMode ? await readPhotoPicks(tx, session, photoPicks, prefs, palette) : [];
-    const publishedIds = new Set(published.map(({ id }) => id));
     const attempts = await tx.inferenceAttempt.findMany({
       where: { organizationId: session.organizationId, runId: run.id },
     });
@@ -375,7 +358,6 @@ export async function activate(
         returnedRanking: snapshot(ranked.map((r) => (explanations[r.sku] ? { ...r, explanation: explanations[r.sku] } : r))),
         ...(Object.keys(explanations).length && explain
           ? { modelIdentifier: explain.model, providerName: explain.provider } : {}),
-        ...(photoMode ? { photoPicks: snapshot(photoPicks.filter(({ id }) => publishedIds.has(id))) } : {}),
         schemaValid: explainFailure === "invalid_output" ? false : Object.keys(explanations).length ? true : null,
         latencyMs: Date.now() - run.createdAt.getTime(),
         inputTokens: sum("inputTokens"),
@@ -383,12 +365,10 @@ export async function activate(
         inferenceCost: cost,
       },
     });
-    if (failure) await event(tx, session, photoMode ? "photo_recommendation_fallback" : "recommendation_fallback", run.id);
+    if (failure) await event(tx, session, "recommendation_fallback", run.id);
     if (explainFailure) await event(tx, session, "recommendation_explanation_fallback", run.id);
     else if (Object.keys(explanations).length) await event(tx, session, "recommendation_explained", run.id);
-    const outcome = photoMode
-      ? published.length ? "photo_recommendation_generated" : "photo_recommendation_no_matches"
-      : items.length ? "recommendation_generated" : "recommendation_no_matches";
+    const outcome = items.length ? "recommendation_generated" : "recommendation_no_matches";
     await event(tx, session, outcome, run.id);
   }, discoveryWriteOptions);
   return readResult(token, run.id);

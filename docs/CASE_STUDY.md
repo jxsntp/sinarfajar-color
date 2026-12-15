@@ -55,7 +55,7 @@ The kiosk never sells. It gives something away, and the jewelry follows on the c
 | Engagement | Sessions reaching a color result | Customer sessions: `Season`, `Result source` |
 | Handoff | QR scanned | Customer sessions: `QR scanned` |
 | Intent | Phone registered; recommendation clicks | Customer sessions: `Phone registered`, `Product clicks` |
-| Conversation | Showed staff a piece (staff engagement rate) | Customer sessions: `Shown to staff` |
+| Conversation | Showed staff a piece (staff engagement rate), and how many of those staff confirmed | Customer sessions: `Shown to staff`, `Staff confirmed` |
 | Follow-up | "Contact me later" requests and time to contact | Requests and outcomes |
 | Satisfaction | 1–10 recommend score; color fit yes/no | Survey answers; Customer sessions |
 
@@ -95,7 +95,7 @@ Include what did not work. Prompts:
 
 - Where did the funnel leak most, and what would fix it?
 - Did lighting, camera placement or the idle loop affect usage?
-- How did staff actually use the queue and assist view?
+- How did staff actually use the follow-up queue, and did they remember to confirm Show staff cards?
 - What would we change before the next store?
 
 ## 6. What's next (½ page)

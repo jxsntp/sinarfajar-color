@@ -63,13 +63,10 @@ The admin catalog supports an existing tenant-prefixed photo object or a raster 
 
 Rules are the initial ranking strategy. To enable paid mobile inference in an approved environment, configure the server-side `OPENROUTER_API_KEY`, comma-separated `OPENROUTER_MODELS` and `OPENROUTER_PROVIDERS`. Then select the model and provider and save the OpenRouter strategy in `/admin/ai-lab`. The example environment lists timeout, output token ceiling, attempt limit, provider price ceilings, per-run spend and daily organization budgets. Apply an upstream credit limit to the deployment key. The automated tests use synthetic provider responses.
 
-### Try the photo-only catalog
+### Load the sample catalog
 
 `npm run catalog:samples` loads the 24 Sinar Fajar sample products from `prisma/sample-products` (photos uploaded to `product-photos`, attributes from the client table or visible in the photo). It never overwrites a product code that already exists and creates no price or stock: enter those per store in `/admin/catalog` (Harga, Stok tersedia) before the products can be recommended.
 
-Open `/admin/catalog/photos` as an organization admin, choose the kiosk's store, and upload one design per image. Use the AI tag option if configured, then review the apparent metal, up to three accent colors, shape and style before publishing. Use at least one photo in each of the four categories to test the full mobile selection. Scan a QR created by the localhost camera trial, register with three fields and activate recommendations. A photo selection shows styling information. Staff can confirm commercial details separately.
-
-For live vision suggestions, add the server-side `OPENROUTER_API_KEY`, a vision-capable `OPENROUTER_VISION_MODEL` and its `OPENROUTER_VISION_PROVIDER`. Include the model and provider in `OPENROUTER_MODELS` and `OPENROUTER_PROVIDERS`. The approved endpoint must accept image inputs and structured responses within the configured routing and budget limits. For AI ranking on the phone, save an approved OpenRouter strategy in **AI laboratory**. Photo review and rules ranking also work with manually entered tags.
 
 ## Phase 3 kiosk and mobile setup
 

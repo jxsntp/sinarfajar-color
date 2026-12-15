@@ -304,10 +304,9 @@ it("withholds a SKU that is archived while its explanation is written", async ()
 
 it("ranks with rules and assigns no experiment arm", async () => {
   setupMock();
-  const { token, session } = await report();
+  const { token } = await report();
   const transport = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => validReply(url, init));
   const result = await activate(token, randomUUID(), { minBudget: "100.00", maxBudget: "101.00" }, transport);
-  expect(await db.experimentAssignment.count({ where: { sessionId: session.sessionId } })).toBe(0);
   const run = await db.recommendationRun.findUniqueOrThrow({ where: { id: result.runId } });
   expect(run).toMatchObject({ assignedStrategy: "rules", strategy: "rules" });
   // The one AI call is the explanation, never a ranking.

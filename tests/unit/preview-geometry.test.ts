@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeInPreview, regionInPreview, placement } from "@/app/(experience)/kiosk/preview-geometry";
+import { placeInPreview, regionInPreview, placement, lighting } from "@/app/(experience)/kiosk/preview-geometry";
 import { grayReferenceRegion } from "@/domains/color-analysis/stations";
 
 const hd = { width: 1280, height: 720 };
@@ -51,4 +51,13 @@ it("unlocks the camera only for a face the measurement can use", () => {
   expect(placement([0.1, 0.05, 0.8, 0.9])).toBe("near");
   // Touching the edge of the frame is off, even when the size is right.
   expect(placement([0.69, 0.25, 0.3, 0.5])).toBe("off");
+});
+
+it("asks for softer or more light before measuring a washed-out or dark face", () => {
+  const fill = (rgb: [number, number, number], n = 400) => new Uint8ClampedArray(Array.from({ length: n }, () => [...rgb, 255]).flat());
+  expect(lighting(fill([196, 150, 128]))).toBe("ok");
+  expect(lighting(fill([110, 78, 62]))).toBe("ok"); // deep skin in good light is not "dark"
+  expect(lighting(fill([70, 48, 40]))).toBe("ok");
+  expect(lighting(fill([250, 246, 244]))).toBe("bright");
+  expect(lighting(fill([30, 22, 18]))).toBe("dark");
 });

@@ -31,10 +31,9 @@ const session = (id: string, events: EventFact[]): SessionFact => ({
   campaignId: null,
   assisted: false,
   runs: [],
-  sales: [],
   feedback: [],
 });
-const context = { visitors: 10, verifiedContent: null, salesAvailable: false };
+const context = { visitors: 10, verifiedContent: null };
 describe("known analytics data", () => {
   it("counts unique sessions and uses denominator intersections", () => {
     const rows = [

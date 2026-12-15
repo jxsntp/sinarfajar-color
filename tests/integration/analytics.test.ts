@@ -79,8 +79,7 @@ it("counts kiosk sessions in the named opening cohort", async () => {
   });
   const first = await startSession(kiosk);
   await startSession(kiosk);
-  // A/B experiments were removed (2026-12-14), so sessions get no assignment.
-  expect(await db.experimentAssignment.count({ where: { sessionId: first.sessionId } })).toBe(0);
+  expect(first.sessionId).toBeTruthy();
   await db.interactionEvent.createMany({
     data: [
       "color_analysis_started",

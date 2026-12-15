@@ -52,7 +52,7 @@ Verification must cover reset followed by mobile access, expired and revoked tok
 | POST `/api/kiosk/report` | Kiosk bearer. Accepts the selected tone, hex palette, coarse lighting state and consent reference. An identical report credential can recover the original handoff after a lost response. Returns a trusted-origin report URL. |
 | POST `/api/kiosk/events` | Enrolled device. Accepts only kiosk events for an originating session on that device, with a bounded offline replay window. |
 | POST `/api/mobile/recommendations` | Existing report-authorized activation. Optional lower and upper budget bounds and an explicit palette override are supported. Each report permits eight new results. Cached results remain reusable. |
-| POST `/api/mobile/actions` | Report bearer. `show_staff` (`sku`, `runId`) records that the customer showed staff a recommended piece; it creates no request. `inquiry` with `"mode": "later"` saves a follow-up: `"contact": "email"` with an email, or `"contact": "whatsapp"`, which uses the registered phone number (400 `contact_required` if the customer has not registered). Also saves feedback and marketing consent. Product actions validate the session and that the product was recommended and is not archived. In-store requests and try-ons were removed (2026-12-15). |
+| POST `/api/mobile/actions` | Report bearer. `show_staff` (`sku`, `runId`) records that the customer showed staff a recommended piece; it creates no request. `staff_confirmed` (`sku`, `runId`) is sent when a staff member triple-taps that card on the customer's phone; it is recorded once per piece and only after the card was shown (409 `card_not_shown`). `inquiry` with `"mode": "later"` saves a follow-up: `"contact": "email"` with an email, or `"contact": "whatsapp"`, which uses the registered phone number (400 `contact_required` if the customer has not registered). Also saves marketing consent. The phone's experience and relevance ratings were removed (2026-12-15); satisfaction is the kiosk's 1–10 recommend question. Product actions validate the session and that the product was recommended and is not archived. In-store requests and try-ons were removed (2026-12-15). |
 
 Private report routes use no-store caching and a no-referrer policy. Known preview and crawler event requests are ignored. Browser measurement requires a visible, focused report document.
 
@@ -64,23 +64,10 @@ Private report routes use no-store caching and a no-referrer policy. Known previ
 - A repeated save using the same credential returns the saved report. `POST /api/kiosk/report/recover` rotates an unhanded, unexpired token with kiosk authorization and retains the analysis and original expiry. `POST /api/kiosk/report/visible` acknowledges the exact saved token. Authorized report access also ends rotation.
 - Catalog edits and CSV imports accept optional `visibleColors`. Mobile activation accepts `useColorProfile`, `selectedSwatchVersion`, `selectedSwatchIds`, `removedSwatchIds` and `accentFamily`. The service validates overrides before dispatch and keeps internal catalog sources out of provider requests and public results.
 
-### Store photo catalog and trial recommendations
-
-| Endpoint | Authentication and behavior |
-| --- | --- |
-| POST `/api/admin/catalog/photos` | Admin cookie and same-origin request. Multipart `storeId` and one JPEG, PNG or WebP `file` up to 4 MiB. Returns a saved draft with its original photo URL. |
-| PATCH `/api/admin/catalog/photos` | Admin cookie and same-origin request. Pass `action` and photo UUID `id`. `analyze` stores a vision proposal when configured. `publish` accepts a `label` and reviewed `tags`. `archive` removes the photo from discovery. |
-| POST `/api/mobile/recommendations` | Existing report authorization, registration and idempotency checks apply. A local camera trial at a store with approved photos serves `photoItems` with photo ID, category and visual explanation evidence. |
-| GET `/api/mobile/discovery?runId=...` | Rechecks publication for saved photo picks and returns the available picks. This read has no provider calls. |
-| GET `/results/[token]/photos/[id]` | A registered report can load the original image for a published photo at its store through the app origin. |
-
-Photo tags use a category from `earring`, `necklace`, `ring`, or `bracelet`, a visible metal tone, up to three accent hue families, a shape and a style. Photo recommendations omit commercial fields.
-
 ## Phase 4 operations endpoints
 
 | Endpoint | Workflow |
 |---|---|
-| POST `/api/operations/assist` | Staff session. Body `{"code"}` is the scanned report link or token. Returns the customer's first name, season, palette, gold, estimated face shape and latest jewelry picks for a report in the associate's store. Records no QR handoff, never ranks or calls AI, and writes an `assist_report_viewed` privacy audit. Unknown, expired or malformed codes return 404 `report_unavailable`. |
 | GET / POST `/api/operations/requests` | Authorized associates read the selected store's follow-ups and move one to `COMPLETED` (contacted) or `CANCELLED` with `{"action":"transition","id","kind":"inquiry","state"}`. No claiming step; a second associate gets 409. Try-on scans and purchase outcomes were removed (2026-12-15). |
 
 

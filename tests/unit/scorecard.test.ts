@@ -5,7 +5,7 @@ import { rate, type Metric } from "@/domains/analytics/metrics";
 const metrics: Metric[] = [
   rate("QR handoff", 7, 10),
   rate("Mobile product CTR", 3, 10),
-  { label: "Customer satisfaction", value: 4.5, unit: "score" },
+  { label: "Recommend score", value: 9, unit: "score" },
   { label: "Kiosk starts", value: 20 },
   { label: "Completed analyses", value: 10 },
   rate("Staff engagement", 2, 0),
@@ -17,7 +17,7 @@ describe("pilot KPI scorecard", () => {
   it("compares each KPI with its project-context target", () => {
     expect(rows.get("QR handoff")).toMatchObject({ value: 0.7, target: 0.6, status: "met", numerator: 7, denominator: 10, primary: true });
     expect(rows.get("Product CTR")).toMatchObject({ value: 0.3, target: 0.4, status: "below" });
-    expect(rows.get("Customer satisfaction")).toMatchObject({ value: 4.5, target: 4.3, status: "met", unit: "score" });
+    expect(rows.get("Recommend score (1-10)")).toMatchObject({ value: 9, target: 8.5, status: "met", unit: "score" });
   });
 
   it("reports missing data as unavailable, never as missed", () => {

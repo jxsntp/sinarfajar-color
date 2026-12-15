@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { mobileText } from "@/domains/sessions/mobile-copy";
 import { Button } from "@/components/ui/button";
 import { mobileAction } from "../../report-tools";
@@ -27,6 +27,18 @@ export function ShowStaff({
 }) {
   const text = mobileText(locale);
   const [open, setOpen] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  // Staff confirm with three quick taps on the card; customers have no reason to do this.
+  const taps = useRef<number[]>([]);
+  function tap() {
+    if (confirmed) return;
+    const now = Date.now();
+    taps.current = [...taps.current.filter((at) => now - at < 900), now];
+    if (taps.current.length < 3) return;
+    taps.current = [];
+    setConfirmed(true);
+    void mobileAction(token, { action: "staff_confirmed", sku, runId }).catch(() => setConfirmed(false));
+  }
   return (
     <>
       <Button
@@ -42,13 +54,16 @@ export function ShowStaff({
         {text.showStaff}
       </Button>
       {open && (
-        <div className="staff-card" role="dialog" aria-modal="true" aria-label={text.showStaff}>
+        <div className="staff-card" role="dialog" aria-modal="true" aria-label={text.showStaff} onClick={(event) => {
+          if (!(event.target as HTMLElement).closest("button")) tap();
+        }}>
           <p className="staff-card-hint">{text.showStaffHint}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- full-screen card of an already-loaded catalog photo */}
           {photo && <img src={photo} alt={name} />}
           <h2>{name}</h2>
           <p className="staff-card-sku">{sku}</p>
           {detail && <p>{detail}</p>}
+          {confirmed && <p className="staff-card-confirmed" role="status">{text.staffConfirmed}</p>}
           <Button type="button" onClick={() => setOpen(false)}>
             {text.close}
           </Button>

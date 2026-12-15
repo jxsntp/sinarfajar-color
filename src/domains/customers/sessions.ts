@@ -89,7 +89,7 @@ function where(scope: StaffScope, filter: CustomerFilter): Prisma.CustomerSessio
   };
 }
 
-const listEvents = ["qr_displayed", "mobile_report_opened", "color_fit_yes", "color_fit_no", "recommended_product_clicked", "staff_card_shown"];
+const listEvents = ["qr_displayed", "mobile_report_opened", "color_fit_yes", "color_fit_no", "recommended_product_clicked", "staff_card_shown", "staff_card_confirmed"];
 
 export async function customerList(scope: StaffScope, filter: CustomerFilter) {
   allow(scope, "dashboard");
@@ -160,6 +160,7 @@ const eventLabels: Record<string, string> = {
   product_detail_viewed: "Viewed product details",
   product_inquiry_requested: "Asked to be contacted later",
   staff_card_shown: "Showed staff a piece",
+  staff_card_confirmed: "Staff confirmed helping",
   result_saved: "Saved the result",
   share_initiated: "Started sharing",
   social_link_clicked: "Clicked a social link",

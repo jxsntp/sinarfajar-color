@@ -781,4 +781,7 @@ dd {
 .staff-card-sku { font-size: clamp(1.5rem, 6vw, 2.25rem); font-weight: 700; letter-spacing: 0.08em; margin: 0; }
 .staff-card-hint { font-size: 0.95rem; opacity: 0.75; margin: 0; }
 .staff-card button { min-width: 10rem; }
+.staff-card { touch-action: manipulation; user-select: none; }
+.staff-card-confirmed { margin: 0; padding: .4rem 1rem; border-radius: 999px; background: #e7f2e6; color: #2f6b34; font-weight: 600; }
+.palette-save img { width: auto; max-width: 88vw; max-height: 70vh; aspect-ratio: 4 / 5; object-fit: contain; border-radius: .5rem; -webkit-touch-callout: default; user-select: auto; }
 .handoff-staff { font-weight: 600; }

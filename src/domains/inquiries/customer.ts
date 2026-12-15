@@ -20,12 +20,8 @@ export const customerAction = z.discriminatedUnion("action", [
     .strict(),
   // The customer turns the phone to staff with one piece on screen: the in-store engagement signal.
   z.object({ action: z.literal("show_staff"), sku: z.string().min(1).max(64), runId: z.uuid() }).strict(),
-  z
-    .object({
-      action: z.enum(["feedback", "relevance"]),
-      rating: z.number().int().min(1).max(5),
-    })
-    .strict(),
+  // Staff triple-tap the card on the customer's phone to confirm they helped with this piece.
+  z.object({ action: z.literal("staff_confirmed"), sku: z.string().min(1).max(64), runId: z.uuid() }).strict(),
   z.object({ action: z.literal("marketing"), granted: z.boolean() }).strict(),
 ]);
 
@@ -50,36 +46,6 @@ export async function submitCustomerAction(
         occurredAt: new Date(),
         ...reference,
       });
-    if ("rating" in input) {
-      const subject = input.action === "relevance" ? "relevance" : "discovery";
-      if (
-        subject === "relevance" &&
-        !(await tx.interactionEvent.findFirst({
-          where: { ...scope, name: "recommendation_impression" },
-          select: { id: true },
-        }))
-      )
-        throw new HttpError(409, "recommendation_required");
-      const previous = await tx.feedback.findFirst({
-        where: { ...scope, subject },
-      });
-      if (previous)
-        await tx.feedback.update({
-          where: { id: previous.id },
-          data: { rating: input.rating },
-        });
-      else {
-        await tx.feedback.create({
-          data: { ...scope, subject, rating: input.rating },
-        });
-        await track(
-          subject === "relevance"
-            ? "relevance_submitted"
-            : "feedback_submitted",
-        );
-      }
-      return { saved: true };
-    }
     if (input.action === "marketing") {
       if (!input.granted) await tx.productInquiry.updateMany({ where: { ...scope, contactEmail: { not: null } }, data: { contactEmail: null } });
       const consent = await tx.consent.findFirst({
@@ -115,6 +81,14 @@ export async function submitCustomerAction(
     const reference = { productId: item.productId, runId: input.runId, rank: item.rank };
     if (input.action === "show_staff") {
       await track("staff_card_shown", reference);
+      return { saved: true };
+    }
+    if (input.action === "staff_confirmed") {
+      // One confirmation per piece; it only counts after the card was shown.
+      const shown = await tx.interactionEvent.findFirst({ where: { ...scope, name: "staff_card_shown", productId: item.productId }, select: { id: true } });
+      if (!shown) throw new HttpError(409, "card_not_shown");
+      const done = await tx.interactionEvent.findFirst({ where: { ...scope, name: "staff_card_confirmed", productId: item.productId }, select: { id: true } });
+      if (!done) await track("staff_card_confirmed", reference);
       return { saved: true };
     }
     const whatsapp = input.contact === "whatsapp";

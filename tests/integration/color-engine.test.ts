@@ -10,14 +10,12 @@ import { db } from "@/lib/db";
 import * as runtimeEnvironment from "@/lib/env";
 import { issue, digest } from "@/lib/credentials";
 import { issueReport, recoverReport, reportInput, reportScope, resetSession, revokeReport, startSession } from "@/domains/sessions/service";
-import { paletteVersion, methodVersion, swatchFor } from "@/domains/color-analysis/swatches";
+import { paletteVersion, methodVersion } from "@/domains/color-analysis/swatches";
 import { productInput } from "@/domains/catalog/input";
 import { importCatalog } from "@/domains/catalog/csv";
 import { saveProduct } from "@/domains/catalog/service";
 import { activate, readResult } from "@/domains/recommendations/discovery";
 import { identity } from "../support/identity";
-import { addCatalogPhoto, analyzeCatalogPhoto, reviewCatalogPhoto } from "@/domains/catalog/photo-catalog";
-import { photoTagInput } from "@/domains/catalog/photo-tags";
 
 afterAll(() => db.$disconnect());
 afterEach(() => {
@@ -33,88 +31,6 @@ async function fixture() {
   });
   return { org, store, key, device };
 }
-it("imports a photo, stores AI suggestions for review, and chooses one published photo per category", async () => {
-  const { org, store, key } = await fixture();
-  const otherStore = await db.store.create({ data: { organizationId: org.id, name: "Other store", code: "OTHER" } });
-  const { userId } = await identity(db, org.id);
-  const admin = { role: "ORG_ADMIN" as const, userId, organizationId: org.id, storeId: null };
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKXkAAAAASUVORK5CYII=", "base64");
-  const draft = await addCatalogPhoto(admin, store.id, new File([png], "Imported.png", { type: "image/png" }));
-  const original = await fetch(draft.url);
-  expect(Buffer.from(await original.arrayBuffer())).toEqual(png);
-  vi.stubEnv("OPENROUTER_API_KEY", "fixture-only");
-  vi.stubEnv("OPENROUTER_MODELS", "fixture/vision");
-  vi.stubEnv("OPENROUTER_PROVIDERS", "Fixture");
-  vi.stubEnv("OPENROUTER_VISION_MODEL", "fixture/vision");
-  vi.stubEnv("OPENROUTER_VISION_PROVIDER", "Fixture");
-  const modelResponse = (value: object) => Response.json({
-    choices: [{ message: { content: JSON.stringify(value) } }],
-    usage: { prompt_tokens: 100, completion_tokens: 20, cost: 0.0001 },
-  });
-  const vision = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
-    if (url === draft.url) return fetch(url, init);
-    expect(String(url)).toBe("https://openrouter.ai/api/v1/chat/completions");
-    const body = JSON.parse(String(init?.body));
-    expect(body.messages[1].content[1].image_url.url).toBe("data:image/png;base64," + png.toString("base64"));
-    return modelResponse({ category: "ring", shape: "band", style: "minimal", metal: "white", accents: ["green"], needsReview: false });
-  });
-  const suggestion = await analyzeCatalogPhoto(admin, draft.id, vision);
-  expect(suggestion).toMatchObject({ state: "DRAFT", tags: null, proposal: { category: "ring", accents: ["green"] } });
-  await analyzeCatalogPhoto(admin, draft.id, vision);
-  expect(vision).toHaveBeenCalledTimes(2);
-  await expect(reviewCatalogPhoto({ ...admin, storeId: otherStore.id }, draft.id, null)).rejects.toMatchObject({ status: 404 });
-  const session = await startSession(key, "localhost:3000");
-  const consent = await db.consent.create({ data: {
-    organizationId: org.id, sessionId: session.sessionId, granted: true, purpose: "local_camera", version: cameraNotice,
-  } });
-  const result = rankTrial([56, 18, 26], paletteVersion, {
-    tones: ["pale", "dull"], quality: "stable",
-  })!;
-  const token = issue("report");
-  // The kiosk sends only the estimated face-shape label; the report keeps it with its method version.
-  await issueReport(session.credential, { result: { ...result, faceShape: "long" }, reportCredential: token, cameraConsentId: consent.id }, "localhost:3000");
-  const saved = await db.colorAnalysis.findFirstOrThrow({ where: { organizationId: org.id, sessionId: session.sessionId } });
-  expect(readTrial(saved.paletteSnapshot)?.face).toEqual({ shape: "long", method: "face-shape-v1" });
-  await registerTrial(token, registrationInput.parse({ name: "Fixture", email: "fixture@example.test", phone: "+62 811 555 0123" }));
-  const categories = ["earring", "necklace", "ring", "bracelet"] as const;
-  const paletteFamily = swatchFor(paletteVersion, result.swatchIds[0])!.family;
-  const makeTags = (category: typeof categories[number]) => photoTagInput.parse({
-    category, shape: category === "earring" ? "hoop" : "other", style: "classic", metal: result.gold, accents: [paletteFamily],
-  });
-  const alternateIds: string[] = [];
-  for (const category of categories) {
-    const first = category === "ring" ? draft : await addCatalogPhoto(admin, store.id, new File([png], category + ".png"));
-    await reviewCatalogPhoto(admin, first.id, { label: category, tags: makeTags(category) });
-    const alt = await addCatalogPhoto(admin, store.id, new File([png], category + "-alt.png"));
-    alternateIds.push(alt.id);
-    await reviewCatalogPhoto(admin, alt.id, { label: category + " alternate", tags: makeTags(category) });
-  }
-  const hidden = await addCatalogPhoto(admin, otherStore.id, new File([png], "other.png"));
-  await reviewCatalogPhoto(admin, hidden.id, { label: "Other store", tags: makeTags("necklace") });
-  const unpublished = await addCatalogPhoto(admin, store.id, new File([png], "draft.png"));
-  await db.organization.update({ where: { id: org.id }, data: {
-    rankingSettings: { strategy: "openrouter", model: "fixture/vision", provider: "Fixture" },
-  } });
-  // The rules pick one published photo per category even when an AI strategy is configured.
-  const transport = vi.fn(async () => modelResponse({ picks: alternateIds.map((id) => ({ id, emphasis: "both" })) }));
-  const request = randomUUID();
-  const ranked = await activate(token, request, {}, transport);
-  expect(ranked).toMatchObject({ status: "complete", strategy: "rules", fallback: false, items: [] });
-  if (ranked.status !== "complete") throw Error("Expected a completed photo run");
-  const picks = ranked.photoItems ?? [];
-  expect(picks.map(({ category }) => category)).toEqual(categories);
-  expect(picks.map(({ id }) => id)).not.toContain(hidden.id);
-  expect(picks.map(({ id }) => id)).not.toContain(unpublished.id);
-  expect(picks[0]).not.toHaveProperty("price");
-  await activate(token, request, {}, transport);
-  expect(transport).not.toHaveBeenCalled();
-  await reviewCatalogPhoto(admin, picks[0].id, null);
-  const archived = await readResult(token, ranked.runId);
-  expect(archived.status === "complete" && archived.photoItems?.map(({ id }) => id)).toEqual(picks.slice(1).map(({ id }) => id));
-  expect(await db.interactionEvent.count({ where: { sessionId: session.sessionId, name: "photo_recommendation_generated" } })).toBe(1);
-  expect(await db.inventory.count({ where: { organizationId: org.id } })).toBe(0);
-});
-
 it("allows the camera trial on the kiosk origin and local development", () => {
   vi.stubEnv("APP_ORIGIN", "https://kiosk.example.test");
   const manual = stationFor(randomUUID());

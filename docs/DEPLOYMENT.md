@@ -18,6 +18,18 @@ The runtime uses server-side Prisma for tenant scoping. Supabase direct customer
 
 Disable or redact request logs, tracing, error collection and Vercel drains that capture raw `/results/<bearer>` paths, Authorization, cookies, signed job bodies or private contact addresses. Verify the entire request path including edge, redirects, load balancer, external monitor and support tools with synthetic values. The mobile route returns no-store and no-referrer headers. Next incoming-request logging is off. Browser hydration still uses inline scripts permitted by CSP. Hosted log redaction and role grants require acceptance evidence.
 
+## Development database
+
+Development and tests should not use the live project, which holds real customers. Until a development project exists, `.env` carries `TESTS_ON_LIVE_DATABASE=allow`. To separate them:
+
+1. In the Supabase dashboard, create a project in the same region (`ap-northeast-1`), for example `sinar-fajar-dev`.
+2. Copy `.env` to `.env.live` (keep it out of git), then put the new project's pooler URLs and keys in `.env`: `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`. Keep `APP_ENV=development` and delete the `TESTS_ON_LIVE_DATABASE` line.
+3. Create the public `product-photos` storage bucket in the new project.
+4. Run `npm run db:migrate`, `npm run db:seed`, `npm run catalog:samples` and `npm run admin:create`.
+5. Run the integration tests. They now refuse the live project, so a pass confirms they reached the development one.
+
+Vercel production keeps the live project's settings; nothing changes there.
+
 ## Validate configuration before a release
 
 Use an ignored environment file for the selected deployment and check it against the app's runtime schema before entering settings in Vercel.

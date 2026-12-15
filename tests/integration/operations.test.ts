@@ -11,7 +11,6 @@ import { customerAction, submitCustomerAction } from "@/domains/inquiries/custom
 import { requestOperation } from "@/domains/operations/workflow";
 import { customerRequests } from "@/domains/inquiries/queue";
 import { operationStore } from "@/domains/operations/store";
-import { assistView } from "@/domains/operations/assist";
 import { eventRows, feedbackRows, requestRows, sessionRows } from "@/domains/analytics/raw-export";
 import { dayKey } from "@/domains/analytics/report";
 
@@ -153,6 +152,15 @@ it("records the customer's Show staff tap as in-store engagement with no staff a
   // Nothing reaches the staff queue, and only recommended pieces can be shown.
   expect(await db.productInquiry.count({ where: { sessionId } })).toBe(0);
   await expect(submitCustomerAction(token, { action: "show_staff", sku: otherSku, runId })).rejects.toMatchObject({ code: "product_unavailable" });
+  // Staff confirm on the customer's phone; a repeat confirmation is not counted twice.
+  await submitCustomerAction(token, { action: "staff_confirmed", sku, runId });
+  await submitCustomerAction(token, { action: "staff_confirmed", sku, runId });
+  expect(await db.interactionEvent.count({ where: { sessionId, name: "staff_card_confirmed" } })).toBe(1);
+});
+
+it("only accepts a staff confirmation for a card the customer showed", async () => {
+  const { token, runId } = await journey();
+  await expect(submitCustomerAction(token, { action: "staff_confirmed", sku, runId })).rejects.toMatchObject({ code: "card_not_shown" });
 });
 
 it("sends WhatsApp follow-ups to the registered number and shows staff a WhatsApp link", async () => {
@@ -176,33 +184,6 @@ it("sends WhatsApp follow-ups to the registered number and shows staff a WhatsAp
   const emailed = await db.productInquiry.findFirstOrThrow({ where: { sessionId: other.sessionId } });
   expect(emailed).toMatchObject({ status: "contact_later", contactEmail: "later@example.test" });
   expect((await customerRequests(store, staff.userId)).requests.find((r) => r.id === emailed.id)?.whatsapp).toBeNull();
-});
-
-it("shows staff a customer's season and picks from their report QR without opening it as the customer", async () => {
-  const { token, sessionId } = await journey();
-  await db.customerRegistration.create({
-    data: { organizationId: store.organizationId, sessionId, name: "Rina Kusuma", email: "rina@example.test", phone: "+62 812 000 1111" },
-  });
-  const view = await assistView(staff, "https://color.example.test/results/" + token);
-  expect(view.sessionId).toBe(sessionId);
-  expect(view.firstName).toBe("Rina");
-  expect(view.picks.map((pick) => pick.sku)).toContain(sku);
-  // A staff scan is not the customer's QR handoff, and every view is audited.
-  expect((await db.mobileReportToken.findFirstOrThrow({ where: { sessionId } })).handedOffAt).not.toBeNull();
-  expect(await db.privacyAudit.count({ where: { organizationId: store.organizationId, actorId: staff.userId, action: "assist_report_viewed" } })).toBeGreaterThan(0);
-  // The bare token works too; another store's associate and unknown codes get nothing.
-  expect((await assistView(staff, token)).sessionId).toBe(sessionId);
-  await expect(assistView(foreign, token)).rejects.toMatchObject({ code: "store_unavailable" });
-  await expect(assistView(staff, "https://color.example.test/results/" + "x".repeat(43))).rejects.toMatchObject({ code: "report_unavailable" });
-  await expect(assistView(staff, "not a report")).rejects.toMatchObject({ code: "report_unavailable" });
-});
-
-it("does not record a QR handoff when staff scan a report the customer never opened", async () => {
-  const session = await startSession(kiosk);
-  const token = issue("report");
-  await issueReport(session.credential, { profile: "warm", palette: ["#F1D0AA"], reportCredential: token });
-  await assistView(staff, token);
-  expect((await db.mobileReportToken.findFirstOrThrow({ where: { sessionId: session.sessionId } })).handedOffAt).toBeNull();
 });
 
 it("exports the whole journey as row-level CSVs without contact details", async () => {

@@ -89,8 +89,8 @@ export async function sessionRows(scope: StaffScope, filter: Filters) {
     "Camera consent", "Result source", "Method version", "Season", "Camera vs draping", "Uncertain result",
     "Face shape", "Best gold", "Style", "Minutes to result", "QR scanned", "Minutes to QR scan",
     "Phone registered", "Recommendation runs", "Recommendation impressions", "Product clicks",
-    "Product views", "Shown to staff", "Color fit yes", "Color fit no", "Follow-up requests",
-    "Recommend score (1-10)", "Recommendation relevance", "Ended (WIB)",
+    "Product views", "Shown to staff", "Staff confirmed", "Color fit yes", "Color fit no", "Follow-up requests",
+    "Recommend score (1-10)", "Ended (WIB)",
   ];
   return [
     csvRow(header),
@@ -114,9 +114,9 @@ export async function sessionRows(scope: StaffScope, filter: Filters) {
         minutesBetween(row.createdAt, scanned), row.registration ? "yes" : "no",
         row.recommendationRunRecords.length,
         count("recommendation_impression") + count("photo_recommendation_impression"),
-        count("recommended_product_clicked"), count("product_detail_viewed"), count("staff_card_shown"),
+        count("recommended_product_clicked"), count("product_detail_viewed"), count("staff_card_shown"), count("staff_card_confirmed"),
         count("color_fit_yes"), count("color_fit_no"), row.productInquiryRecords.length,
-        rating("recommend"), rating("relevance"),
+        rating("recommend"),
         localTime(row.endedAt),
       ]);
     }),
@@ -188,7 +188,7 @@ export async function feedbackRows(scope: StaffScope, filter: Filters) {
   return [
     csvRow(["Session", "Question", "Rating", "Scale", "Answered (WIB)"]),
     ...rows.map((row) =>
-      csvRow([row.sessionId, row.subject, row.rating, row.subject === "recommend" ? "1-10" : "1-5", localTime(row.createdAt)]),
+      csvRow([row.sessionId, row.subject, row.rating, row.subject === "recommend" ? "1-10" : "1-5 (phone, before 2026-12-15)", localTime(row.createdAt)]),
     ),
   ].join("\r\n");
 }

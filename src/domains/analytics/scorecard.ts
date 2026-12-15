@@ -12,8 +12,8 @@ export const scorecardTargets = [
   { metric: "Mobile product CTR", title: "Product CTR", target: 0.4, unit: "rate", primary: true },
   { metric: "Staff engagement", title: "Staff engagement", target: 0.3, unit: "rate", primary: true },
   { metric: "Mobile return rate", title: "Mobile return rate", target: 0.15, unit: "rate" },
-  { metric: "Recommendation relevance", title: "Recommendation relevance", target: 0.85, unit: "rate" },
-  { metric: "Customer satisfaction", title: "Customer satisfaction", target: 4.3, unit: "score" },
+  { metric: "Colors suit me", title: "Colors suit me", target: 0.85, unit: "rate" },
+  { metric: "Recommend score", title: "Recommend score (1-10)", target: 8.5, unit: "score" },
 ] as const;
 
 export type ScoreStatus = "met" | "below" | "unavailable";
