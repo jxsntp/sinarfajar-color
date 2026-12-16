@@ -132,7 +132,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   await expect(
     mobile.getByRole("heading", { name: "Belum yakin", exact: true }),
   ).toBeVisible();
-  await expect(mobile.getByText("Putih lembut")).toBeVisible();
+  await expect(mobile.getByRole("listitem").filter({ hasText: "Putih lembut" })).toBeVisible();
   await expect
     .poll(() =>
       db.interactionEvent.count({
@@ -174,7 +174,11 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   await mobile.getByRole("button", { name: "Izinkan pemasaran" }).click();
   await expect(mobile.getByText("Pilihan tersimpan.")).toBeVisible();
   expect(await db.consent.count({ where: { sessionId: session.sessionId, purpose: "marketing", granted: true } })).toBe(1);
-  await mobile.getByRole("link", { name: "Jelajahi perhiasan" }).press("Enter");
+  // Jewelry is on the report itself; nothing runs until the customer asks.
+  expect(await db.recommendationRun.count({ where: { sessionId: session.sessionId } })).toBe(0);
+  // The jewelry section starts closed.
+  await expect(mobile.getByRole("button", { name: "Temukan perhiasan saya" })).toBeHidden();
+  await mobile.getByText("Perhiasan pilihan untuk Anda", { exact: true }).click();
   await mobile.getByLabel("Kategori", { exact: true }).fill("necklace");
   // The real necklaces are recommendable too; the brand keeps the test on its own piece.
   await mobile.getByLabel("Merek", { exact: true }).fill(fixtureBrand);

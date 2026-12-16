@@ -45,9 +45,9 @@ export default async function Product({
       <Link
         prefetch={false}
         className="text-button"
-        href={"/results/" + token + "/discover"}
+        href={"/results/" + token + "#perhiasan"}
       >
-        {text.title}
+        {text.jewelryTitle}
       </Link>
       <h1>{p.name}</h1>
       {p.photoPath && (

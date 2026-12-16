@@ -484,3 +484,11 @@ Kept: the sinar-fajar organization, the Puri Mall store, the 24 SKUs and their p
 
 - The kiosk result screen locks the QR code until both questions are answered ("Question 1 of 2", "Question 2 of 2"), with a locked preview, the report's contents and "Free · no app · no sign-up". The kiosk resilience browser test covers the locked state, the retry after a failed handoff and the reveal.
 - The hero figure has long straight black hair tucked behind the ear and a defined jawline.
+
+## 2026-12-16 — One-page phone report
+
+- Jewelry picks moved onto the report with swipeable category panels (necklaces and pendants, bracelets, earrings, rings); the old discover page redirects there. Tab taps are tracked (`jewelry-tab-*`).
+- New "Tentang wajah Anda" section: undertone, depth, contrast and face shape in plain words.
+- Unique, two-word palette names for all 16 seasons; the noisy eyebrow line is gone on the phone; layouts checked at 390 px and 320 px with no horizontal overflow.
+- Checked: unit tests, color-engine and discovery integration tests, and the operations, journey and kiosk browser tests. The swiper (tab tap and sideways swipe) was checked with a one-off browser run on a season result; no permanent browser test covers it yet.
+- Revised: the report opens with a conclusion (season, face chips, best colors, best gold, Share), followed by closed sections for jewelry, full palette and face. Share sends the conclusion card. The logo is centered on phones. Section openings are tracked (`report-section-*`). Checked: lint, 93 unit tests, build, and the operations, journey and kiosk-resilience browser tests. A one-off browser run checked layout at 390 px and 320 px (no overflow, logo centered, sections closed by default), the swiper, the share card, and the discover redirect opening the jewelry section.

@@ -1,56 +1,13 @@
-import Link from "next/link";
-import { readTrial } from "@/domains/color-analysis/result";
-import { photoUrl } from "@/domains/catalog/photo";
+import { redirect } from "next/navigation";
 import { mobileSession } from "@/domains/sessions/report";
-import { brandFor } from "@/domains/organizations/branding";
-import { mobileText } from "@/domains/sessions/mobile-copy";
-import { db } from "@/lib/db";
-import { readResult } from "@/domains/recommendations/discovery";
-import { DiscoveryForm } from "./discovery-form";
-import { availablePalette, storedPalette } from "@/domains/recommendations/palette-evidence";
-import { colorStyles, paletteSnapshot, paletteVersion } from "@/domains/color-analysis/swatches";
+
+/** Jewelry now lives on the report itself (2026-12-16); older links land on that section. */
 export default async function Discover({
   params,
 }: {
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const session = await mobileSession(token);
-  const [brand, run, analysis] = await Promise.all([
-    brandFor(session.organizationId),
-    db.recommendationRun.findFirst({
-      where: {
-        organizationId: session.organizationId,
-        sessionId: session.id,
-        status: "COMPLETE",
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-    db.colorAnalysis.findUnique({
-      where: { organizationId_sessionId: { organizationId: session.organizationId, sessionId: session.id } },
-      select: { paletteVersion: true, paletteSnapshot: true, colorStyle: true },
-    }),
-  ]);
-  const trial = readTrial(analysis?.paletteSnapshot);
-  const version = analysis?.paletteVersion ?? paletteVersion;
-  const style = colorStyles.find((item) => item === analysis?.colorStyle);
-  const shades = paletteSnapshot(availablePalette(version, style));
-  const text = mobileText(brand.locale);
-  const canReuse = !trial || storedPalette(run?.colorContext)?.categoryCoverage;
-  return (
-    <>
-      <Link prefetch={false} className="text-button" href={"/results/" + token}>
-        {text.report}
-      </Link>
-      <DiscoveryForm
-        token={token}
-        locale={brand.locale}
-        photoBase={photoUrl("")}
-        shades={shades}
-        swatchVersion={shades.length ? version : null}
-        trial={!!trial}
-        initial={run && canReuse ? await readResult(token, run.id) : null}
-      />
-    </>
-  );
+  await mobileSession(token);
+  redirect("/results/" + token + "#perhiasan");
 }

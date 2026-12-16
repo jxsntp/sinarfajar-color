@@ -7,18 +7,54 @@ import { Button } from "@/components/ui/button";
 import { recoverEvents, visibleEvent } from "@/lib/client-events";
 import { stylingReason } from "@/domains/recommendations/reason-copy";
 import { goldName, mobileText } from "@/domains/sessions/mobile-copy";
-import { jewelryCategories, jewelryCategory } from "@/domains/recommendations/jewelry-categories";
+import { jewelryCategory, type JewelryCategory } from "@/domains/recommendations/jewelry-categories";
 import type { readResult } from "@/domains/recommendations/discovery";
 import type { PaletteSnapshot } from "@/domains/color-analysis/result";
 
 type Result = Awaited<ReturnType<typeof readResult>>;
 
-/** Shows only the categories that have picks, so a catalog without rings or bracelets doesn't show empty sections. */
-function withPicks<T extends { category: string | null; items: unknown[] }>(groups: T[]): T[] {
-  const filled = groups.filter((group) => group.items.length);
-  return filled.length ? filled : [{ ...groups[0], category: null, items: [] }];
-}
 type Item = Result["items"][number];
+/** The order customers swipe through on the report. */
+const swipeOrder: JewelryCategory[] = ["necklace", "bracelet", "earring", "ring"];
+
+/** One panel per category, swiped sideways; the chips above follow the swipe and jump to a category. */
+function CategorySwiper({ items, render, locale }: {
+  items: Item[]; render: (item: Item) => React.ReactNode; locale: string;
+}) {
+  const text = mobileText(locale);
+  const track = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const groups = swipeOrder.map((category) => ({ category, items: items.filter((item) => jewelryCategory(item.category) === category) }));
+  const go = (index: number) => {
+    const el = track.current;
+    if (!el) return;
+    el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" });
+    setActive(index);
+  };
+  return (
+    <div className="jewel-swiper">
+      <div className="jewel-tabs" role="tablist" aria-label={text.jewelryTitle}>
+        {groups.map(({ category, items: picks }, index) => (
+          <button key={category} type="button" role="tab" aria-selected={index === active} data-track={"jewelry-tab-" + category}
+            className={index === active ? "active" : undefined} onClick={() => go(index)}>
+            {text.jewelryCategories[category]}<span>{picks.length}</span>
+          </button>
+        ))}
+      </div>
+      <div className="jewel-track" ref={track} onScroll={(event) => {
+        const el = event.currentTarget;
+        const index = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+        if (index !== active) setActive(index);
+      }}>
+        {groups.map(({ category, items: picks }, index) => (
+          <section key={category} className="jewel-panel" role="tabpanel" aria-label={text.jewelryCategories[category]} aria-hidden={index !== active}>
+            {picks.length ? picks.map(render) : <p className="jewel-empty">{text.categoryEmpty}</p>}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function ProductVisibility({
   token,
@@ -147,6 +183,7 @@ export function DiscoveryForm({
   shades,
   swatchVersion,
   trial,
+  embedded = false,
 }: {
   token: string;
   initial: Result | null;
@@ -155,6 +192,8 @@ export function DiscoveryForm({
   shades: PaletteSnapshot;
   swatchVersion: string | null;
   trial: boolean;
+  /** Inside the report's jewelry section, whose title is the section's own. */
+  embedded?: boolean;
 }) {
   const text = mobileText(locale);
   const [baseline, setResult] = useState(initial);
@@ -174,8 +213,14 @@ export function DiscoveryForm({
   }, [token]);
   return (
     <>
-      <h1>{text.title}</h1>
-      {!trial && <p>{text.hint}</p>}
+      {embedded ? <p className="jewel-intro">{trial ? text.jewelryIntro : text.hint}</p> : trial ? <header className="jewel-head">
+        <p className="eyebrow">{text.jewelryKicker}</p>
+        <h2>{text.jewelryTitle}</h2>
+        <p>{text.jewelryIntro}</p>
+      </header> : <>
+        <h1>{text.title}</h1>
+        <p>{text.hint}</p>
+      </>}
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -279,25 +324,13 @@ export function DiscoveryForm({
       <p role="status">{message || (baseline && !result ? inventoryUnavailable(locale) : "")}</p>
       {result?.status === "complete" && (
         <section>
-          <h2>{text.selection}</h2>
+          {!trial && <h2>{text.selection}</h2>}
           {result.fallback && <p>{text.fallback}</p>}
-          {(trial ? withPicks(jewelryCategories.map((category) => ({
-            category, items: result.items.filter((item) => jewelryCategory(item.category) === category),
-          }))) : [{ category: null, items: result.items }]).map(({ category, items }) => (
-            <section key={category ?? "all"}>
-              {category && <h3>{text.jewelryCategories[category]}</h3>}
-              {items.length ? items.map((item) => (
-                <Card
-                  item={item}
-                  key={result.runId + item.sku}
-                  runId={result.runId}
-                  token={token}
-                  locale={locale}
-                  photoBase={photoBase}
-                />
-              )) : <p>{category ? text.categoryEmpty : text.empty}</p>}
-            </section>
-          ))}
+          {trial ? <CategorySwiper items={result.items} locale={locale} render={(item) => (
+            <Card item={item} key={result.runId + item.sku} runId={result.runId} token={token} locale={locale} photoBase={photoBase} />
+          )} /> : result.items.length ? result.items.map((item) => (
+            <Card item={item} key={result.runId + item.sku} runId={result.runId} token={token} locale={locale} photoBase={photoBase} />
+          )) : <p>{text.empty}</p>}
         </section>
       )}
     </>

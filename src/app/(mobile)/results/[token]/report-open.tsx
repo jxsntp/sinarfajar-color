@@ -35,3 +35,16 @@ export function ReportOpen({ token }: { token: string }) {
   }, [token]);
   return null;
 }
+
+/** Opens the report section named in the address (e.g. #perhiasan) and scrolls to it. */
+export function OpenSection() {
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const section = id && document.getElementById(id);
+    if (section instanceof HTMLDetailsElement) {
+      section.open = true;
+      section.scrollIntoView({ block: "start" });
+    }
+  }, []);
+  return null;
+}

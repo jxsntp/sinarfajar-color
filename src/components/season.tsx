@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { avoidColors, familyNames, metalOrder, seasonFor, type Metal, type SeasonAxes, type SeasonColor, type SeasonId } from "@/domains/color-analysis/seasons";
+import type { FaceShape } from "@/domains/color-analysis/face-shape";
+import { avoidColors, familyNames, metalOrder, prototype, seasonFor, type Metal, type SeasonAxes, type SeasonColor, type SeasonId } from "@/domains/color-analysis/seasons";
 import { seasonCopy } from "@/domains/sessions/season-copy";
 
 const metalSwatch: Record<Metal, string> = { yellow: "#D6B04C", rose: "#D9A08B", white: "#D8DBDF" };
@@ -19,8 +20,10 @@ function Colors({ colors, locale, small = false }: { colors: SeasonColor[]; loca
 }
 
 /** The season result. `snapshot` is the kiosk's summary: the full report, with colors to avoid, is on the phone. */
-export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapshot = false }: {
-  season: SeasonId; locale: string; headingLevel?: 1 | 2; snapshot?: boolean;
+export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapshot = false, eyebrow = true, header = true }: {
+  season: SeasonId; locale: string; headingLevel?: 1 | 2; snapshot?: boolean; eyebrow?: boolean;
+  /** False inside the phone's "full palette" section, where the summary above already names the season. */
+  header?: boolean;
 }) {
   const season = seasonFor(id);
   const text = seasonCopy(locale);
@@ -28,10 +31,12 @@ export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapsho
   const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
     <div className="season-card">
-      <p className="eyebrow">{text.resultEyebrow} · {familyNames[season.family][l]}</p>
-      <Heading className="season-name">{season.name.en}</Heading>
-      {l === "id" && <p className="season-local">{season.name.id}</p>}
-      <p className="season-description">{season.description[l]}</p>
+      {header && eyebrow && <p className="eyebrow">{text.resultEyebrow} · {familyNames[season.family][l]}</p>}
+      {header && <>
+        <Heading className="season-name">{season.name.en}</Heading>
+        {l === "id" && <p className="season-local">{season.name.id}</p>}
+        <p className="season-description">{season.description[l]}</p>
+      </>}
       <section aria-label={text.palette}>
         <h3>{text.palette}</h3>
         <Colors colors={season.colors} locale={locale} />
@@ -56,6 +61,54 @@ export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapsho
       </div>
       {snapshot && <p className="season-snapshot">{text.snapshot}</p>}
     </div>
+  );
+}
+
+/** The season's undertone, depth and contrast as plain-word levels with what each means. */
+function faceRows(id: SeasonId, locale: string): [string, readonly string[]][] {
+  const p = seasonCopy(locale).profile;
+  const axes = prototype(id);
+  const level = (value: number, high: "light" | "clear", low: "deep" | "soft", middle: "medium" | "balanced") =>
+    value > 0.3 ? p[high] : value < -0.3 ? p[low] : p[middle];
+  return [
+    [p.undertone, axes.temperature >= 0 ? p.warm : p.cool],
+    [p.depth, level(axes.depth, "light", "deep", "medium")],
+    [p.clarity, level(axes.clarity, "clear", "soft", "balanced")],
+  ];
+}
+/** The short conclusion: "Hangat · Terang · Jernih · Wajah oval". */
+export function faceTraits(id: SeasonId, shape: FaceShape | undefined, locale: string): string[] {
+  const text = seasonCopy(locale);
+  const traits = faceRows(id, locale).map(([, [value]]) => value);
+  if (shape) {
+    const name = text.faceTrait.replace("{shape}", text.faceShapes[shape]);
+    traits.push(name[0].toUpperCase() + name.slice(1));
+  }
+  return traits;
+}
+
+/** The season's three axes and the estimated face shape, said in plain words. */
+export function FaceProfile({ season: id, shape, locale, heading = true }: { season: SeasonId; shape?: FaceShape; locale: string; heading?: boolean }) {
+  const text = seasonCopy(locale);
+  const p = text.profile;
+  const rows = faceRows(id, locale);
+  return (
+    <section className="face-profile" aria-label={text.profileTitle}>
+      {heading && <h2>{text.profileTitle}</h2>}
+      <dl>
+        {rows.map(([label, [value, detail]]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd><strong>{value}</strong> {detail}</dd>
+          </div>
+        ))}
+        {shape && <div data-face-shape={shape}>
+          <dt>{p.shape}</dt>
+          <dd><strong>{text.faceShapes[shape][0].toUpperCase() + text.faceShapes[shape].slice(1)}</strong> {p.shapes[shape]}
+            <small>{p.estimate}</small></dd>
+        </div>}
+      </dl>
+    </section>
   );
 }
 
@@ -93,5 +146,29 @@ export function Wordmark({ name, tagline, mark }: { name: string; tagline?: stri
       <span className="wordmark-name">{name}</span>
       {tagline && <span className="wordmark-script">{tagline}</span>}
     </span>
+  );
+}
+
+/** The phone report's opening: the season, the face in a few words, the best colors and the best gold. */
+export function SeasonSummary({ season: id, shape, gold, locale }: { season: SeasonId; shape?: FaceShape; gold?: string; locale: string }) {
+  const season = seasonFor(id);
+  const text = seasonCopy(locale);
+  const l = locale === "en-US" ? "en" : "id";
+  return (
+    <section className="report-summary" aria-label={season.name[l]}>
+      <h1 className="season-name">{season.name.en}</h1>
+      {l === "id" && <p className="season-local">{season.name.id}</p>}
+      <ul className="summary-traits" aria-label={text.profileTitle}>
+        {faceTraits(id, shape, locale).map((trait) => <li key={trait}>{trait}</li>)}
+      </ul>
+      <p className="season-description">{season.description[l]}</p>
+      <h2 className="summary-label">{text.summaryColors}</h2>
+      <ul className="summary-colors">
+        {season.colors.slice(0, 6).map((color) => (
+          <li key={color.hex}><span style={{ background: color.hex }} aria-hidden />{color.name[l]}</li>
+        ))}
+      </ul>
+      {gold && <p className="summary-gold"><span>{text.bestGold}</span> {gold}</p>}
+    </section>
   );
 }

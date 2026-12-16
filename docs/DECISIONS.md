@@ -255,3 +255,15 @@ At the project owner's direction:
 ## 2026-12-16: The QR code unlocks after the two kiosk questions
 
 At the project owner's direction, the result screen puts the survey first. The right side shows "Your full report is ready" with a blurred, locked QR code, what the phone report contains, and one progress mark per question. The left side asks "Do these colors suit you?" (question 1 of 2), then the 1–10 recommend question (2 of 2). The report is still issued after the first answer, and the QR code appears after the second. Consequences: survey and recommend response rates should approach 100% of customers who want the report, and QR handoff now also depends on answering. Because the answer unlocks something, recommend scores may run slightly higher than an unprompted survey; compare them only with other gated periods. The hero figure is an original profile with long straight black hair, not a trace of a reference photo.
+
+## 2026-12-16: One-page phone report with jewelry and a plain-language face profile
+
+At the project owner's direction:
+
+- **Jewelry on the report.** The jewelry picks are a section of the report ("Perhiasan pilihan untuk Anda"). For season results the picks are grouped into four panels the customer swipes sideways, in the order necklaces and pendants, bracelets, earrings, rings, with tabs that follow the swipe and show each category's count. Empty categories stay, with a short message. Showing saved picks is a read; only the "Temukan perhiasan saya" button runs a recommendation, so a report view still never calls OpenRouter. `/results/<token>/discover` redirects to the section. Product impressions fire only for the panel in view.
+- **About your face.** The report explains the result in plain words: undertone (warm or cool), depth, contrast and the camera's estimated face shape, each with what it means for colors and jewelry. The levels come from the confirmed season, not a new measurement.
+- **Palette names.** All 160 season colors have unique names of at most two words in both languages.
+- **Less noise.** The phone no longer shows the "Musim warna Anda · <family>" line above the season name. The kiosk keeps it.
+- **Layout.** Swatches wrap to the screen width and every section fits a 320 px phone without sideways scrolling.
+
+**Revised the same day:** the report opens on a conclusion. It shows the season, face chips (undertone, depth, contrast, face shape), the six best colors and the best gold, then "Bagikan hasil saya" (Share my result). Below are three closed sections in this order: jewelry, full palette, face details. Sharing sends the conclusion card, which now carries the face chips, together with a summary sentence. `#perhiasan` links (including the old discover page) open the jewelry section. On phones the logo is centered.

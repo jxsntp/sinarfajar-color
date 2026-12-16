@@ -79,7 +79,8 @@ test("shows staff a piece from the phone and routes a WhatsApp follow-up to the 
   });
   const mobile = await phone.newPage();
   await mobile.goto(reportUrl);
-  await mobile.getByRole("link", { name: "Jelajahi perhiasan" }).click();
+  // Jewelry is on the report itself, in a section that starts closed.
+  await mobile.getByText("Perhiasan pilihan untuk Anda", { exact: true }).click();
   await mobile.getByRole("button", { name: "Temukan perhiasan saya" }).click();
   await mobile.getByRole("link", { name: "Pearl Necklace" }).click();
   // In the store: the customer turns the phone to staff. No ticket, no staff action.

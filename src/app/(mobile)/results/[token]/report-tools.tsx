@@ -63,9 +63,11 @@ function instagramGlyph(context: CanvasRenderingContext2D, x: number, y: number,
 }
 
 /** A portrait (4:5) keepsake card: logo, season, palette swatches and the store's Instagram. */
-async function makeCard({ colors, label, names, line, logo, instagram, kicker, gold }: {
+async function makeCard({ colors, label, names, line, logo, instagram, kicker, gold, traits }: {
   colors: string[]; label: string; names?: string[]; line?: string; logo?: string; instagram?: string; kicker?: string;
   gold?: { label: string; name: string };
+  /** The face conclusion, e.g. "Hangat · Terang · Jernih · Wajah oval". */
+  traits?: string[];
 }): Promise<Blob | null> {
   const canvas = document.createElement("canvas");
   canvas.width = card.width;
@@ -114,6 +116,16 @@ async function makeCard({ colors, label, names, line, logo, instagram, kicker, g
     context.font = `italic 400 34px ${serif}`;
     y += 6;
     for (const text of wrap(context, line, 820, 3)) { context.fillText(text, center, y); y += 46; }
+  }
+
+  if (traits?.length) {
+    y += 30;
+    context.fillStyle = card.accent;
+    context.font = `500 28px ${sans}`;
+    context.letterSpacing = "4px";
+    for (const text of wrap(context, traits.join("  ·  ").toUpperCase(), 860, 2)) { context.fillText(text, center + 2, y); y += 40; }
+    context.letterSpacing = "0px";
+    y -= 10;
   }
 
   // The best gold: the one result a customer can act on at the counter.
@@ -195,9 +207,10 @@ export function ReportTools({
   swatchNames,
   seasonLine,
   gold,
+  traits,
+  shareText,
   logo,
   instagram,
-  social,
 }: {
   token: string;
   locale: string;
@@ -208,9 +221,11 @@ export function ReportTools({
   swatchNames?: string[];
   seasonLine?: string;
   gold?: string;
+  traits?: string[];
+  /** The conclusion as text, sent with the card when sharing. */
+  shareText?: string;
   logo?: string;
   instagram?: string;
-  social?: string;
 }) {
   const copy = experience(locale);
   const text = mobileText(locale);
@@ -232,6 +247,7 @@ export function ReportTools({
         line: seasonLine,
         kicker: seasonLine ? (locale === "en-US" ? "Your color season" : "Musim warna Anda") : undefined,
         gold: gold ? { label: locale === "en-US" ? "Best gold" : "Emas terbaik", name: gold } : undefined,
+        traits,
         logo,
         instagram,
       });
@@ -240,9 +256,13 @@ export function ReportTools({
         type: "image/png",
       });
       if (share) {
-        if (!navigator.canShare?.({ files: [file] })) throw new Error("share");
+        // The conclusion card with its summary text; phones that cannot share files still share the text.
+        const payload = navigator.canShare?.({ files: [file] })
+          ? { files: [file], title: brand, text: shareText }
+          : shareText && "share" in navigator ? { title: brand, text: shareText } : null;
+        if (!payload) throw new Error("share");
         void visibleEvent(token, "report_share_initiated");
-        await navigator.share({ files: [file], title: brand });
+        await navigator.share(payload);
       } else if (navigator.maxTouchPoints > 0) {
         // Phones: the share sheet offers "Save Image" (to Photos); a download would land in Files.
         void visibleEvent(token, "results_saved");
@@ -269,6 +289,33 @@ export function ReportTools({
         setStatus(copy.sharedError);
     }
   }
+  return (
+    <div className="mobile-tools">
+      <div className="controls">
+        <button className="action" data-track="report-share" onClick={() => void card(true)}>
+          {copy.share}
+        </button>
+        <button className="choice" data-track="report-save" onClick={() => void card(false)}>
+          {copy.save}
+        </button>
+      </div>
+      <p role="status">{status}</p>
+      {preview && (
+        <div className="staff-card palette-save" role="dialog" aria-modal="true" aria-label={copy.save}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a local blob the customer saves by long-press */}
+          <img src={preview} alt={paletteLabel ?? brand} />
+          <p className="staff-card-hint">{text.saveHint}</p>
+          <button className="action" onClick={closePreview}>{text.close}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The social link and the marketing choice, kept at the end of the report. */
+export function ReportPreferences({ token, locale, social }: { token: string; locale: string; social?: string }) {
+  const text = mobileText(locale);
+  const [status, setStatus] = useState("");
   async function act(input: object) {
     setStatus("");
     try {
@@ -280,14 +327,6 @@ export function ReportTools({
   }
   return (
     <div className="mobile-tools">
-      <div className="controls">
-        <button className="choice" data-track="report-save" onClick={() => void card(false)}>
-          {copy.save}
-        </button>
-        <button className="choice" data-track="report-share" onClick={() => void card(true)}>
-          {copy.share}
-        </button>
-      </div>
       {social && (
         <p>
           <a
@@ -305,29 +344,11 @@ export function ReportTools({
       <details>
         <summary>{text.marketing}</summary>
         <div className="controls">
-          <button
-            className="choice"
-            onClick={() => void act({ action: "marketing", granted: true })}
-          >
-            {text.optIn}
-          </button>
-          <button
-            className="choice"
-            onClick={() => void act({ action: "marketing", granted: false })}
-          >
-            {text.optOut}
-          </button>
+          <button className="choice" onClick={() => void act({ action: "marketing", granted: true })}>{text.optIn}</button>
+          <button className="choice" onClick={() => void act({ action: "marketing", granted: false })}>{text.optOut}</button>
         </div>
       </details>
       <p role="status">{status}</p>
-      {preview && (
-        <div className="staff-card palette-save" role="dialog" aria-modal="true" aria-label={copy.save}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a local blob the customer saves by long-press */}
-          <img src={preview} alt={paletteLabel ?? brand} />
-          <p className="staff-card-hint">{text.saveHint}</p>
-          <button className="action" onClick={closePreview}>{text.close}</button>
-        </div>
-      )}
     </div>
   );
 }
