@@ -336,6 +336,7 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
     clear();
     void post("reset", session.credential).catch(() => {});
   }
+  const unlocked = fit === "accepted" && nps !== undefined;
   const failureText = failure === "no_face" ? text.noFace
     : failure === "pose" ? text.poseFailed
     : failure === "reference" ? text.referenceFailed
@@ -379,19 +380,23 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
           </>}
           {session && step === "result" && outcome?.trial.season && <div ref={resultRef}>
             <SeasonResultCard season={outcome.trial.season} locale={locale} headingLevel={1} snapshot />
-            {fit === "pending" ? <section className="color-fit" aria-label={text.fitQuestion}>
+            {nps === undefined && <p className="survey-intro">{text.surveyIntro}</p>}
+            {fit === "pending" ? <section className="color-fit survey" aria-label={text.fitQuestion}>
+              <span className="survey-step">{text.question} 1 {text.of} 2</span>
               <p>{text.fitQuestion}</p>
               <div>
                 <button className="action" disabled={busy} data-track="fit-yes" onClick={() => answerFit(true)}>{text.fitYes}</button>
                 <button className="text-button" disabled={busy} data-track="fit-no" onClick={() => answerFit(false)}>{text.fitNo}</button>
               </div>
-            </section> : fit === "rejected" ? <section className="color-fit" aria-label={text.fitRecheckIntro}>
+            </section> : fit === "rejected" ? <section className="color-fit survey" aria-label={text.fitRecheckIntro}>
+              <span className="survey-step">{text.question} 1 {text.of} 2</span>
               <p>{text.fitRecheckIntro}</p>
               <div>
                 <button className="action" data-track="fit-recheck" onClick={recheck}>{text.fitRecheck}</button>
                 <button className="text-button" data-track="fit-keep" onClick={accept}>{text.fitKeep}</button>
               </div>
-            </section> : nps === undefined ? <section className="color-fit nps" aria-label={text.npsQuestion}>
+            </section> : nps === undefined ? <section className="color-fit survey nps" aria-label={text.npsQuestion}>
+              <span className="survey-step">{text.question} 2 {text.of} 2</span>
               <p>{text.npsQuestion}</p>
               <div className="nps-scale">
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((score) => (
@@ -422,10 +427,25 @@ export function Studio({ t, enrolled, autoConnect = false, locale, showTestRepor
               onDone={confirm} onFailure={() => confirm(null, [])} />
           ) : step === "result" && outcome ? (
             <div className="result-aside">
-              <section className="handoff" tabIndex={-1} ref={handoffRef} aria-label={t.scan}>
-                {fit !== "accepted" ? <p className="preparing">{text.fitPending}</p> : qr ? <>
+              {/* The QR code is the reward for the two questions: the report is issued after the first, shown after the second. */}
+              <section className={"handoff" + (unlocked ? " handoff-open" : " handoff-locked")} tabIndex={-1} ref={handoffRef} aria-label={t.scan}>
+                <p className="eyebrow">{text.reportReady}</p>
+                <h2>{unlocked ? text.unlockedTitle : text.lockedTitle}</h2>
+                {!unlocked ? <>
+                  <div className="qr-locked" aria-hidden>
+                    <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                  </div>
+                  <ul className="report-perks">{text.reportPerks.map((perk) => <li key={perk}>{perk}</li>)}</ul>
+                  <div className="unlock-progress">
+                    <span className="unlock-dots" aria-hidden>
+                      <i className={fit === "accepted" ? "done" : ""} /><i className={nps !== undefined ? "done" : ""} />
+                    </span>
+                    <p>{text.lockedHint}</p>
+                  </div>
+                </> : qr ? <>
                   <Image unoptimized ref={qrRef} className="qr" src={qr.image} width={250} height={250} alt={t.scan} />
-                  <p>{text.scan}</p>
+                  <p className="free-note">{text.freeNote}</p>
+                  <ul className="report-perks compact">{text.reportPerks.map((perk) => <li key={perk}>{perk}</li>)}</ul>
                   <p className="handoff-staff">{text.showStaff}</p>
                   {showTestReportLink && <a className="text-button" href={qr.url} target="_blank" rel="noopener noreferrer">
                     {text.openTestReport}</a>}

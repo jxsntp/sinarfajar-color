@@ -477,5 +477,10 @@ Kept: the sinar-fajar organization, the Puri Mall store, the 24 SKUs and their p
 - **Staff confirmation:** a triple tap on the Show staff card records `staff_card_confirmed`. New metrics "Staff-confirmed sessions" and "Staff confirmation rate", plus a `Staff confirmed` column in the session export.
 - **Lighting check:** the tracker judges the middle of the face; too bright or too dark holds Analyze with a hint.
 - **Palette card:** shows the best gold under the season name.
-- **Development database:** tests refuse the live project unless `TESTS_ON_LIVE_DATABASE=allow` (set in `.env` for now). Creating the development project is the owner's step (docs/DEPLOYMENT.md).
+- **Development database:** a test guard against the live project was added and then removed at the owner's direction (2026-12-16). Development and tests keep using the live project; test fixtures are uniquely named and never delete existing data.
 - **Not yet verified on hardware:** the lighting thresholds are starting values, checked with unit tests on synthetic skin tones, not on the store's TV camera.
+
+## 2026-12-16 — QR code as the reward for the kiosk survey
+
+- The kiosk result screen locks the QR code until both questions are answered ("Question 1 of 2", "Question 2 of 2"), with a locked preview, the report's contents and "Free · no app · no sign-up". The kiosk resilience browser test covers the locked state, the retry after a failed handoff and the reveal.
+- The hero figure has long straight black hair tucked behind the ear and a defined jawline.

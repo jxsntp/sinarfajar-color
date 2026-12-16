@@ -112,8 +112,9 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   // The kiosk shows a snapshot; colors to avoid and jewelry picks are on the phone.
   await expect(page.getByRole("heading", { name: "Less flattering for you" })).toHaveCount(0);
   await expect(page.getByText("This is a summary.", { exact: false })).toBeVisible();
-  // The report is issued only after the customer answers whether the colors suit them.
-  await expect(page.getByText("Answer the quick question", { exact: false })).toBeVisible();
+  // The QR code is locked behind two quick questions: the report is issued after the first, shown after the second.
+  await expect(page.getByText("Answer the 2 quick questions to unlock your QR code.")).toBeVisible();
+  await expect(page.getByText("Question 1 of 2")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-camera-stopped", "true");
   await expect(page.locator("video")).toHaveCount(0);
   // The measurement JSON stays in a collapsed staff panel.
@@ -125,8 +126,17 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   await expect(readout.locator("pre")).toContainText('"agreement": "confirmed"');
   await page.getByRole("button", { name: "Yes, they suit me" }).click();
   await expect(page.getByText("How likely are you to recommend Sinar Fajar to other people?")).toBeVisible();
+  await expect(page.getByText("Question 2 of 2")).toBeVisible();
 
   await expect(page.getByRole("alert")).toBeVisible();
+  // The QR code stays locked until the recommend answer; the retry buttons appear with it.
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  const rated = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/kiosk/feedback");
+  await page.getByRole("button", { name: "9", exact: true }).click();
+  const ratedResponse = await rated;
+  expect(ratedResponse.status(), await ratedResponse.text()).toBe(200);
+  await expect(page.getByText("Thank you! Scan the QR code for your full results.")).toBeVisible();
+  await expect(page.getByText("Scan to take your colors home")).toBeVisible();
   await expect(page.getByRole("img", { name: "Scan to open your report" })).toHaveCount(0);
   const testLink = page.getByRole("link", { name: "Open report (test)" });
   await expect(testLink).toHaveCount(0);
@@ -159,12 +169,6 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
     where: { sessionId: session.sessionId, name: "ui_interaction", target: { in: ["camera-start", "camera-analyze", "drape-same", "fit-yes"] } },
   })).toBeGreaterThanOrEqual(4);
   expect(analysis.paletteSnapshot).toMatchObject({ kind: "camera-trial", season: "light-spring", gold: "yellow" });
-  // The 1–10 recommend answer is stored once per session; a second tap replaces it.
-  const rated = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/kiosk/feedback");
-  await page.getByRole("button", { name: "9", exact: true }).click();
-  const ratedResponse = await rated;
-  expect(ratedResponse.status(), await ratedResponse.text()).toBe(200);
-  await expect(page.getByText("Thank you! Scan the QR code for your full results.")).toBeVisible();
   await expect.poll(() => db.feedback.findMany({ where: { sessionId: session.sessionId, subject: "recommend" }, select: { rating: true } }))
     .toEqual([{ rating: 9 }]);
 
