@@ -23,6 +23,7 @@ export const controlNames: Record<string, string> = {
   "report-section-jewelry": "Phone · Open jewelry section",
   "report-section-colors": "Phone · Open full palette",
   "report-section-face": "Phone · Open face details",
+  "jewelry-piece-open": "Phone · Open a jewelry piece",
   "jewelry-tab-necklace": "Phone · Jewelry tab: necklaces",
   "jewelry-tab-bracelet": "Phone · Jewelry tab: bracelets",
   "jewelry-tab-earring": "Phone · Jewelry tab: earrings",

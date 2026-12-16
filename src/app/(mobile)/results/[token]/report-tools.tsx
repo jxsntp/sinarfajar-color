@@ -150,7 +150,7 @@ async function makeCard({ colors, label, line, logo, instagram, kicker, gold, tr
   }
 
   // Swatches: plain round chips in rows of five; the names stay on the report.
-  const perRow = Math.min(5, colors.length), size = 132, gap = 36, rowGap = 36;
+  const perRow = Math.min(5, colors.length), size = 150, gap = 30, rowGap = 40;
   const rows = Math.ceil(colors.length / perRow);
   // Centered in the space between the gold badge and the footer rule.
   const block = rows * size + (rows - 1) * rowGap;

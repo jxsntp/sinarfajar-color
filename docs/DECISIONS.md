@@ -267,3 +267,11 @@ At the project owner's direction:
 - **Layout.** Swatches wrap to the screen width and every section fits a 320 px phone without sideways scrolling.
 
 **Revised the same day:** the report opens on a conclusion. It shows the season, face chips (undertone, depth, contrast, face shape), the six best colors and the best gold, then "Bagikan hasil saya" (Share my result). Below are three closed sections in this order: jewelry, full palette, face details. Sharing sends the conclusion card, which now carries the face chips, together with a summary sentence. `#perhiasan` links (including the old discover page) open the jewelry section. On phones the logo is centered.
+
+## 2026-12-16: Jewelry picks start when the customer opens the section
+
+At the project owner's direction, season reports no longer need the "Temukan perhiasan saya" button. The customer's tap on the closed "Perhiasan pilihan untuk Anda" section is the explicit activation and runs the same recommendation request. Loading the page, following a `#perhiasan` link (which opens the section by script) and crawlers never start a run; in those cases the button is still shown. After a run the button becomes "Perbarui rekomendasi" (Refresh recommendations), and it comes back as a retry if the run fails. Legacy palette reports keep the button, because their form takes filters first.
+
+**Jewelry carousel (same day):** season reports show each category as a sideways carousel of photo tiles carrying only the piece's name. Tapping a tile pops the piece up as a "medal": the photo inside a gold ring with a ribbon, then brand, gold, SKU and the reason it was picked, with "Lihat detail" leading to the product page. Category chips switch categories, so carousel swipes don't fight category swipes. Impressions still count only tiles actually in view.
+
+**Medal is the detail (same day):** the medal pop-up is the product detail view. It records `product_detail_viewed` and shows SKU, gold, purity, weight, stones and the reason the piece was picked. Its main button is "Tunjukkan ke staf" (the existing staff card with staff triple-tap confirmation), which replaces "Lihat detail". The separate product page stays for legacy reports and old links.

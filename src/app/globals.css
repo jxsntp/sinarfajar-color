@@ -898,3 +898,37 @@ dd {
 .face-fit-note { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--paper-raised); border: 1px solid var(--champagne-soft); font-size: .92rem; line-height: 1.5; }
 .face-fit-note strong { color: var(--accent); margin-right: 4px; }
 .face-fit-note small { display: block; margin-top: 4px; color: var(--muted); font-size: .74rem; }
+
+/* Jewelry carousel: photos only, swiped sideways; a tapped piece pops up as a medal. */
+.jewel-carousel { list-style: none; margin: 6px -2px 0; padding: 4px 2px 14px; display: grid; grid-auto-flow: column; grid-auto-columns: min(62%, 220px);
+  gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.jewel-carousel::-webkit-scrollbar { display: none; }
+.jewel-carousel li { scroll-snap-align: start; min-width: 0; }
+.mobile-shell .jewel-tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 8px; width: 100%; padding: 8px; border-radius: 18px;
+  background: var(--paper-raised); border: 1px solid var(--champagne-soft); transition: transform .15s, box-shadow .15s; }
+.mobile-shell .jewel-tile:active { transform: scale(.97); }
+.mobile-shell .jewel-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jewel-tile img, .jewel-tile-blank { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; border-radius: 12px; background: #f2ebe0; }
+.jewel-tile-name { font-family: var(--serif); font-size: 1.05rem; line-height: 1.25; text-align: center; color: var(--ink); overflow-wrap: anywhere; }
+.medal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: end center; background: #2a1d1f66; backdrop-filter: blur(3px);
+  animation: medal-fade .2s ease-out; }
+.medal-sheet { position: relative; width: min(100%, 520px); max-height: 92dvh; overflow-y: auto; box-sizing: border-box; padding: 0 22px 24px; text-align: center;
+  background: var(--paper); border-radius: 26px 26px 0 0; box-shadow: 0 -12px 40px #2a1d1f40; animation: medal-rise .32s cubic-bezier(.2,.9,.3,1.2); }
+.medal { position: relative; width: 190px; margin: 26px auto 10px; }
+.medal-ribbon { position: absolute; left: 50%; top: -26px; width: 64px; height: 44px; transform: translateX(-50%);
+  background: linear-gradient(90deg, var(--accent) 0 45%, #6d1424 45% 55%, var(--accent) 55%); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.medal-face { position: relative; width: 190px; aspect-ratio: 1; border-radius: 50%; padding: 9px; box-sizing: border-box;
+  background: conic-gradient(from 200deg, #D8B66A, #F8EBC6, #C99A45, #F3DFA8, #D8B66A); box-shadow: 0 10px 28px #8a6a2a55; }
+.medal-face img, .medal-face .jewel-tile-blank { width: 100%; height: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 50%; background: #fffaf3; box-shadow: inset 0 0 0 2px #fff; }
+.medal-kicker { margin: 4px 0 0; font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+.medal-sheet h3 { margin: 4px 0 2px; font-family: var(--serif); font-size: clamp(1.4rem, 6vw, 1.8rem); font-weight: 500; overflow-wrap: anywhere; }
+.medal-meta { margin: 0; color: var(--muted); }
+.medal-sheet dl { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; margin: 12px auto; text-align: left; }
+.medal-sheet dd { margin: 0; font-size: inherit; }
+.medal-sheet dt { font-size: .8rem; color: var(--muted); align-self: center; }
+.medal-reason { margin: 0 0 16px; line-height: 1.5; }
+.medal-sheet .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.medal-sheet .controls .action { border-radius: 999px; padding-inline: 24px; display: inline-flex; align-items: center; text-decoration: none; }
+@keyframes medal-rise { from { transform: translateY(40%) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes medal-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .medal-sheet, .medal-backdrop { animation: none; } }
