@@ -63,7 +63,7 @@ function instagramGlyph(context: CanvasRenderingContext2D, x: number, y: number,
 }
 
 /** A portrait (4:5) keepsake card: logo, season, palette swatches and the store's Instagram. */
-async function makeCard({ colors, label, names, line, logo, instagram, kicker, gold, traits }: {
+async function makeCard({ colors, label, line, logo, instagram, kicker, gold, traits }: {
   colors: string[]; label: string; names?: string[]; line?: string; logo?: string; instagram?: string; kicker?: string;
   gold?: { label: string; name: string };
   /** The face conclusion, e.g. "Hangat · Terang · Jernih · Wajah oval". */
@@ -149,14 +149,16 @@ async function makeCard({ colors, label, names, line, logo, instagram, kicker, g
     y += 20;
   }
 
-  // Swatches: round chips in rows of five, each named underneath.
-  const perRow = Math.min(5, colors.length), size = 132, gap = 36;
+  // Swatches: plain round chips in rows of five; the names stay on the report.
+  const perRow = Math.min(5, colors.length), size = 132, gap = 36, rowGap = 36;
   const rows = Math.ceil(colors.length / perRow);
-  const top = Math.max(y + 60, card.height - 260 - rows * (size + 88));
+  // Centered in the space between the gold badge and the footer rule.
+  const block = rows * size + (rows - 1) * rowGap;
+  const top = Math.max(y + 50, y + (card.height - 180 - y - block) / 2);
   colors.forEach((color, i) => {
     const row = Math.floor(i / perRow), inRow = Math.min(perRow, colors.length - row * perRow);
     const start = center - (inRow * size + (inRow - 1) * gap) / 2;
-    const cx = start + (i % perRow) * (size + gap) + size / 2, cy = top + row * (size + 88) + size / 2;
+    const cx = start + (i % perRow) * (size + gap) + size / 2, cy = top + row * (size + rowGap) + size / 2;
     context.save();
     context.shadowColor = "#2A1D1F33";
     context.shadowBlur = 18;
@@ -171,9 +173,6 @@ async function makeCard({ colors, label, names, line, logo, instagram, kicker, g
     context.beginPath();
     context.arc(cx, cy, size / 2 - 1.5, 0, Math.PI * 2);
     context.stroke();
-    context.fillStyle = card.ink;
-    context.font = `400 22px ${sans}`;
-    context.fillText(names?.[i] ?? color.toUpperCase(), cx, cy + size / 2 + 38, size + gap - 6);
   });
 
   // Footer: a short gold rule, the Instagram handle and the brand.

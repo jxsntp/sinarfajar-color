@@ -10,7 +10,7 @@ import { OpenSection, ReportOpen } from "./report-open";
 import { PrivacyControls } from "./privacy-controls";
 import { ReportPreferences, ReportTools } from "./report-tools";
 import { ReportFit } from "./report-fit";
-import { FaceProfile, SeasonResultCard, SeasonSummary, faceTraits } from "@/components/season";
+import { FaceFitNote, FaceProfile, SeasonResultCard, SeasonSummary, faceTraits } from "@/components/season";
 import { photoUrl } from "@/domains/catalog/photo";
 import { readResult } from "@/domains/recommendations/discovery";
 import { availablePalette, storedPalette } from "@/domains/recommendations/palette-evidence";
@@ -106,6 +106,7 @@ export default async function Report({
         <div className="report-sections">
           <details id="perhiasan" className="report-section">
             <summary data-track="report-section-jewelry">{sc.sectionJewelry}</summary>
+            <FaceFitNote shape={trial?.face?.shape} locale={brand.locale} />
             {jewelry}
           </details>
           <details id="warna" className="report-section">

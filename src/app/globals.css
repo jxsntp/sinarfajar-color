@@ -870,18 +870,17 @@ dd {
 @media (max-width: 720px) {
   .mobile-shell .mast { justify-content: center; }
 }
-.report-summary { text-align: center; display: grid; justify-items: center; gap: 6px; padding-top: 8px; }
+.report-summary { text-align: center; display: grid; justify-items: center; gap: 4px; padding-top: 0; }
 .report-summary .season-name { margin: 0; }
 .report-summary .season-local { margin: 0; }
-.report-summary .season-description { margin: 10px 0 4px; max-width: 34ch; }
-.summary-traits { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.report-summary .season-description { margin: 8px 0 0; max-width: 34ch; font-size: .92rem; line-height: 1.5; }
+.summary-traits { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .summary-traits li { padding: 5px 12px; border-radius: 999px; background: var(--paper-raised); border: 1px solid var(--champagne-soft); font-size: .82rem; letter-spacing: .04em; color: var(--ink); }
-.mobile-report h2.summary-label { margin: 14px 0 2px; font-family: inherit; font-size: .74rem; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-.summary-colors { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 8px; }
-.summary-colors li { display: grid; justify-items: center; gap: 6px; font-size: .7rem; line-height: 1.2; text-align: center; color: var(--muted); }
-.summary-colors span { width: min(2.6rem, 86%); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--champagne-soft); }
-@media (max-width: 380px) { .summary-colors { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; } }
-.summary-gold { margin: 12px 0 0; padding: 8px 18px; border-radius: 999px; background: linear-gradient(90deg, #E9D08F, #F8EBC6, #D8B66A); color: var(--ink); font-weight: 500; }
+.mobile-report h2.summary-label { margin: 12px 0 4px; font-family: inherit; font-size: .74rem; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.summary-colors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 2.5rem); gap: 10px; justify-content: center; }
+.summary-colors li { width: 2.5rem; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--champagne-soft); }
+@media (max-width: 340px) { .summary-colors { grid-template-columns: repeat(5, 2.2rem); gap: 8px; } .summary-colors li { width: 2.2rem; } }
+.summary-gold { margin: 10px 0 0; padding: 8px 18px; border-radius: 999px; background: linear-gradient(90deg, #E9D08F, #F8EBC6, #D8B66A); color: var(--ink); font-weight: 500; }
 .summary-gold span { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; margin-right: 4px; }
 .mobile-report > .estimate-note { text-align: center; }
 .mobile-report .mobile-tools .controls { justify-content: center; flex-wrap: wrap; gap: 10px; }
@@ -896,3 +895,6 @@ dd {
 .report-section .season-result { margin-top: 0; }
 .report-section .jewel-intro { margin-top: 0; color: var(--muted); }
 .report-section[id] { scroll-margin-top: 12px; }
+.face-fit-note { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--paper-raised); border: 1px solid var(--champagne-soft); font-size: .92rem; line-height: 1.5; }
+.face-fit-note strong { color: var(--accent); margin-right: 4px; }
+.face-fit-note small { display: block; margin-top: 4px; color: var(--muted); font-size: .74rem; }

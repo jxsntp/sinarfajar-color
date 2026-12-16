@@ -163,12 +163,26 @@ export function SeasonSummary({ season: id, shape, gold, locale }: { season: Sea
       </ul>
       <p className="season-description">{season.description[l]}</p>
       <h2 className="summary-label">{text.summaryColors}</h2>
+      {/* Every palette color, without words; the names are in the full palette section. */}
       <ul className="summary-colors">
-        {season.colors.slice(0, 6).map((color) => (
-          <li key={color.hex}><span style={{ background: color.hex }} aria-hidden />{color.name[l]}</li>
+        {season.colors.map((color) => (
+          <li key={color.hex} style={{ background: color.hex }} title={color.name[l]} aria-label={color.name[l]} />
         ))}
       </ul>
       {gold && <p className="summary-gold"><span>{text.bestGold}</span> {gold}</p>}
     </section>
+  );
+}
+
+/** The face-shape conclusion for jewelry: the shape and what suits it. Only earrings and necklaces use it. */
+export function FaceFitNote({ shape, locale }: { shape?: FaceShape; locale: string }) {
+  if (!shape) return null;
+  const text = seasonCopy(locale);
+  const name = text.faceTrait.replace("{shape}", text.faceShapes[shape]);
+  const tip = text.profile.shapes[shape].split(/(?<=\.)\s+/).slice(1).join(" ");
+  return (
+    <p className="face-fit-note">
+      <strong>{name[0].toUpperCase() + name.slice(1)}</strong> {tip} <small>{text.profile.estimate}</small>
+    </p>
   );
 }
