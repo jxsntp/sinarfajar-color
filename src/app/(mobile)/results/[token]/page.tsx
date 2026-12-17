@@ -7,6 +7,8 @@ import { Gold, NamedPalette, Swatches } from "@/components/palette";
 import { readPalette, readTrial } from "@/domains/color-analysis/result";
 import { colorStyles, styleLabels, toneLabels, tones } from "@/domains/color-analysis/swatches";
 import { OpenSection, ReportOpen } from "./report-open";
+import { RegistrationGate } from "./registration-gate";
+import { isRegistered } from "@/domains/sessions/registration";
 import { PrivacyControls } from "./privacy-controls";
 import { ReportPreferences, ReportTools } from "./report-tools";
 import { ReportFit } from "./report-fit";
@@ -27,6 +29,17 @@ export default async function Report({
 }) {
   const { token } = await params;
   const scope = await mobileSession(token);
+  // Nothing of the result is sent until the customer signs up; the scan itself still counts as opened.
+  if (!(await isRegistered(scope))) {
+    const brand = await brandFor(scope.organizationId);
+    return (
+      <div className="mobile-report">
+        <RegistrationGate token={token} locale={brand.locale} />
+        <p className="privacy-note">{experience(brand.locale).private}</p>
+        <ReportOpen token={token} />
+      </div>
+    );
+  }
   const [brand, analysis, run] = await Promise.all([
     brandFor(scope.organizationId),
     db.colorAnalysis.findUniqueOrThrow({

@@ -12,6 +12,7 @@ import { identity } from "../support/identity";
 import { registerDevice } from "@/domains/devices/service";
 import { customerAction, submitCustomerAction } from "@/domains/inquiries/customer";
 import { activate } from "@/domains/recommendations/discovery";
+import { registerTrial } from "@/domains/sessions/registration";
 import { ingest } from "@/domains/analytics/ingest";
 
 afterAll(() => db.$disconnect());
@@ -89,6 +90,8 @@ it("scopes later contact and Show staff, and counts only one click per recommend
     palette: ["#F1D0AA"],
     reportCredential: token,
   });
+  // The report opens only after the customer signs up (2026-12-16).
+  await registerTrial(token, { name: "Sari Dewi", email: "sari@example.test", phone: "0811-555-0123", agreed: true });
   const selection = await activate(token, randomUUID(), {
     category: "necklace",
     colorPreference: "skip",

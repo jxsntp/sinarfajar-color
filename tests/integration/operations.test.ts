@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { registerTrial } from "@/domains/sessions/registration";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { issue } from "@/lib/credentials";
@@ -101,6 +102,8 @@ async function journey() {
     palette: ["#F1D0AA"],
     reportCredential: token,
   });
+  // The report opens only after the customer signs up (2026-12-16).
+  await registerTrial(token, { name: "Sari Dewi", email: "sari@example.test", phone: "0811-555-0123", agreed: true });
   const selection = await activate(token, randomUUID(), {
     category: "necklace",
   });
@@ -142,8 +145,9 @@ it("routes follow-ups to the originating store and lets one associate mark them 
 
 it("records the customer's Show staff tap as in-store engagement with no staff action", async () => {
   const { token, sessionId, runId } = await journey();
-  // No registration is needed to see picks or show them to staff.
-  expect(await db.customerRegistration.count({ where: { sessionId } })).toBe(0);
+  // Signing up is what opened the report; it records the agreement as a consent.
+  expect(await db.customerRegistration.count({ where: { sessionId } })).toBe(1);
+  expect(await db.consent.count({ where: { sessionId, purpose: "customer_registration", granted: true } })).toBe(1);
   await submitCustomerAction(token, { action: "show_staff", sku, runId });
   await submitCustomerAction(token, { action: "show_staff", sku, runId });
   const shown = await db.interactionEvent.findMany({ where: { sessionId, name: "staff_card_shown" } });
@@ -165,13 +169,7 @@ it("only accepts a staff confirmation for a card the customer showed", async () 
 
 it("sends WhatsApp follow-ups to the registered number and shows staff a WhatsApp link", async () => {
   const { token, sessionId, runId } = await journey();
-  // WhatsApp needs a registered phone number.
-  await expect(
-    submitCustomerAction(token, { action: "inquiry", sku, runId, mode: "later", contact: "whatsapp" }),
-  ).rejects.toMatchObject({ code: "contact_required" });
-  await db.customerRegistration.create({
-    data: { organizationId: store.organizationId, sessionId, name: "Sari Dewi", email: "sari@example.test", phone: "0811-555-0123" },
-  });
+  // WhatsApp uses the number given when signing up to open the report.
   await submitCustomerAction(token, { action: "inquiry", sku, runId, mode: "later", contact: "whatsapp" });
   const inquiry = await db.productInquiry.findFirstOrThrow({ where: { sessionId } });
   expect(inquiry).toMatchObject({ channel: "later", status: "contact_whatsapp", contactEmail: null });
@@ -188,8 +186,10 @@ it("sends WhatsApp follow-ups to the registered number and shows staff a WhatsAp
 
 it("exports the whole journey as row-level CSVs without contact details", async () => {
   const { token, sessionId, runId } = await journey();
-  await db.customerRegistration.create({
-    data: { organizationId: store.organizationId, sessionId, name: "Export Person", email: "export@example.test", phone: "0811-000-2222" },
+  // The sign-up that opened the report holds the contact details the export must leave out.
+  await db.customerRegistration.update({
+    where: { organizationId_sessionId: { organizationId: store.organizationId, sessionId } },
+    data: { name: "Export Person", email: "export@example.test", phone: "0811-000-2222" },
   });
   await db.feedback.create({ data: { organizationId: store.organizationId, sessionId, subject: "recommend", rating: 9 } });
   await submitCustomerAction(token, { action: "show_staff", sku, runId });

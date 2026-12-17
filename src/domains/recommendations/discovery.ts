@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { requireRegistration } from "../sessions/registration";
 import { db, transactionTime } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { readTrial } from "../color-analysis/result";
@@ -63,7 +64,8 @@ async function prepare(token: string, key: string, requested: Preferences) {
       where: { organizationId_sessionId: scope },
     });
     const trial = readTrial(analysis?.paletteSnapshot);
-    // Picks need no registration: the customer is in the store (2026-12-15). Registration is only for follow-ups.
+    // The report, and so its picks, open only after the customer signs up (2026-12-16).
+    await requireRegistration(session, tx);
     const prefs: Preferences = trial ? { preferredGold: trial.gold } : requested;
     const preferenceHash = hash(prefs);
     const palette = resolvePaletteContext(prefs, analysis);

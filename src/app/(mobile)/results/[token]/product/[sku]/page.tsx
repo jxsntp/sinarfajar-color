@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { mobileSession } from "@/domains/sessions/report";
 import { db } from "@/lib/db";
 import { readResult } from "@/domains/recommendations/discovery";
@@ -22,6 +22,7 @@ export default async function Product({
 }) {
   const { token, sku } = await params;
   const scope = await mobileSession(token);
+  if (!(await isRegistered(scope))) redirect("/results/" + token);
   const runId = (await searchParams).run;
   if (runId && !z.uuid().safeParse(runId).success) notFound();
   const run = await db.recommendationRun.findFirst({

@@ -210,8 +210,9 @@ it("hands off ranked camera colors and keeps three-field registration for follow
   expect(readTrial(saved.paletteSnapshot)?.gold).toBe(result.gold);
   const mobile = await reportScope(token);
   const requestId = randomUUID();
-  // Picks need no registration (2026-12-15); registering stays available for follow-ups.
+  // Picks need the sign-up that opens the report (2026-12-16).
   expect(await db.recommendationRun.count({ where: scope })).toBe(0);
+  await expect(activate(token, randomUUID(), {})).rejects.toMatchObject({ code: "registration_required" });
   const registration = registrationInput.parse({
     name: "Demo Customer", email: "demo@example.test", phone: "+62 811 555 0123",
   });
@@ -289,6 +290,7 @@ it("scores the filtered catalog before bounding candidates and preserves explici
   const session = await startSession(key);
   const token = issue("report");
   await issueReport(session.credential, { result: { kind: "mixed", tones: ["pale", "dull"], paletteVersion }, reportCredential: token });
+  await registerTrial(token, { name: "Demo Customer", email: "demo@example.test", phone: "+62 811 555 0123", agreed: true });
   const prefs = { selectedSwatchIds: ["steel-blue"], selectedSwatchVersion: paletteVersion, maxBudget: "110.00" };
   const match = await activate(token, randomUUID(), prefs);
   expect(match.items[0]).toMatchObject({ sku: "Z-MATCH", reason: expect.stringContaining("steel blue") });

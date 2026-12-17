@@ -275,3 +275,15 @@ At the project owner's direction, season reports no longer need the "Temukan per
 **Jewelry carousel (same day):** season reports show each category as a sideways carousel of photo tiles carrying only the piece's name. Tapping a tile pops the piece up as a "medal": the photo inside a gold ring with a ribbon, then brand, gold, SKU and the reason it was picked, with "Lihat detail" leading to the product page. Category chips switch categories, so carousel swipes don't fight category swipes. Impressions still count only tiles actually in view.
 
 **Medal is the detail (same day):** the medal pop-up is the product detail view. It records `product_detail_viewed` and shows SKU, gold, purity, weight, stones and the reason the piece was picked. Its main button is "Tunjukkan ke staf" (the existing staff card with staff triple-tap confirmation), which replaces "Lihat detail". The separate product page stays for legacy reports and old links.
+
+## 2026-12-16: Sign-up before the phone report opens
+
+At the project owner's direction (Sinar Fajar needs the customer data), scanning the QR first shows a sign-up form: name, email, phone number, and a required tick agreeing that Sinar Fajar keeps these details with the result to follow up on the visit. This is enforced on the server:
+
+- The report page sends none of the result until the session has a `CustomerRegistration`.
+- Product pages redirect to the report.
+- Recommendation runs return 403 `registration_required`.
+
+The scan itself still counts as `mobile_report_opened`, so QR handoff stays measurable apart from sign-up. The agreement is stored as a `Consent` (`customer_registration`, version `registration-2026-12-16`). It is separate from marketing consent, which stays optional under "Preferensi pemasaran". Erasure through "Privasi dan data" deletes the registration with the session. The kiosk no longer says "tanpa daftar" (no sign-up). This replaces the 2026-12-15 rule that picks need no registration. WhatsApp follow-ups use the number given at sign-up.
+
+Open item for the client: the agreement text should be reviewed against Sinar Fajar's privacy policy (UU PDP) before production.

@@ -118,7 +118,7 @@ const seasonText = {
     lockedTitle: "Bawa pulang warna Anda",
     lockedHint: "Jawab 2 pertanyaan singkat untuk membuka kode QR Anda.",
     unlockedTitle: "Pindai untuk membawa pulang warna Anda",
-    freeNote: "Gratis · tanpa aplikasi · tanpa daftar",
+    freeNote: "Gratis · tanpa aplikasi",
     reportPerks: [
       "Palet warna lengkap Anda",
       "Warna yang sebaiknya dihindari",
@@ -244,7 +244,7 @@ const seasonText = {
     lockedTitle: "Take your colors home",
     lockedHint: "Answer the 2 quick questions to unlock your QR code.",
     unlockedTitle: "Scan to take your colors home",
-    freeNote: "Free · no app · no sign-up",
+    freeNote: "Free · no app",
     reportPerks: [
       "Your complete color palette",
       "Colors to avoid",

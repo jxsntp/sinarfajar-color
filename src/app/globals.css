@@ -932,3 +932,14 @@ dd {
 @keyframes medal-rise { from { transform: translateY(40%) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes medal-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .medal-sheet, .medal-backdrop { animation: none; } }
+
+/* Sign-up before the report opens. */
+.registration-gate { display: grid; gap: 6px; padding-top: 4px; }
+.registration-gate h1 { margin: 0; font-family: var(--serif); font-size: clamp(1.9rem, 8vw, 2.4rem); color: var(--accent); }
+.registration-gate .gate-intro { margin: 0 0 10px; color: var(--muted); }
+.registration-gate form { display: grid; gap: 12px; }
+.registration-gate label { display: grid; gap: 4px; font-size: .9rem; }
+.registration-gate input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font-size: 16px; }
+.registration-gate .gate-agree { grid-template-columns: auto 1fr; align-items: start; gap: 10px; font-size: .82rem; line-height: 1.45; color: var(--muted); }
+.registration-gate .gate-agree input { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--accent); }
+.registration-gate button[type=submit] { border-radius: 999px; }

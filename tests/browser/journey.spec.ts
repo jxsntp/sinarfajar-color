@@ -36,7 +36,7 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   const operator = await identity(db, org.id);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel("Email").fill(operator.email);
+  await page.getByLabel("Email", { exact: true }).fill(operator.email);
   await page.getByLabel("Password").fill(operator.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
@@ -126,6 +126,17 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   const response = await mobile.goto(reportUrl);
   expect(response?.headers()["cache-control"]).toContain("no-store");
   expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
+  // Sinar Fajar collects contact details before the result opens; nothing of the result is on the page yet.
+  await expect(mobile.getByRole("heading", { name: "Satu langkah lagi" })).toBeVisible();
+  await expect(mobile.getByRole("heading", { name: "Palet pribadi Anda" })).toHaveCount(0);
+  expect((await request.get(reportPath + "/product/" + fixtureSku, { maxRedirects: 0 })).status()).toBe(307);
+  await mobile.getByLabel("Nama", { exact: true }).fill("Rina Putri");
+  await mobile.getByLabel("Email", { exact: true }).fill("rina@example.test");
+  await mobile.getByLabel("Nomor telepon", { exact: true }).fill("0812 555 0199");
+  await mobile.getByRole("button", { name: "Buka hasil saya" }).click();
+  await expect(mobile.getByText("Periksa kembali data Anda", { exact: false })).toHaveCount(0);
+  await mobile.getByRole("checkbox").check();
+  await mobile.getByRole("button", { name: "Buka hasil saya" }).click();
   await expect(
     mobile.getByRole("heading", { name: "Palet pribadi Anda" }),
   ).toBeVisible();

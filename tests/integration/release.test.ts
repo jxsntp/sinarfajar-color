@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { registerTrial } from "@/domains/sessions/registration";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { issue, digest } from "@/lib/credentials";
@@ -27,6 +28,8 @@ async function fixture() {
   const session = await startSession(key);
   const token = issue("report");
   await issueReport(session.credential, { profile: "warm", palette: ["#ffd9aa"], reportCredential: token });
+  // The report opens only after the customer signs up (2026-12-16).
+  await registerTrial(token, { name: "Sari Dewi", email: "sari@example.test", phone: "0811-555-0123", agreed: true });
   return { scope, device, key, session, token };
 }
 

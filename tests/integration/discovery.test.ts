@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { registerTrial } from "@/domains/sessions/registration";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { identity } from "../support/identity";
@@ -86,7 +87,10 @@ async function report() {
     palette: ["#fefefe"],
   });
   await resetSession(session.credential);
-  return { session, token: handoff.reportPath.split("/").pop()! };
+  const token = handoff.reportPath.split("/").pop()!;
+  // The report opens only after the customer signs up (2026-12-16).
+  await registerTrial(token, { name: "Sari Dewi", email: "sari@example.test", phone: "0811-555-0123", agreed: true });
+  return { session, token };
 }
 function validReply(_url: RequestInfo | URL, init?: RequestInit) {
   const body = JSON.parse(String(init?.body));

@@ -53,7 +53,7 @@ test("shows staff a piece from the phone and routes a WhatsApp follow-up to the 
   const operator = await identity(db, org.id);
   await page.goto("/login");
   await page.getByLabel("Organization", { exact: true }).fill(slug);
-  await page.getByLabel("Email").fill(operator.email);
+  await page.getByLabel("Email", { exact: true }).fill(operator.email);
   await page.getByLabel("Password").fill(operator.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
@@ -79,6 +79,11 @@ test("shows staff a piece from the phone and routes a WhatsApp follow-up to the 
   });
   const mobile = await phone.newPage();
   await mobile.goto(reportUrl);
+  await mobile.getByLabel("Nama", { exact: true }).fill("Sari Dewi");
+  await mobile.getByLabel("Email", { exact: true }).fill("sari@example.test");
+  await mobile.getByLabel("Nomor telepon", { exact: true }).fill("0811 555 0123");
+  await mobile.getByRole("checkbox").check();
+  await mobile.getByRole("button", { name: "Buka hasil saya" }).click();
   // Jewelry is on the report itself, in a section that starts closed.
   await mobile.getByText("Perhiasan pilihan untuk Anda", { exact: true }).click();
   await mobile.getByRole("button", { name: "Temukan perhiasan saya" }).click();
@@ -100,11 +105,8 @@ test("shows staff a piece from the phone and routes a WhatsApp follow-up to the 
   // Try-ons and in-store requests are gone from the phone.
   await expect(mobile.getByText("Minta coba di toko")).toHaveCount(0);
 
-  // Leaving the store: a WhatsApp follow-up, registering inline because picks needed no registration.
+  // Leaving the store: a WhatsApp follow-up to the number given when signing up.
   await mobile.getByText("Minta dihubungi nanti", { exact: true }).click();
-  await mobile.getByLabel("Nama").fill("Sari Dewi");
-  await mobile.getByLabel("Nomor telepon").fill("0811 555 0123");
-  await mobile.getByLabel("Email untuk tindak lanjut").fill("sari@example.test");
   await mobile.getByRole("button", { name: "Kirim permintaan" }).click();
   await expect(mobile.getByText("Permintaan tersimpan.")).toBeVisible();
 
