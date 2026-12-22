@@ -1,0 +1,2284 @@
+{
+  "note": "Sinar Fajar face-shape styling sets (supplier pack 'Jewelry Styling by Face Shape', 2026-12-17): 7 face shapes x 3 sets x 4 pieces. Attributes are read from the product photo and the supplier's styling guide; faceShapes is the face the set is styled for (Oblong = long, Triangle-Pear = pear). The photos are AI concept visuals: they do not confirm availability, material, gold purity or real stones, so purity, material, size, weight, price and stock are left for staff. The silver set is recorded as white metal.",
+  "brand": "Sinar Fajar",
+  "products": [
+    {
+      "sku": "OV1N",
+      "name": "Oval Stone Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "oval",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/OV1N.webp",
+      "source": "Oval Face / Set 01 - Everyday Chic - Yellow Gold / Kalung with Pendant - Oval gemstone pendant"
+    },
+    {
+      "sku": "OV1B",
+      "name": "Wave Bangle",
+      "category": "bracelet",
+      "jewelryType": "bangle",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "wave",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/OV1B.webp",
+      "source": "Oval Face / Set 01 - Everyday Chic - Yellow Gold / Gelang - Curved wave bangle"
+    },
+    {
+      "sku": "OV1E",
+      "name": "Oval Hoop Earrings",
+      "category": "earring",
+      "jewelryType": "hoop",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "oval",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/OV1E.webp",
+      "source": "Oval Face / Set 01 - Everyday Chic - Yellow Gold / Anting - Medium oval hoops"
+    },
+    {
+      "sku": "OV1R",
+      "name": "Wave Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "wave",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/OV1R.webp",
+      "source": "Oval Face / Set 01 - Everyday Chic - Yellow Gold / Cincin - Organic wave ring"
+    },
+    {
+      "sku": "OV2N",
+      "name": "Organic Circle Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "circle",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/OV2N.webp",
+      "source": "Oval Face / Set 02 - Modern Statement - Silver / Kalung with Pendant - Organic circle pendant"
+    },
+    {
+      "sku": "OV2B",
+      "name": "Sculpted Round Link Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "link",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/OV2B.webp",
+      "source": "Oval Face / Set 02 - Modern Statement - Silver / Gelang - Rounded sculptural link bracelet"
+    },
+    {
+      "sku": "OV2E",
+      "name": "Sculpted Huggie Earrings",
+      "category": "earring",
+      "jewelryType": "hoop",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "oval",
+      "profile": "bold",
+      "direction": "balanced",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/OV2E.webp",
+      "source": "Oval Face / Set 02 - Modern Statement - Silver / Anting - Sculptural huggies"
+    },
+    {
+      "sku": "OV2R",
+      "name": "Crossover Dome Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "other",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/OV2R.webp",
+      "source": "Oval Face / Set 02 - Modern Statement - Silver / Cincin - Domed crossover ring"
+    },
+    {
+      "sku": "OV3N",
+      "name": "Clover Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "thin",
+      "direction": "balanced",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": true,
+      "stoneColor": "white",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/OV3N.webp",
+      "source": "Oval Face / Set 03 - Elegant Glam - Rose Gold / Kalung with Pendant - Clover pendant"
+    },
+    {
+      "sku": "OV3B",
+      "name": "Clover Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": true,
+      "stoneColor": "white",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/OV3B.webp",
+      "source": "Oval Face / Set 03 - Elegant Glam - Rose Gold / Gelang - Clover station bracelet"
+    },
+    {
+      "sku": "OV3E",
+      "name": "Clover Stud Earrings",
+      "category": "earring",
+      "jewelryType": "stud",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": true,
+      "stoneColor": "white",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/OV3E.webp",
+      "source": "Oval Face / Set 03 - Elegant Glam - Rose Gold / Anting - Clover stud earrings"
+    },
+    {
+      "sku": "OV3R",
+      "name": "Clover Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "oval"
+      ],
+      "hasStone": true,
+      "stoneColor": "white",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/OV3R.webp",
+      "source": "Oval Face / Set 03 - Elegant Glam - Rose Gold / Cincin - Clover ring"
+    },
+    {
+      "sku": "RD1N",
+      "name": "Open Teardrop Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "teardrop",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/RD1N.webp",
+      "source": "Round Face / Set 01 - Everyday Chic - Yellow Gold / Kalung with Pendant - Open teardrop pendant"
+    },
+    {
+      "sku": "RD1B",
+      "name": "Geometric Link Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "link",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/RD1B.webp",
+      "source": "Round Face / Set 01 - Everyday Chic - Yellow Gold / Gelang - Geometric link bracelet"
+    },
+    {
+      "sku": "RD1E",
+      "name": "Long Stone Chain Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "link",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/RD1E.webp",
+      "source": "Round Face / Set 01 - Everyday Chic - Yellow Gold / Anting - Elongated pavé link drop earrings"
+    },
+    {
+      "sku": "RD1R",
+      "name": "Sculpted Wave Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "wave",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/RD1R.webp",
+      "source": "Round Face / Set 01 - Everyday Chic - Yellow Gold / Cincin - Sculptural wave ring"
+    },
+    {
+      "sku": "RD2N",
+      "name": "Paperclip Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "link",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/RD2N.webp",
+      "source": "Round Face / Set 02 - Modern Statement - Silver / Kalung with Pendant - Elongated paperclip pendant"
+    },
+    {
+      "sku": "RD2B",
+      "name": "Oval Link Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "link",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/RD2B.webp",
+      "source": "Round Face / Set 02 - Modern Statement - Silver / Gelang - Oval link bracelet"
+    },
+    {
+      "sku": "RD2E",
+      "name": "Long Oval Link Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "link",
+      "profile": "bold",
+      "direction": "vertical",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/RD2E.webp",
+      "source": "Round Face / Set 02 - Modern Statement - Silver / Anting - Elongated oval link drop earrings"
+    },
+    {
+      "sku": "RD2R",
+      "name": "Stone Crossover Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "other",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/RD2R.webp",
+      "source": "Round Face / Set 02 - Modern Statement - Silver / Cincin - Pavé crossover ring"
+    },
+    {
+      "sku": "RD3N",
+      "name": "Marquise Stone Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "marquise",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/RD3N.webp",
+      "source": "Round Face / Set 03 - Elegant Glam - Rose Gold / Kalung with Pendant - Marquise pavé pendant"
+    },
+    {
+      "sku": "RD3B",
+      "name": "Marquise Stone Bracelet",
+      "category": "bracelet",
+      "jewelryType": "stone-chain",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "marquise",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/RD3B.webp",
+      "source": "Round Face / Set 03 - Elegant Glam - Rose Gold / Gelang - Marquise station bracelet"
+    },
+    {
+      "sku": "RD3E",
+      "name": "Long Marquise Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "marquise",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/RD3E.webp",
+      "source": "Round Face / Set 03 - Elegant Glam - Rose Gold / Anting - Linear marquise drop earrings"
+    },
+    {
+      "sku": "RD3R",
+      "name": "Marquise Stone Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "marquise",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "round"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/RD3R.webp",
+      "source": "Round Face / Set 03 - Elegant Glam - Rose Gold / Cincin - Marquise gemstone ring"
+    },
+    {
+      "sku": "SQ1N",
+      "name": "Organic Oval Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "oval",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/SQ1N.webp",
+      "source": "Square Face / Set 01 - Everyday Chic - Yellow Gold / Kalung with Pendant - Organic oval pendant"
+    },
+    {
+      "sku": "SQ1B",
+      "name": "Round Bangle",
+      "category": "bracelet",
+      "jewelryType": "bangle",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "round",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/SQ1B.webp",
+      "source": "Square Face / Set 01 - Everyday Chic - Yellow Gold / Gelang - Rounded polished bangle"
+    },
+    {
+      "sku": "SQ1E",
+      "name": "Rounded Oval Hoop Earrings",
+      "category": "earring",
+      "jewelryType": "hoop",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "oval",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/SQ1E.webp",
+      "source": "Square Face / Set 01 - Everyday Chic - Yellow Gold / Anting - Rounded oval hoops"
+    },
+    {
+      "sku": "SQ1R",
+      "name": "Soft Wave Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "wave",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/SQ1R.webp",
+      "source": "Square Face / Set 01 - Everyday Chic - Yellow Gold / Cincin - Fluid wave ring"
+    },
+    {
+      "sku": "SQ2N",
+      "name": "Wave Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "wave",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/SQ2N.webp",
+      "source": "Square Face / Set 02 - Modern Statement - Silver / Kalung with Pendant - Sculptural wave pendant"
+    },
+    {
+      "sku": "SQ2B",
+      "name": "Organic Oval Link Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "link",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/SQ2B.webp",
+      "source": "Square Face / Set 02 - Modern Statement - Silver / Gelang - Organic oval link bracelet"
+    },
+    {
+      "sku": "SQ2E",
+      "name": "Bold Curved Hoop Earrings",
+      "category": "earring",
+      "jewelryType": "hoop",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "oval",
+      "profile": "bold",
+      "direction": "vertical",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/SQ2E.webp",
+      "source": "Square Face / Set 02 - Modern Statement - Silver / Anting - Curved chunky hoops"
+    },
+    {
+      "sku": "SQ2R",
+      "name": "Bold Wave Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "wave",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/SQ2R.webp",
+      "source": "Square Face / Set 02 - Modern Statement - Silver / Cincin - Sculptural wave ring"
+    },
+    {
+      "sku": "SQ3N",
+      "name": "Pearl Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "round",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": true,
+      "stoneColor": "white",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/SQ3N.webp",
+      "source": "Square Face / Set 03 - Elegant Glam - Rose Gold / Kalung with Pendant - Pearl drop pendant"
+    },
+    {
+      "sku": "SQ3B",
+      "name": "Pearl Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "beads",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": true,
+      "stoneColor": "white",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/SQ3B.webp",
+      "source": "Square Face / Set 03 - Elegant Glam - Rose Gold / Gelang - Pearl station bracelet"
+    },
+    {
+      "sku": "SQ3E",
+      "name": "Pearl Drop Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "round",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": true,
+      "stoneColor": "white",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/SQ3E.webp",
+      "source": "Square Face / Set 03 - Elegant Glam - Rose Gold / Anting - Curved pearl drop earrings"
+    },
+    {
+      "sku": "SQ3R",
+      "name": "Open Pearl Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "round",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "square"
+      ],
+      "hasStone": true,
+      "stoneColor": "white",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/SQ3R.webp",
+      "source": "Square Face / Set 03 - Elegant Glam - Rose Gold / Cincin - Open pearl pavé ring"
+    },
+    {
+      "sku": "HT1N",
+      "name": "Teardrop Stone Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "teardrop",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/HT1N.webp",
+      "source": "Heart Face / Set 01 - Everyday Chic - Yellow Gold / Kalung with Pendant - Pear-shaped gemstone pendant"
+    },
+    {
+      "sku": "HT1B",
+      "name": "Curved Stone Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "wave",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/HT1B.webp",
+      "source": "Heart Face / Set 01 - Everyday Chic - Yellow Gold / Gelang - Curved pavé bracelet"
+    },
+    {
+      "sku": "HT1E",
+      "name": "Teardrop Stone Drop Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "teardrop",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/HT1E.webp",
+      "source": "Heart Face / Set 01 - Everyday Chic - Yellow Gold / Anting - Pear-shaped drop earrings"
+    },
+    {
+      "sku": "HT1R",
+      "name": "Curved Stone Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "wave",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/HT1R.webp",
+      "source": "Heart Face / Set 01 - Everyday Chic - Yellow Gold / Cincin - Curved pavé ring"
+    },
+    {
+      "sku": "HT2N",
+      "name": "Fan Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "fan",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/HT2N.webp",
+      "source": "Heart Face / Set 02 - Modern Statement - Silver / Kalung with Pendant - Fan-shaped pendant"
+    },
+    {
+      "sku": "HT2B",
+      "name": "Fan Motif Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "fan",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/HT2B.webp",
+      "source": "Heart Face / Set 02 - Modern Statement - Silver / Gelang - Fan motif bracelet"
+    },
+    {
+      "sku": "HT2E",
+      "name": "Fan Drop Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "fan",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/HT2E.webp",
+      "source": "Heart Face / Set 02 - Modern Statement - Silver / Anting - Flared fan drop earrings"
+    },
+    {
+      "sku": "HT2R",
+      "name": "Plain Dome Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "round",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/HT2R.webp",
+      "source": "Heart Face / Set 02 - Modern Statement - Silver / Cincin - Polished dome ring"
+    },
+    {
+      "sku": "HT3N",
+      "name": "Large Teardrop Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "teardrop",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/HT3N.webp",
+      "source": "Heart Face / Set 03 - Elegant Glam - Rose Gold / Kalung with Pendant - Pear-cut gemstone pendant"
+    },
+    {
+      "sku": "HT3B",
+      "name": "Teardrop Stone Bracelet",
+      "category": "bracelet",
+      "jewelryType": "stone-chain",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "teardrop",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/HT3B.webp",
+      "source": "Heart Face / Set 03 - Elegant Glam - Rose Gold / Gelang - Pear gemstone bracelet"
+    },
+    {
+      "sku": "HT3E",
+      "name": "Teardrop Halo Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "teardrop",
+      "profile": "bold",
+      "direction": "vertical",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/HT3E.webp",
+      "source": "Heart Face / Set 03 - Elegant Glam - Rose Gold / Anting - Pear halo drop earrings"
+    },
+    {
+      "sku": "HT3R",
+      "name": "Teardrop Halo Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "teardrop",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "heart"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/HT3R.webp",
+      "source": "Heart Face / Set 03 - Elegant Glam - Rose Gold / Cincin - Pear halo ring"
+    },
+    {
+      "sku": "DM1N",
+      "name": "Coin Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "round",
+      "profile": "thin",
+      "direction": "balanced",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/DM1N.webp",
+      "source": "Diamond Face / Set 01 - Everyday Chic - Yellow Gold / Kalung with Pendant - Round disc pendant"
+    },
+    {
+      "sku": "DM1B",
+      "name": "Coin Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "round",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/DM1B.webp",
+      "source": "Diamond Face / Set 01 - Everyday Chic - Yellow Gold / Gelang - Round disc station bracelet"
+    },
+    {
+      "sku": "DM1E",
+      "name": "Oval Huggie Earrings",
+      "category": "earring",
+      "jewelryType": "hoop",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "oval",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/DM1E.webp",
+      "source": "Diamond Face / Set 01 - Everyday Chic - Yellow Gold / Anting - Medium oval huggies"
+    },
+    {
+      "sku": "DM1R",
+      "name": "Plain Round Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "round",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/DM1R.webp",
+      "source": "Diamond Face / Set 01 - Everyday Chic - Yellow Gold / Cincin - Rounded slim ring"
+    },
+    {
+      "sku": "DM2N",
+      "name": "Organic Medallion Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "round",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/DM2N.webp",
+      "source": "Diamond Face / Set 02 - Modern Statement - Silver / Kalung with Pendant - Organic medallion pendant"
+    },
+    {
+      "sku": "DM2B",
+      "name": "Round Link Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "circle",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/DM2B.webp",
+      "source": "Diamond Face / Set 02 - Modern Statement - Silver / Gelang - Round link bracelet"
+    },
+    {
+      "sku": "DM2E",
+      "name": "Curved Teardrop Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "teardrop",
+      "profile": "bold",
+      "direction": "vertical",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/DM2E.webp",
+      "source": "Diamond Face / Set 02 - Modern Statement - Silver / Anting - Curved teardrop earrings"
+    },
+    {
+      "sku": "DM2R",
+      "name": "Organic Dome Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "wave",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/DM2R.webp",
+      "source": "Diamond Face / Set 02 - Modern Statement - Silver / Cincin - Organic dome ring"
+    },
+    {
+      "sku": "DM3N",
+      "name": "Stone Flower Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/DM3N.webp",
+      "source": "Diamond Face / Set 03 - Elegant Glam - Rose Gold / Kalung with Pendant - Floral pavé pendant"
+    },
+    {
+      "sku": "DM3B",
+      "name": "Stone Flower Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/DM3B.webp",
+      "source": "Diamond Face / Set 03 - Elegant Glam - Rose Gold / Gelang - Floral station bracelet"
+    },
+    {
+      "sku": "DM3E",
+      "name": "Flower Drop Earrings",
+      "category": "earring",
+      "jewelryType": "drop",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/DM3E.webp",
+      "source": "Diamond Face / Set 03 - Elegant Glam - Rose Gold / Anting - Floral cluster drop earrings"
+    },
+    {
+      "sku": "DM3R",
+      "name": "Stone Flower Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "diamond"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/DM3R.webp",
+      "source": "Diamond Face / Set 03 - Elegant Glam - Rose Gold / Cincin - Floral cluster ring"
+    },
+    {
+      "sku": "OB1N",
+      "name": "Horizontal Oval Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "oval",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/OB1N.webp",
+      "source": "Oblong Face / Set 01 - Everyday Chic - Yellow Gold / Kalung with Pendant - Horizontal oval pendant"
+    },
+    {
+      "sku": "OB1B",
+      "name": "Wide Oval Link Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "link",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/OB1B.webp",
+      "source": "Oblong Face / Set 01 - Everyday Chic - Yellow Gold / Gelang - Wide oval-link bracelet"
+    },
+    {
+      "sku": "OB1E",
+      "name": "Bold Huggie Earrings",
+      "category": "earring",
+      "jewelryType": "hoop",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "round",
+      "profile": "bold",
+      "direction": "balanced",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/OB1E.webp",
+      "source": "Oblong Face / Set 01 - Everyday Chic - Yellow Gold / Anting - Chunky huggies"
+    },
+    {
+      "sku": "OB1R",
+      "name": "Horizontal Dome Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "oval",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/OB1R.webp",
+      "source": "Oblong Face / Set 01 - Everyday Chic - Yellow Gold / Cincin - Horizontal dome ring"
+    },
+    {
+      "sku": "OB2N",
+      "name": "Sculpted Horizontal Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "wave",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/OB2N.webp",
+      "source": "Oblong Face / Set 02 - Modern Statement - Silver / Kalung with Pendant - Horizontal sculptural pendant"
+    },
+    {
+      "sku": "OB2B",
+      "name": "Bold Link Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "link",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/OB2B.webp",
+      "source": "Oblong Face / Set 02 - Modern Statement - Silver / Gelang - Chunky chain bracelet"
+    },
+    {
+      "sku": "OB2E",
+      "name": "Wide Geometric Stud Earrings",
+      "category": "earring",
+      "jewelryType": "stud",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "square",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/OB2E.webp",
+      "source": "Oblong Face / Set 02 - Modern Statement - Silver / Anting - Wide geometric stud earrings"
+    },
+    {
+      "sku": "OB2R",
+      "name": "Wide Dome Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "round",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/OB2R.webp",
+      "source": "Oblong Face / Set 02 - Modern Statement - Silver / Cincin - Polished dome ring"
+    },
+    {
+      "sku": "OB3N",
+      "name": "Horizontal Flower Cluster Necklace",
+      "category": "necklace",
+      "jewelryType": "stone-chain",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/OB3N.webp",
+      "source": "Oblong Face / Set 03 - Elegant Glam - Rose Gold / Kalung with Pendant - Horizontal floral cluster pendant"
+    },
+    {
+      "sku": "OB3B",
+      "name": "Flower Cluster Bracelet",
+      "category": "bracelet",
+      "jewelryType": "stone-chain",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/OB3B.webp",
+      "source": "Oblong Face / Set 03 - Elegant Glam - Rose Gold / Gelang - Floral cluster bracelet"
+    },
+    {
+      "sku": "OB3E",
+      "name": "Wide Flower Stud Earrings",
+      "category": "earring",
+      "jewelryType": "stud",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/OB3E.webp",
+      "source": "Oblong Face / Set 03 - Elegant Glam - Rose Gold / Anting - Wide floral cluster stud earrings"
+    },
+    {
+      "sku": "OB3R",
+      "name": "Flower Cluster Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "flower",
+      "profile": "bold",
+      "direction": "horizontal",
+      "faceShapes": [
+        "long"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/OB3R.webp",
+      "source": "Oblong Face / Set 03 - Elegant Glam - Rose Gold / Cincin - Floral cluster ring"
+    },
+    {
+      "sku": "TP1N",
+      "name": "Leaf Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "leaf",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/TP1N.webp",
+      "source": "Triangle-Pear Face / Set 01 - Everyday Chic - Yellow Gold / Kalung with Pendant - Slim leaf pendant"
+    },
+    {
+      "sku": "TP1B",
+      "name": "Leaf Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "leaf",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/TP1B.webp",
+      "source": "Triangle-Pear Face / Set 01 - Everyday Chic - Yellow Gold / Gelang - Leaf station bracelet"
+    },
+    {
+      "sku": "TP1E",
+      "name": "Leaf Climber Earrings",
+      "category": "earring",
+      "jewelryType": "stud",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "leaf",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/TP1E.webp",
+      "source": "Triangle-Pear Face / Set 01 - Everyday Chic - Yellow Gold / Anting - Leaf ear climber earrings"
+    },
+    {
+      "sku": "TP1R",
+      "name": "Leaf Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "yellow",
+      "collection": "Everyday Chic",
+      "shape": "leaf",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "simple",
+        "graceful"
+      ],
+      "occasionTags": [
+        "daily",
+        "work"
+      ],
+      "photo": "images/TP1R.webp",
+      "source": "Triangle-Pear Face / Set 01 - Everyday Chic - Yellow Gold / Cincin - Slim leaf ring"
+    },
+    {
+      "sku": "TP2N",
+      "name": "Triangle Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "triangle",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/TP2N.webp",
+      "source": "Triangle-Pear Face / Set 02 - Modern Statement - Silver / Kalung with Pendant - Inverted triangle pendant"
+    },
+    {
+      "sku": "TP2B",
+      "name": "Slim Link Bracelet",
+      "category": "bracelet",
+      "jewelryType": "chain",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "link",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/TP2B.webp",
+      "source": "Triangle-Pear Face / Set 02 - Modern Statement - Silver / Gelang - Tapered geometric link bracelet"
+    },
+    {
+      "sku": "TP2E",
+      "name": "Triangle Stud Earrings",
+      "category": "earring",
+      "jewelryType": "stud",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "triangle",
+      "profile": "medium",
+      "direction": "balanced",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/TP2E.webp",
+      "source": "Triangle-Pear Face / Set 02 - Modern Statement - Silver / Anting - Inverted triangle stud earrings"
+    },
+    {
+      "sku": "TP2R",
+      "name": "Triangle Ring",
+      "category": "ring",
+      "jewelryType": "band",
+      "goldColor": "white",
+      "collection": "Modern Statement",
+      "shape": "triangle",
+      "profile": "medium",
+      "direction": "horizontal",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": false,
+      "finish": "polished",
+      "styleTags": [
+        "modern"
+      ],
+      "occasionTags": [
+        "work",
+        "semi-formal",
+        "date"
+      ],
+      "photo": "images/TP2R.webp",
+      "source": "Triangle-Pear Face / Set 02 - Modern Statement - Silver / Cincin - Tapered triangle ring"
+    },
+    {
+      "sku": "TP3N",
+      "name": "Petite Marquise Pendant Necklace",
+      "category": "necklace",
+      "jewelryType": "pendant",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "marquise",
+      "profile": "thin",
+      "direction": "vertical",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/TP3N.webp",
+      "source": "Triangle-Pear Face / Set 03 - Elegant Glam - Rose Gold / Kalung with Pendant - Marquise pavé pendant"
+    },
+    {
+      "sku": "TP3B",
+      "name": "Petite Marquise Bracelet",
+      "category": "bracelet",
+      "jewelryType": "stone-chain",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "marquise",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/TP3B.webp",
+      "source": "Triangle-Pear Face / Set 03 - Elegant Glam - Rose Gold / Gelang - Marquise station bracelet"
+    },
+    {
+      "sku": "TP3E",
+      "name": "Marquise Climber Earrings",
+      "category": "earring",
+      "jewelryType": "stud",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "marquise",
+      "profile": "medium",
+      "direction": "vertical",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/TP3E.webp",
+      "source": "Triangle-Pear Face / Set 03 - Elegant Glam - Rose Gold / Anting - Marquise leaf climber earrings"
+    },
+    {
+      "sku": "TP3R",
+      "name": "Slim Marquise Ring",
+      "category": "ring",
+      "jewelryType": "stone-ring",
+      "goldColor": "rose",
+      "collection": "Elegant Glam",
+      "shape": "marquise",
+      "profile": "thin",
+      "direction": "horizontal",
+      "faceShapes": [
+        "pear"
+      ],
+      "hasStone": true,
+      "stoneColor": "clear",
+      "finish": "polished",
+      "styleTags": [
+        "elegant",
+        "feminine",
+        "luxurious"
+      ],
+      "occasionTags": [
+        "formal",
+        "party",
+        "wedding"
+      ],
+      "photo": "images/TP3R.webp",
+      "source": "Triangle-Pear Face / Set 03 - Elegant Glam - Rose Gold / Cincin - Slim marquise pavé ring"
+    }
+  ]
+}

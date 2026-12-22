@@ -10,9 +10,9 @@ describe("WhatsApp follow-up numbers", () => {
     expect(whatsappNumber("12")).toBeNull();
   });
   it("prefills a greeting with the customer's name and product", () => {
-    const link = whatsappLink("0811 555 0123", "Sari", "Anting Batu");
+    const link = whatsappLink("0811 555 0123", "Sari", "Stone Earrings");
     expect(link).toMatch(/^https:\/\/wa\.me\/628115550123\?text=/);
-    expect(decodeURIComponent(link!.split("text=")[1])).toBe("Halo Sari, ini Sinar Fajar. Anda meminta kami menghubungi Anda tentang Anting Batu.");
+    expect(decodeURIComponent(link!.split("text=")[1])).toBe("Hello Sari, this is Sinar Fajar. You asked us to contact you about the Stone Earrings.");
   });
 });
 

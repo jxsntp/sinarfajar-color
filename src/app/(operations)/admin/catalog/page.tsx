@@ -77,6 +77,7 @@ export default async function Catalog({
       finish: p.finish ?? "",
       styleTags: p.styleTags,
       occasionTags: p.occasionTags,
+      faceShapes: p.faceShapes,
       material: p.material ?? "",
       purity: p.purity ?? "",
       size: p.size ?? "",
@@ -95,7 +96,7 @@ export default async function Catalog({
     "?" + new URLSearchParams({ store: storeId, q, page: String(n), ...(showArchived ? { archived: "1" } : {}) });
   return (
     <>
-      <h2>Katalog produk</h2>
+      <h2>Product catalog</h2>
       <form className="controls">
         <label>
           Store
@@ -108,14 +109,14 @@ export default async function Catalog({
           </select>
         </label>
         <label>
-          Cari kode atau nama produk
+          Search by product code or name
           <input name="q" defaultValue={q} />
         </label>
-        <button className="text-button">Cari</button>
+        <button className="text-button">Search</button>
       </form>
       <p>
         <Link href={"?" + new URLSearchParams({ store: storeId, ...(showArchived ? {} : { archived: "1" }) })}>
-          {showArchived ? "Kembali ke produk aktif" : "Lihat produk yang diarsipkan"}
+          {showArchived ? "Back to active products" : "See archived products"}
         </Link>
       </p>
       <CatalogEditor
@@ -127,8 +128,8 @@ export default async function Catalog({
         makers={makers.map(({ id, name }) => ({ id, name }))}
       />
       <nav>
-        {page > 1 && <Link href={link(page - 1)}>Halaman sebelumnya</Link>}
-        {products.length > 30 && <Link href={link(page + 1)}>Halaman berikutnya</Link>}
+        {page > 1 && <Link href={link(page - 1)}>Previous page</Link>}
+        {products.length > 30 && <Link href={link(page + 1)}>Next page</Link>}
       </nav>
       <ImportForm storeId={storeId} />
       <h2>Recent changes</h2>

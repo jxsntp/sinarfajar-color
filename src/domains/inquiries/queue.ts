@@ -13,7 +13,7 @@ export function whatsappNumber(phone: string) {
 export function whatsappLink(phone: string, name: string, product: string) {
   const number = whatsappNumber(phone);
   if (!number) return null;
-  const message = `Halo ${name}, ini Sinar Fajar. Anda meminta kami menghubungi Anda tentang ${product}.`;
+  const message = `Hello ${name}, this is Sinar Fajar. You asked us to contact you about the ${product}.`;
   return "https://wa.me/" + number + "?text=" + encodeURIComponent(message);
 }
 

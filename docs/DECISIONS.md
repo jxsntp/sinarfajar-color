@@ -287,3 +287,95 @@ At the project owner's direction (Sinar Fajar needs the customer data), scanning
 The scan itself still counts as `mobile_report_opened`, so QR handoff stays measurable apart from sign-up. The agreement is stored as a `Consent` (`customer_registration`, version `registration-2026-12-16`). It is separate from marketing consent, which stays optional under "Preferensi pemasaran". Erasure through "Privasi dan data" deletes the registration with the session. The kiosk no longer says "tanpa daftar" (no sign-up). This replaces the 2026-12-15 rule that picks need no registration. WhatsApp follow-ups use the number given at sign-up.
 
 Open item for the client: the agreement text should be reviewed against Sinar Fajar's privacy policy (UU PDP) before production.
+
+## 2026-12-17: Face-shape styling sets and face-first picks
+
+The live catalog had 24 sample pieces, all yellow gold and only earrings and necklaces. Customers whose season suits white or rose gold were shown yellow gold, rings and bracelets never appeared, and an oval face had no face match at all. The project owner supplied a styling pack: 7 face shapes x 3 sets (Everyday Chic in yellow gold, Modern Statement in silver/white, Elegant Glam in rose gold) x 4 pieces, with a styling guide per face.
+
+- Products gain `faceShapes`, the faces a piece is styled for (staff can set it under "Cocok untuk wajah"; CSV takes `a|b`). When set, it decides the face fit in every category, oval included. When empty, earrings and necklaces keep the line-and-shape rules.
+- Ranking order: the season's gold first, then a piece styled for the face (guide tag before an inferred match), then the weighted score. Gold stays first because the guide itself says metal color follows the personal color analysis, not the face.
+- The 84 pieces were loaded as products `OV1N` to `TP3R` (`prisma/sample-products/face-sets`). Their specifications are read from the photo and the guide: type, shape, scale, line, stones, finish, style and occasion. Oblong maps to `long`. Diamond and Triangle-Pear are stored as `diamond` and `pear`.
+- The photos are AI concept visuals. Purity, material, weight, size, price and stock are left empty for staff. The silver set is recorded as white metal.
+- Checked against the live catalog: for all 16 seasons x 5 estimated faces, the report picks four pieces, one per category, in the season's gold, from the set styled for that face.
+
+Open items: confirm with Sinar Fajar which pieces exist and their real specifications; decide whether to retire the 24 earlier sample pieces.
+
+## 2026-12-17: Camera estimates diamond and pear faces (face-shape-v2)
+
+At the project owner's request, so the Diamond and Triangle-Pear sets can be matched, the face-shape estimate adds two shapes from the proportions it already measures:
+
+- **Pear (shown as "segitiga" / "triangle"):** jaw at least 1.12 times the forehead width. Checked right after long.
+- **Diamond ("belah ketupat"):** forehead at most 0.76 and jaw at most 0.74 of cheekbone width, with a narrow chin (at most 0.30). Checked after heart.
+
+The thresholds are provisional, set against MediaPipe's average face like the other five, and are to be tuned with staff judgements in UAT. The forehead is measured at the brow line, so pear and heart are the least certain calls; a reading close to any boundary still gives no shape. Untagged pieces get no line-and-shape score for these two faces. Reports stored with `face-shape-v1` remain valid. Checked: for all 16 seasons x 7 faces (112), the live catalog gives the four-piece set styled for that face in the season's gold.
+
+## 2026-12-18: Sign up, then everything at once
+
+At the project owner's direction (least possible cognitive load), the phone's season report has no steps after sign-up. A category question ("Anda sedang mencari apa?") was built and removed the same day, before release, because it was one step too many.
+
+1. **Sign up.** Five of the customer's colors, three fields, a one-line agreement with the full text under "Selengkapnya" (consent version `registration-2026-12-18`). This relaxes the 2026-12-16 rule that nothing of the result is sent before sign-up: those five color values are sent, but never the season, gold or face shape.
+2. **Result and all pieces.** Season, traits, colors and best gold, then two pieces in each of the four categories: the best match in the season's best gold, and the best in its second gold. Tapping one opens its details with "Tunjukkan ke staf".
+
+- The sign-up tap ("Buka hasil saya") is the explicit activation and starts the one run. Opening a link, reloading or a crawler never does. A registered report without a saved run shows one "Lihat perhiasan saya" button.
+- A run now holds up to eight pieces, so event ranks go to 8. AI explains only the first four, the best gold of each category, so the run takes no longer than before; the others show the rule-based reason.
+- Sharing, saving, the full palette, face details and everything about privacy and marketing are small links or closed sections at the bottom.
+- The phone no longer asks whether the colors suit the customer, because the kiosk already does. "Color fit" now comes from the kiosk alone.
+- The kiosk result no longer shows "Musim warna Anda · family" above the season name.
+- Reports without a season keep their preference form.
+
+The agreement text still needs Sinar Fajar's review against UU PDP before production.
+
+## 2026-12-18: English everywhere
+
+The project owner decided that Sinar Fajar, as an international company, uses English throughout. This replaces the earlier Indonesian phone report (2026-12-09) and Indonesian staff catalog labels.
+
+- The organization's locale is `en-US`, and `en-US` is the default for new organizations (migration `202612180020_english_default`). The phone report, AI explanations and palette card follow it; the kiosk was already English.
+- The staff catalog, the WhatsApp follow-up text and the page title are written in English only.
+- All 108 sample pieces have English names, in the live catalog and in `prisma/sample-products`.
+- The Indonesian phone translations stay in the code and return if the organization's locale is set to `id-ID`. Prices stay in IDR, and Indonesian phone numbers and CSV category names are still understood.
+- The sign-up agreement is now shown in English. Whether an Indonesian version is also required belongs in Sinar Fajar's UU PDP review.
+
+## 2026-12-20: The jewelry texts stay on Solar Mini 4.5
+
+Claude Haiku 5.5 was tested with 20 real calls: 157 of 160 texts accepted and 17 of 20 customers with all eight, against 138 of 160 and 9 of 20 for Solar Mini 4.5. It costs about USD 0.00045 per customer against about USD 0.00008, and the project owner chose to stay on Solar Mini 4.5 for cost. Pieces whose AI text fails the checks keep the standard sentence. The app still leaves out the temperature and turns thinking off for Claude models, so switching later needs only the two model settings.
+
+## 2026-12-20: Only the two golds that suit, and no repeated phrases
+
+Each category shows one piece in the customer's best gold and one in the season's second gold. A category short on those now shows fewer pieces instead of filling up with the third gold. Long faces are balanced by width, so an AI text that adds length to a long face is rejected. A six-word phrase repeated from an earlier text of the same customer is rejected too, and that piece shows the standard sentence.
+
+## 2026-12-20: The gold advice is shown once
+
+In 20 real calls, 146 of 160 AI texts ended with nearly the same gold sentence. The jewelry section now says once, above the pieces, which gold suits the customer best and which also goes well. The pop-up and the AI text speak only about the piece's design, and the checks reject an AI text that mentions the customer's coloring or skin.
+
+## 2026-12-19: Plain facts in, plain words out
+
+A sample of 20 real calls gave good reasons, but the model repeated the catalog terms it was given ("horizontal line", "second-best metal match") and claimed that rings soften a jawline. The AI now receives everyday words for the look, coloring and gold. Ring and bracelet texts are about the hand and the coloring only; the checks reject any mention of the face there, and their heading is "Why it suits you". Harmless phrases such as "draws the eye" are allowed again. The time limit is 8 seconds.
+
+## 2026-12-19: Each text gives two reasons, shape then color
+
+One short sentence removed the noise but also the reasoning. Each text is now two compact sentences: what the shape does for the customer's face and why, then how the gold (and, from the AI, one more feature) goes with their coloring. The AI receives the reasons as facts: why each face shape takes certain shapes, the undertone, whether the gold is the season's best or second best, and the size match. The standard text follows the same order. Wording stays free and the limit is 260 characters. This replaces the single sentence in the entry below.
+
+## 2026-12-19: One short reason instead of a formula
+
+The first real AI texts read as noise: 20 to 30 words, the same compliment and structure for all eight pieces. Each text, AI or standard, is now one short sentence with one reason. The face shape stays in the label above it. The AI no longer has to name the face shape, say "suits" or avoid styling words. The checks keep only what would be false (metal, stones, prices, numbers, another face shape, a ring near the face), unkind, or over 160 characters. One request now writes all eight texts, so the AI can vary them. This replaces the wording rules in the two entries below.
+
+## 2026-12-19: The AI text is an affirmation
+
+The project owner set the AI's role: assure the customer that the recommended piece suits them. Every face text, AI or standard, now says plainly that the piece suits the customer and gives one reason. AI texts that never say so, or that express doubt ("might", "but", "doesn't"), are rejected. The rules still decide what is recommended, so the AI affirms a match that was actually made; a piece with no face match is affirmed by season or gold only.
+
+## 2026-12-19: Recommended jewelry shows by category, with no lead piece
+
+A version that led with one large "Your best match" was built and rejected by the project owner the next day. The jewelry section goes straight to necklaces, earrings, bracelets and rings, each with its two recommended pieces; tapping a piece opens its reason and details.
+
+## 2026-12-18: AI explains why each piece suits the customer's face
+
+At the project owner's request, the pop-up of every recommended piece now says "Why it suits your face", above the specifications.
+
+- **Who decides:** the styling rules still decide which pieces suit the face. The AI only puts that match into words, using the piece's own line, shape, type and scale. A piece without a face match says "Why we picked it" and does not mention the face.
+- **All eight pieces** are explained, in two requests of four sent at the same time. This replaces "AI explains only the first four". If one request fails, the other's texts still show, and the run keeps the failure in `failureCategory`.
+- **Wording:** the pop-up shows "Your face shape: Diamond", then two short sentences in everyday language that speak to the customer: something lovely about their face shape, then why this piece's design goes with it. The standard sentences follow the same pattern. The styling rule behind each shape is given to the AI as guidance and never shown.
+- **Checks before a text is shown:** for a matched piece it must address the customer and name their estimated shape, and no other. Blunt words (slimmer, narrow, big) and styling jargon (balance, volume, proportion) are rejected. The earlier checks (metal, stones, numbers, prices, other pieces) still apply. A rejected text falls back to the standard sentence.
+- AI texts are marked "Written by AI". Only the estimated face shape is sent, never a photo, name or contact.
+- The default AI time limit is 6 seconds instead of 3 (`AI_TIMEOUT_MS`), and the default daily limit is 1,000 requests instead of 100 (`AI_DAILY_REQUESTS`), because each customer now uses two. The limit of USD 2 a day is unchanged.
+- Each customer's texts are written once and saved with their report. Sharing texts between customers was considered and dropped, because the saving is very small.
+- **Needs a key:** AI runs only with `OPENROUTER_API_KEY`, and when hosted also `ENABLE_HOSTED_OPENROUTER=true`. Without them every piece shows the standard sentence. As of this date Sinar Fajar has no recorded AI call, so the wording and speed of the real model are not yet verified.

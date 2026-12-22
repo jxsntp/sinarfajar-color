@@ -46,7 +46,7 @@ export function parseSheet(text: string, mapping: Record<string, string>) {
         const value =
           cells[headers.indexOf(mapping[field] ?? field)] || undefined;
         if (field === "visibleColors") return [field, value === undefined ? undefined : parseColorCell(value)];
-        if (field === "styleTags" || field === "occasionTags")
+        if (field === "styleTags" || field === "occasionTags" || field === "faceShapes")
           return [
             field,
             value

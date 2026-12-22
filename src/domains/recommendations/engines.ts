@@ -5,6 +5,7 @@ import type { Preferences, Weights } from "../catalog/input";
 import { paletteFit, type PaletteContext } from "./palette-evidence";
 import { jewelryCategory, type JewelryCategory } from "./jewelry-categories";
 import { styleFit } from "./style-fit";
+import { metalOrder } from "../color-analysis/seasons";
 
 export type RankingInput = {
   candidates: Candidate[];
@@ -18,6 +19,10 @@ export type Usage = { input: number; output: number; cost: number | null };
 export interface RecommendationEngine {
   rank(input: RankingInput): Promise<{ items: Ranking; usage?: Usage }>;
 }
+/** The season's next-best gold after the preferred one, offered as the alternative in each category. */
+const secondGold = (input: Pick<RankingInput, "palette" | "preferences">) =>
+  input.palette?.source === "camera_trial" && input.palette.season && input.preferences.preferredGold
+    ? metalOrder(input.palette.season).find((metal) => metal !== input.preferences.preferredGold) : undefined;
 const neutralReason =
   "An option to explore from this store's eligible selection.";
 export function evidence(p: Candidate, input: RankingInput) {
@@ -37,6 +42,7 @@ export function evidence(p: Candidate, input: RankingInput) {
     reasons.push(input.palette?.source === "camera_trial"
       ? "Matches the metal color suggested in your camera result." : "Reflects your preferred gold color.");
   }
+  else if (secondGold(input) === p.goldColor) reasons.push("Its metal color is your second-best match.");
   const match = paletteFit(p.visibleColors, input.palette);
   const activeSoftWeights = [pref.style && w.style, pref.occasion && w.occasion, pref.preferredGold && w.gold]
     .filter((weight): weight is number => typeof weight === "number" && weight > 0);
@@ -60,39 +66,53 @@ export function evidence(p: Candidate, input: RankingInput) {
     score, paletteScore: profileCap > 0 ? match.score : 0,
     paletteReason: profileCap > 0 ? match.reason : undefined, paletteKind: profileCap > 0 ? match.kind : undefined,
     styleReason: fit.reason, faceReason: face.reason,
-    tier: Number(!!pref.preferredGold && pref.preferredGold === p.goldColor), reasons: [...reasons, neutralReason],
+    tier: Number(!!pref.preferredGold && pref.preferredGold === p.goldColor),
+    // After the gold, a piece that clearly suits the face comes before one that only scores higher overall, and a
+    // piece the styling guide made for this face comes before one judged from its line and shape alone.
+    faceTier: face.score >= 0.8 ? (p.faceShapes?.length ? 2 : 1) : 0, reasons: [...reasons, neutralReason],
   };
 }
 
+/**
+ * A season report gets two pieces of each category: the best match, and the best in the season's next gold
+ * (2026-12-18). Other reports get the best of the whole pool.
+ */
 export async function selectCandidates(
   pages: AsyncIterable<Candidate[]>,
   input: Omit<RankingInput, "candidates">,
   limit: number,
 ) {
-  const pool: { product: Candidate; tier: number; score: number }[] = [];
-  type Choice = (typeof pool)[number];
-  const byCategory = input.palette?.categoryCoverage ? new Map<JewelryCategory, Choice>() : null;
-  const compare = (a: Choice, b: Choice) => b.tier - a.tier || b.score - a.score ||
+  type Choice = { product: Candidate; tier: number; faceTier: number; score: number };
+  const pool: Choice[] = [];
+  const byCategory = input.palette?.categoryCoverage ? new Map<JewelryCategory, Choice[]>() : null;
+  const compare = (a: Choice, b: Choice) => b.tier - a.tier || b.faceTier - a.faceTier || b.score - a.score ||
     (a.product.sku < b.product.sku ? -1 : a.product.sku > b.product.sku ? 1 : 0);
   for await (const page of pages) {
     for (const product of page) {
-      const { tier, score } = evidence(product, { ...input, candidates: [] });
-      const choice = { product, tier, score };
+      const { tier, faceTier, score } = evidence(product, { ...input, candidates: [] });
+      const choice = { product, tier, faceTier, score };
       if (!byCategory) {
         pool.push(choice);
         continue;
       }
       const category = jewelryCategory(product.category);
-      if (!category) continue;
-      const current = byCategory.get(category);
-      if (!current || compare(choice, current) < 0) byCategory.set(category, choice);
+      if (category) byCategory.set(category, [...(byCategory.get(category) ?? []), choice]);
     }
     if (!byCategory) {
       pool.sort(compare);
       pool.length = Math.min(pool.length, limit, 24);
     }
   }
-  const choices = byCategory ? [...byCategory.values()].sort(compare) : pool;
+  // The camera result's gold and the season's next one; a season report shows no other.
+  const second = secondGold(input);
+  const seasonGolds = second ? [input.preferences.preferredGold, second] : null;
+  const choices = byCategory ? [...byCategory.values()].flatMap((group) => {
+    // A season report shows only its best and second-best gold; a category short on those shows fewer pieces.
+    const [best, ...rest] = group.filter(({ product }) => !seasonGolds || seasonGolds.includes(product.goldColor as never)).sort(compare);
+    if (!best) return [];
+    const next = rest.find(({ product }) => product.goldColor === secondGold(input)) ?? rest[0];
+    return next ? [best, next] : [best];
+  }).sort(compare) : pool;
   return choices.map(({ product }) => product);
 }
 export const rulesEngine: RecommendationEngine = {
@@ -106,9 +126,11 @@ export const rulesEngine: RecommendationEngine = {
       input.weights.diversity *
         (Number(!brands.has(v.p.brand)) +
           Number(!categories.has(v.p.category)));
-    while (pool.length && items.length < 5) {
+    // A season report shows all its pieces: two in each of the four categories.
+    const limit = input.palette?.categoryCoverage ? 8 : 5;
+    while (pool.length && items.length < limit) {
       pool.sort(
-        (a, b) => b.tier - a.tier || adjusted(b) - adjusted(a) || (a.p.sku < b.p.sku ? -1 : 1),
+        (a, b) => b.tier - a.tier || b.faceTier - a.faceTier || adjusted(b) - adjusted(a) || (a.p.sku < b.p.sku ? -1 : 1),
       );
       const chosen = pool.shift()!;
       const second = [chosen.faceReason, chosen.paletteReason, chosen.styleReason].find((reason) => reason && reason !== chosen.reasons[0]);

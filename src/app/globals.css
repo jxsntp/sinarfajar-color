@@ -678,27 +678,9 @@ dd {
 @media (max-width: 380px) { .face-profile dl > div { grid-template-columns: 1fr; } }
 
 /* Jewelry on the report: one panel per category, swiped sideways */
-.jewel-section { margin-top: 2rem; padding-top: 1.6rem; border-top: 1px solid var(--champagne-soft); scroll-margin-top: 1rem; }
-.jewel-head h2 { font-family: var(--serif); font-size: clamp(1.7rem, 7vw, 2.2rem); color: var(--accent); margin: 0 0 .4rem; }
-.jewel-head .eyebrow { margin-bottom: .3rem; }
-.jewel-head p:last-child { margin: 0 0 1rem; color: var(--muted); }
-.jewel-swiper { margin-top: 1rem; }
-.jewel-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 10px; margin: 0 -2px; }
-.jewel-tabs::-webkit-scrollbar { display: none; }
-.mobile-shell .jewel-tabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px;
-  border: 1px solid var(--champagne); background: var(--paper); color: var(--ink, #2a1d1f); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; }
-.jewel-tabs button span { font-size: .72rem; min-width: 1.3rem; padding: 1px 5px; border-radius: 999px; background: var(--champagne-soft); text-align: center; }
-.jewel-tabs button.active { background: var(--accent); border-color: var(--accent); color: #fffaf3; }
-.jewel-tabs button.active span { background: #fffaf333; color: #fffaf3; }
-.jewel-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  overscroll-behavior-x: contain; align-items: start; }
-.jewel-track::-webkit-scrollbar { display: none; }
-.jewel-panel { scroll-snap-align: start; min-width: 0; padding-inline: 2px; }
-.jewel-panel .jewel:first-of-type { border-top: 0; padding-top: 6px; }
 .jewel-empty { padding: 28px 16px; text-align: center; color: var(--muted); background: var(--paper-raised); border-radius: 12px; }
 .jewel h2 { font-size: clamp(1.3rem, 5.5vw, 1.9rem); overflow-wrap: anywhere; }
 .jewel dl { grid-template-columns: auto minmax(0, 1fr); }
-@media (prefers-reduced-motion: reduce) { .jewel-track { scroll-behavior: auto; } }
 
 /* Admin device management */
 .devices { display: grid; gap: 1rem; }
@@ -864,7 +846,6 @@ dd {
 @keyframes qr-reveal { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .handoff-open .qr { animation: none; } }
 
-.jewel-section + .privacy-note { margin-top: 1.6rem; }
 
 /* Phone report: the conclusion first, then closed sections for the details. */
 @media (max-width: 720px) {
@@ -895,21 +876,7 @@ dd {
 .report-section .season-result { margin-top: 0; }
 .report-section .jewel-intro { margin-top: 0; color: var(--muted); }
 .report-section[id] { scroll-margin-top: 12px; }
-.face-fit-note { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--paper-raised); border: 1px solid var(--champagne-soft); font-size: .92rem; line-height: 1.5; }
-.face-fit-note strong { color: var(--accent); margin-right: 4px; }
-.face-fit-note small { display: block; margin-top: 4px; color: var(--muted); font-size: .74rem; }
 
-/* Jewelry carousel: photos only, swiped sideways; a tapped piece pops up as a medal. */
-.jewel-carousel { list-style: none; margin: 6px -2px 0; padding: 4px 2px 14px; display: grid; grid-auto-flow: column; grid-auto-columns: min(62%, 220px);
-  gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-.jewel-carousel::-webkit-scrollbar { display: none; }
-.jewel-carousel li { scroll-snap-align: start; min-width: 0; }
-.mobile-shell .jewel-tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 8px; width: 100%; padding: 8px; border-radius: 18px;
-  background: var(--paper-raised); border: 1px solid var(--champagne-soft); transition: transform .15s, box-shadow .15s; }
-.mobile-shell .jewel-tile:active { transform: scale(.97); }
-.mobile-shell .jewel-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.jewel-tile img, .jewel-tile-blank { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; border-radius: 12px; background: #f2ebe0; }
-.jewel-tile-name { font-family: var(--serif); font-size: 1.05rem; line-height: 1.25; text-align: center; color: var(--ink); overflow-wrap: anywhere; }
 .medal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: end center; background: #2a1d1f66; backdrop-filter: blur(3px);
   animation: medal-fade .2s ease-out; }
 .medal-sheet { position: relative; width: min(100%, 520px); max-height: 92dvh; overflow-y: auto; box-sizing: border-box; padding: 0 22px 24px; text-align: center;
@@ -919,14 +886,19 @@ dd {
   background: linear-gradient(90deg, var(--accent) 0 45%, #6d1424 45% 55%, var(--accent) 55%); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
 .medal-face { position: relative; width: 190px; aspect-ratio: 1; border-radius: 50%; padding: 9px; box-sizing: border-box;
   background: conic-gradient(from 200deg, #D8B66A, #F8EBC6, #C99A45, #F3DFA8, #D8B66A); box-shadow: 0 10px 28px #8a6a2a55; }
-.medal-face img, .medal-face .jewel-tile-blank { width: 100%; height: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 50%; background: #fffaf3; box-shadow: inset 0 0 0 2px #fff; }
+.medal-face img, .medal-face .jewel-blank { width: 100%; height: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 50%; background: #fffaf3; box-shadow: inset 0 0 0 2px #fff; }
 .medal-kicker { margin: 4px 0 0; font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
 .medal-sheet h3 { margin: 4px 0 2px; font-family: var(--serif); font-size: clamp(1.4rem, 6vw, 1.8rem); font-weight: 500; overflow-wrap: anywhere; }
 .medal-meta { margin: 0; color: var(--muted); }
 .medal-sheet dl { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; margin: 12px auto; text-align: left; }
 .medal-sheet dd { margin: 0; font-size: inherit; }
 .medal-sheet dt { font-size: .8rem; color: var(--muted); align-self: center; }
-.medal-reason { margin: 0 0 16px; line-height: 1.5; }
+.medal-why { margin: 14px 0 4px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--champagne-soft); }
+.medal-why h4 { margin: 0 0 4px; font-size: .9rem; font-weight: 600; color: var(--accent); }
+.medal-why p { margin: 0; line-height: 1.5; }
+.medal-why .medal-shape { margin-bottom: 6px; font-size: .9rem; color: var(--muted); }
+.medal-why .medal-shape strong { color: var(--ink); text-transform: capitalize; }
+.medal-why small { display: block; margin-top: 6px; font-size: .72rem; color: var(--muted); }
 .medal-sheet .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .medal-sheet .controls .action { border-radius: 999px; padding-inline: 24px; display: inline-flex; align-items: center; text-decoration: none; }
 @keyframes medal-rise { from { transform: translateY(40%) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -943,3 +915,30 @@ dd {
 .registration-gate .gate-agree { grid-template-columns: auto 1fr; align-items: start; gap: 10px; font-size: .82rem; line-height: 1.45; color: var(--muted); }
 .registration-gate .gate-agree input { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--accent); }
 .registration-gate button[type=submit] { border-radius: 999px; }
+
+/* Phone report (2026-12-18): the result, then two pieces of every kind. */
+.gate-teaser { display: flex; gap: 8px; margin: 4px 0 6px; }
+.gate-teaser span { width: 2.2rem; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--champagne-soft); }
+.registration-gate form label { margin: 0; }
+.registration-gate form input:not([type=checkbox]) { margin: 0; }
+.mobile-report .gate-more { margin: -6px 0 0; padding: 0; border: 0; font-size: .82rem; color: var(--muted); }
+.gate-more summary { cursor: pointer; }
+.gate-more p { margin: 6px 0 0; line-height: 1.45; }
+.jewel-all { margin-top: 1.8rem; scroll-margin-top: 12px; text-align: center; }
+.mobile-report .jewel-all h2 { margin: 0 0 .4rem; font-family: var(--serif); font-size: clamp(1.6rem, 7vw, 2.1rem); font-weight: 500; color: var(--accent); }
+.mobile-report .jewel-all section:not(.medal-why) > h3 { margin: 1.2rem 0 .5rem; font-family: inherit; font-size: .95rem; font-weight: 500; color: var(--muted); text-align: left; }
+.jewel-picks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jewel-picks li { display: grid; min-width: 0; }
+.mobile-shell .jewel-pick { all: unset; box-sizing: border-box; cursor: pointer; display: grid; align-content: start; width: 100%; overflow: hidden;
+  border-radius: 18px; background: #fff; border: 1px solid var(--champagne-soft); text-align: center; color: var(--ink); }
+.mobile-shell .jewel-pick:active { transform: scale(.98); }
+.mobile-shell .jewel-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jewel-pick img, .jewel-pick .jewel-blank { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: #fff; }
+.jewel-pick-text { display: grid; gap: 2px; padding: 4px 10px 14px; min-width: 0; }
+.jewel-pick-text strong { font-family: var(--serif); font-size: 1.15rem; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.jewel-pick-text span { font-size: .85rem; color: var(--muted); }
+.mobile-report .report-sections { margin-top: 2rem; }
+.mobile-report .report-section > summary { font-family: inherit; font-size: .95rem; min-height: 48px; color: var(--muted); }
+.mobile-report > .estimate-note { margin-top: 1.2rem; font-size: .8rem; }
+.mobile-report .jewel-gold { margin: 0 auto .4rem; max-width: 34ch; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+.medal-why .medal-gold { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--champagne-soft); font-size: .9rem; color: var(--muted); }

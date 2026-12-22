@@ -291,10 +291,10 @@ export function ReportTools({
   return (
     <div className="mobile-tools">
       <div className="controls">
-        <button className="action" data-track="report-share" onClick={() => void card(true)}>
+        <button className="text-button" data-track="report-share" onClick={() => void card(true)}>
           {copy.share}
         </button>
-        <button className="choice" data-track="report-save" onClick={() => void card(false)}>
+        <button className="text-button" data-track="report-save" onClick={() => void card(false)}>
           {copy.save}
         </button>
       </div>
@@ -311,7 +311,7 @@ export function ReportTools({
   );
 }
 
-/** The social link and the marketing choice, kept at the end of the report. */
+/** The social link and the optional marketing permission, inside "Privacy and data". */
 export function ReportPreferences({ token, locale, social }: { token: string; locale: string; social?: string }) {
   const text = mobileText(locale);
   const [status, setStatus] = useState("");
@@ -340,13 +340,7 @@ export function ReportPreferences({ token, locale, social }: { token: string; lo
           </a>
         </p>
       )}
-      <details>
-        <summary>{text.marketing}</summary>
-        <div className="controls">
-          <button className="choice" onClick={() => void act({ action: "marketing", granted: true })}>{text.optIn}</button>
-          <button className="choice" onClick={() => void act({ action: "marketing", granted: false })}>{text.optOut}</button>
-        </div>
-      </details>
+      <button type="button" className="text-button" onClick={() => void act({ action: "marketing", granted: true })}>{text.optIn}</button>
       <p role="status">{status}</p>
     </div>
   );

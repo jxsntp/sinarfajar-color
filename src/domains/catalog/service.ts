@@ -95,6 +95,7 @@ export async function saveProduct(
     shape: input.shape ?? null,
     profile: input.profile ?? null,
     direction: input.direction ?? null,
+    faceShapes: input.faceShapes,
     hasStone: input.hasStone ?? null,
     stoneColor: input.stoneColor ?? null,
     finish: input.finish ?? null,
@@ -254,6 +255,7 @@ export class ProductCatalogService {
       shape: p.shape,
       profile: p.profile,
       direction: p.direction,
+      faceShapes: p.faceShapes,
       hasStone: p.hasStone,
       finish: p.finish,
       photoPath: p.images.at(0)?.storagePath ?? null,
@@ -270,7 +272,7 @@ export class ProductCatalogService {
   }
 }
 type CatalogCandidate = Awaited<ReturnType<ProductCatalogService["eligible"]>>[number];
-type StyleAttributes = "jewelryType" | "shape" | "profile" | "direction" | "hasStone" | "finish";
+type StyleAttributes = "jewelryType" | "shape" | "profile" | "direction" | "faceShapes" | "hasStone" | "finish";
 /** Stored evaluation cases predate the styling attributes, so they are optional here. */
 export type Candidate = Omit<CatalogCandidate, "visibleColors" | StyleAttributes> &
   Partial<Pick<CatalogCandidate, StyleAttributes>> & { visibleColors?: VisibleColor[] };

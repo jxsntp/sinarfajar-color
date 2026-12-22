@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { classifyProportions, estimateFaceShape } from "@/domains/color-analysis/face-shape";
 import type { FeatureSummary } from "@/domains/color-analysis/face-geometry";
 import { faceFit } from "@/domains/recommendations/face-fit";
-import { evidence, rulesEngine } from "@/domains/recommendations/engines";
+import { evidence, rulesEngine, selectCandidates } from "@/domains/recommendations/engines";
 import { stylingReason } from "@/domains/recommendations/reason-copy";
 import { weights } from "@/domains/catalog/input";
 import type { Candidate } from "@/domains/catalog/service";
@@ -24,6 +24,11 @@ describe("face shape estimate", () => {
     expect(classifyProportions({ ...average, length: 1.0, jawAngle: 138 })).toBe("round");
     expect(classifyProportions({ ...average, jaw: 0.9, jawAngle: 124 })).toBe("square");
     expect(classifyProportions({ ...average, jaw: 0.68, forehead: 0.84, chin: 0.27 })).toBe("heart");
+    // v2: a jaw clearly wider than the forehead, and cheekbones clearly wider than both.
+    expect(classifyProportions({ ...average, jaw: 0.88, forehead: 0.76 })).toBe("pear");
+    expect(classifyProportions({ ...average, jaw: 0.9, forehead: 0.83, jawAngle: 124 })).toBe("square");
+    expect(classifyProportions({ ...average, jaw: 0.7, forehead: 0.74, chin: 0.27 })).toBe("diamond");
+    expect(classifyProportions({ ...average, jaw: 0.7, forehead: 0.74, chin: 0.34 })).toBe("oval");
   });
   it("needs enough steady frames and a reading clear of the boundaries", () => {
     expect(estimateFaceShape(summary(average))).toBe("oval");
@@ -64,7 +69,52 @@ describe("face fit", () => {
     expect(evidence(stud, input).score).toBeGreaterThan(evidence(drop, input).score);
     const { items } = await rulesEngine.rank(input);
     expect(items[0].sku).toBe("STUD");
-    expect(items[0].reason).toContain("balances the length of your face");
-    expect(stylingReason(items[0].reason, "id-ID")).toContain("menyeimbangkan wajah Anda yang panjang");
+    expect(items[0].reason).toContain("balances your graceful length");
+    expect(stylingReason(items[0].reason, "id-ID")).toContain("bentuknya yang panjang dan anggun");
+  });
+});
+
+describe("face shapes a piece is styled for", () => {
+  const set = (face: string, gold: string, suffix: string) => (["earring", "necklace", "ring", "bracelet"] as const).map((category) =>
+    piece({ sku: face + "-" + gold + "-" + category + suffix, category, goldColor: gold, faceShapes: [face] }));
+  it("decides the face fit in every category, oval included, and overrides the line-and-shape rules", () => {
+    const ring = piece({ sku: "R", category: "ring", faceShapes: ["oval"] });
+    expect(faceFit(ring, "oval")).toEqual({ score: 1, reason: expect.stringContaining("follows the same lines that suit your face") });
+    const drop = piece({ sku: "D", jewelryType: "drop", direction: "vertical", shape: "teardrop", faceShapes: ["long"] });
+    expect(faceFit(drop, "round")).toEqual({ score: 0 });
+    expect(stylingReason(faceFit(drop, "long").reason!, "id-ID")).toContain("cocok untuk wajah Anda");
+  });
+  it("picks from the set styled for the customer's face, in the season's gold", async () => {
+    const pieces = [...set("round", "yellow", ""), ...set("long", "yellow", ""), ...set("long", "white", ""),
+      piece({ sku: "BOLD", category: "earring", goldColor: "yellow", profile: "bold", hasStone: true }),
+      piece({ sku: "STUD", category: "earring", goldColor: "yellow", jewelryType: "stud", direction: "horizontal", profile: "bold" })];
+    const palette = { version: null, method: null, quality: null, source: "camera_trial" as const, toneGroups: [], swatches: [],
+      faceShape: "long" as const, season: "dark-winter" as const, categoryCoverage: true as const };
+    async function* pages() { yield pieces; }
+    const chosen = await selectCandidates(pages(), { preferences: { preferredGold: "yellow" }, weights, color: null, palette }, 24);
+    expect(chosen.slice(0, 4).map((p) => p.sku).sort()).toEqual(set("long", "yellow", "").map((p) => p.sku).sort());
+  });
+  it("gives two pieces of every category: the best gold, then the season's next gold", async () => {
+    const pieces = [...set("long", "yellow", ""), ...set("long", "rose", ""), ...set("long", "white", ""), ...set("round", "white", "")];
+    const palette = { version: null, method: null, quality: null, source: "camera_trial" as const, toneGroups: [], swatches: [],
+      faceShape: "long" as const, season: "dark-winter" as const, categoryCoverage: true as const };
+    const input = { preferences: { preferredGold: "white" }, weights, color: null, palette };
+    async function* pages() { yield pieces.slice(0, 5); yield pieces.slice(5); }
+    const candidates = await selectCandidates(pages(), input, 24);
+    const { items } = await rulesEngine.rank({ ...input, candidates });
+    const skus = items.map((i) => i.sku);
+    expect(skus.slice(0, 4).sort()).toEqual(set("long", "white", "").map((p) => p.sku).sort());
+    expect(skus.slice(4).sort()).toEqual(set("long", "rose", "").map((p) => p.sku).sort());
+    expect(items.map((i) => i.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(stylingReason(items[4].reason, "id-ID")).toContain("Warna emasnya adalah pilihan terbaik kedua untuk Anda.");
+  });
+  it("never fills a category with the season's third gold", async () => {
+    const pieces = [...set("long", "yellow", ""), ...set("long", "white", "")];
+    const palette = { version: null, method: null, quality: null, source: "camera_trial" as const, toneGroups: [], swatches: [],
+      faceShape: "long" as const, season: "dark-winter" as const, categoryCoverage: true as const };
+    const input = { preferences: { preferredGold: "white" }, weights, color: null, palette };
+    async function* pages() { yield pieces; }
+    const candidates = await selectCandidates(pages(), input, 24);
+    expect(candidates.map((p) => p.goldColor)).toEqual(["white", "white", "white", "white"]);
   });
 });

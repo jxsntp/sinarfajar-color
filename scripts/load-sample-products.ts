@@ -3,6 +3,7 @@
  * uploads each photo to the product-photos bucket and creates the product with its attributes.
  *
  *   npm run catalog:samples
+ *   npm run catalog:samples -- prisma/sample-products/face-sets   (the face-shape styling sets)
  *
  * Products that already exist (same code) are left untouched, so staff edits are never overwritten.
  * No price or stock is created: staff enter them per store, after which the product can be recommended.
@@ -13,7 +14,7 @@ import { PrismaClient } from "@prisma/client";
 import { createClient } from "@supabase/supabase-js";
 import { productInput } from "../src/domains/catalog/input";
 
-const root = path.join(process.cwd(), "prisma/sample-products");
+const root = path.resolve(process.argv[2] ?? "prisma/sample-products");
 const data = JSON.parse(readFileSync(path.join(root, "products.json"), "utf8")) as {
   brand: string;
   products: (Record<string, unknown> & { sku: string; name: string; photo: string })[];
@@ -37,14 +38,16 @@ async function main() {
     const input = productInput.parse({ ...entry, brand: data.brand });
     const existing = await db.product.findUnique({ where: { organizationId_sku: { organizationId, sku: input.sku } } });
     if (existing) { kept++; continue; }
-    const storagePath = `${organizationId}/samples/${input.sku}.png`;
-    const { error } = await storage.upload(storagePath, readFileSync(path.join(root, photo)), { contentType: "image/png", upsert: true });
+    const extension = path.extname(photo).slice(1).toLowerCase();
+    const storagePath = `${organizationId}/samples/${input.sku}.${extension}`;
+    const contentType = extension === "webp" ? "image/webp" : "image/png";
+    const { error } = await storage.upload(storagePath, readFileSync(path.join(root, photo)), { contentType, upsert: true });
     if (error) throw new Error(`Photo upload failed for ${input.sku}: ${error.message}`);
     await db.$transaction(async (tx) => {
       const product = await tx.product.create({
         data: {
           organizationId, brandId: brand.id, sku: input.sku, name: input.name, category: input.category,
-          goldColor: input.goldColor, jewelryType: input.jewelryType ?? null, shape: input.shape ?? null,
+          goldColor: input.goldColor, collection: input.collection ?? null, faceShapes: input.faceShapes, jewelryType: input.jewelryType ?? null, shape: input.shape ?? null,
           profile: input.profile ?? null, direction: input.direction ?? null, hasStone: input.hasStone ?? null,
           stoneColor: input.stoneColor ?? null, finish: input.finish ?? null,
           styleTags: input.styleTags, occasionTags: input.occasionTags,

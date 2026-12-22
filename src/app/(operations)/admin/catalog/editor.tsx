@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ColorFields } from "./color-fields";
 import type { VisibleColor } from "@/domains/catalog/visible-colors";
 import {
-  categoryOptions, directionOptions, finishOptions, goldColorOptions, labelOf, materialOptions, occasionOptions,
+  categoryOptions, directionOptions, faceShapeOptions, finishOptions, goldColorOptions, labelOf, materialOptions, occasionOptions,
   profileOptions, puritySuggestions, shapeOptions, stoneColorOptions, styleOptions, typeOptions,
 } from "@/domains/catalog/attributes";
 
@@ -15,7 +15,7 @@ export type ProductRow = {
   brand: string; manufacturer: string;
   category: string; jewelryType: string; goldColor: string; shape: string; profile: string; direction: string;
   hasStone: "" | "true" | "false"; stoneColor: string; finish: string;
-  styleTags: string[]; occasionTags: string[];
+  styleTags: string[]; occasionTags: string[]; faceShapes: string[];
   material: string; purity: string; size: string; lengthMm: string; widthMm: string; weightGrams: string; gemstones: string;
   price: string; onHand: string; displayLocation: string; productUrl: string; photoPath: string;
   visibleColors: VisibleColor[];
@@ -24,14 +24,14 @@ type Partner = { id: string; name: string };
 type Option = { value: string; label: string };
 
 const errors: Record<string, string> = {
-  duplicate_sku: "Kode produk ini sudah dipakai.",
-  price_required_for_stock: "Isi harga sebelum mengisi stok atau lokasi pajang.",
-  invalid_request: "Ada isian yang belum sesuai. Periksa kembali.",
-  invalid_photo_size: "Foto terlalu besar (maksimal 4 MB).",
-  unsupported_photo: "Gunakan foto JPG, PNG atau WebP.",
-  storage_unconfigured: "Penyimpanan foto belum diatur.",
+  duplicate_sku: "This product code is already in use.",
+  price_required_for_stock: "Enter a price before adding stock or a display location.",
+  invalid_request: "Some fields are not valid. Please check them.",
+  invalid_photo_size: "The photo is too large (4 MB maximum).",
+  unsupported_photo: "Use a JPG, PNG or WebP photo.",
+  storage_unconfigured: "Photo storage is not set up.",
 };
-const explain = (code: string) => errors[code] ?? "Gagal menyimpan (" + code + ").";
+const explain = (code: string) => errors[code] ?? "Could not save (" + code + ").";
 
 function Select({ name, label, options, value, required, hint, onChange }: {
   name: string; label: string; options: readonly Option[]; value: string; required?: boolean; hint?: string;
@@ -41,7 +41,7 @@ function Select({ name, label, options, value, required, hint, onChange }: {
     <label>
       {label}{required ? " *" : ""}
       <select name={name} defaultValue={value} required={required} onChange={(e) => onChange?.(e.target.value)}>
-        <option value="">{required ? "Pilih…" : "Belum diisi"}</option>
+        <option value="">{required ? "Choose…" : "Not set"}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         {/* A value outside the standard list (for example from an older import) stays selectable. */}
         {value && !options.some((o) => o.value === value) && <option value={value}>{value}</option>}
@@ -78,7 +78,7 @@ function Text({ name, label, value, hint, ...rest }: {
   );
 }
 
-/** Product management for non-technical staff: Indonesian labels and standard choices. */
+/** Product management for non-technical staff: plain labels and standard choices. */
 export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
   rows: ProductRow[]; storeId: string; brands: Partner[]; makers: Partner[]; photoBase: string;
 }) {
@@ -98,7 +98,7 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
   };
   const photoPath = photo ?? current?.photoPath ?? "";
 
-  async function send(payload: unknown, done = "Tersimpan.") {
+  async function send(payload: unknown, done = "Saved.") {
     setBusy(true);
     setMessage("");
     try {
@@ -117,10 +117,10 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
   return (
     <>
       <section aria-labelledby="product-list">
-        <h3 id="product-list">Daftar produk</h3>
+        <h3 id="product-list">Products</h3>
         <div className="product-grid">
           <button type="button" className={"product-tile new" + (selected ? "" : " active")} onClick={() => choose("")}>
-            + Produk baru
+            + New product
           </button>
           {rows.map((r) => (
             <button type="button" key={r.sku} className={"product-tile" + (r.sku === selected ? " active" : "")}
@@ -128,11 +128,11 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
               {r.photoPath
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={photoBase + r.photoPath} alt="" loading="lazy" />
-                : <span className="no-photo">Belum ada foto</span>}
+                : <span className="no-photo">No photo</span>}
               <strong>{r.sku}</strong>
               <span>{r.name}</span>
               <small>
-                {r.archived ? "Diarsipkan" : "Aktif"}
+                {r.archived ? "Archived" : "Active"}
               </small>
             </button>
           ))}
@@ -156,6 +156,7 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
             hasStone: stone === undefined ? undefined : stone === "true",
             stoneColor: text("stoneColor"), finish: text("finish"),
             styleTags: form.getAll("styleTags").map(String), occasionTags: form.getAll("occasionTags").map(String),
+            faceShapes: form.getAll("faceShapes").map(String),
             material: text("material"), purity: text("purity"), size: text("size"),
             lengthMm: text("lengthMm"), widthMm: text("widthMm"), weightGrams: text("weightGrams"), gemstones: text("gemstones"),
             price: text("price"), onHand: onHand === undefined ? undefined : Number(onHand),
@@ -163,24 +164,24 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
             visibleColors: JSON.parse(String(form.get("visibleColors") ?? "[]")),
           };
           void send({ action: current ? "edit" : "create", storeId, product },
-            current ? "Perubahan tersimpan." : "Produk ditambahkan.");
+            current ? "Changes saved." : "Product added.");
         }}
       >
-        <h3>{current ? "Ubah produk " + current.sku : "Tambah produk baru"}</h3>
+        <h3>{current ? "Edit product " + current.sku : "Add a new product"}</h3>
         <p className="form-help">
-          Isi hanya data yang sudah pasti; kosongkan yang belum diketahui. Kecocokan dengan warna kulit, musim warna
-          dan wajah pelanggan dihitung otomatis oleh sistem dari ciri produk ini.
+          Enter only what you know for certain and leave the rest empty. The system works out how well the piece suits a
+          customer&apos;s skin tone, color season and face from these details.
         </p>
 
         <fieldset>
-          <legend>Identitas</legend>
+          <legend>Identity</legend>
           <div className="form-grid">
-            <Text name="sku" label="Kode produk" value={current?.sku ?? ""} required readOnly={!!current}
-              pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}" hint="Contoh: E01. Tidak bisa diubah setelah disimpan." />
-            <Text name="name" label="Nama produk" value={current?.name ?? ""} required maxLength={90} />
-            <Text name="collection" label="Nama koleksi" value={current?.collection ?? ""} maxLength={90} />
-            <Text name="brand" label="Merek" value={current?.brand ?? ""} required maxLength={90} list="brand-names" />
-            <Text name="manufacturer" label="Produsen" value={current?.manufacturer ?? ""} maxLength={90} list="maker-names" />
+            <Text name="sku" label="Product code" value={current?.sku ?? ""} required readOnly={!!current}
+              pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}" hint="Example: E01. It cannot be changed after saving." />
+            <Text name="name" label="Product name" value={current?.name ?? ""} required maxLength={90} />
+            <Text name="collection" label="Collection name" value={current?.collection ?? ""} maxLength={90} />
+            <Text name="brand" label="Brand" value={current?.brand ?? ""} required maxLength={90} list="brand-names" />
+            <Text name="manufacturer" label="Manufacturer" value={current?.manufacturer ?? ""} maxLength={90} list="maker-names" />
             <Text name="barcode" label="Barcode" value={current?.barcode ?? ""} maxLength={64} />
           </div>
           <datalist id="brand-names">{brands.map((b) => <option key={b.id} value={b.name} />)}</datalist>
@@ -188,51 +189,53 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
         </fieldset>
 
         <fieldset>
-          <legend>Ciri dan gaya</legend>
+          <legend>Features and style</legend>
           <div className="form-grid">
-            <Select name="category" label="Kategori" options={categoryOptions} value={current?.category ?? ""} required
+            <Select name="category" label="Category" options={categoryOptions} value={current?.category ?? ""} required
               onChange={setCategory} />
-            <Select name="jewelryType" label="Jenis" value={current?.jewelryType ?? ""}
+            <Select name="jewelryType" label="Type" value={current?.jewelryType ?? ""}
               options={typeOptions.filter((t) => !category || (t.categories as readonly string[]).includes(category))} />
-            <Select name="goldColor" label="Warna logam" options={goldColorOptions} value={current?.goldColor ?? ""} required />
-            <Select name="shape" label="Bentuk" options={shapeOptions} value={current?.shape ?? ""} />
-            <Select name="profile" label="Tampilan" options={profileOptions} value={current?.profile ?? ""}
-              hint="Seberapa tebal atau mencolok perhiasan terlihat." />
-            <Select name="direction" label="Arah bentuk" options={directionOptions} value={current?.direction ?? ""} />
-            <Select name="hasStone" label="Batu" value={current?.hasStone ?? ""}
-              options={[{ value: "true", label: "Ada" }, { value: "false", label: "Tidak ada" }]} />
-            <Select name="stoneColor" label="Warna batu" options={stoneColorOptions} value={current?.stoneColor ?? ""} />
-            <Select name="finish" label="Permukaan" options={finishOptions} value={current?.finish ?? ""} />
+            <Select name="goldColor" label="Metal color" options={goldColorOptions} value={current?.goldColor ?? ""} required />
+            <Select name="shape" label="Shape" options={shapeOptions} value={current?.shape ?? ""} />
+            <Select name="profile" label="Profile" options={profileOptions} value={current?.profile ?? ""}
+              hint="How thick or bold the piece looks." />
+            <Select name="direction" label="Line direction" options={directionOptions} value={current?.direction ?? ""} />
+            <Select name="hasStone" label="Stone" value={current?.hasStone ?? ""}
+              options={[{ value: "true", label: "Yes" }, { value: "false", label: "None" }]} />
+            <Select name="stoneColor" label="Stone color" options={stoneColorOptions} value={current?.stoneColor ?? ""} />
+            <Select name="finish" label="Finish" options={finishOptions} value={current?.finish ?? ""} />
           </div>
-          <Choices name="styleTags" legend="Kesan" options={styleOptions} selected={current?.styleTags ?? []} />
-          <Choices name="occasionTags" legend="Acara" options={occasionOptions} selected={current?.occasionTags ?? []} />
+          <Choices name="styleTags" legend="Style" options={styleOptions} selected={current?.styleTags ?? []} />
+          <Choices name="occasionTags" legend="Occasion" options={occasionOptions} selected={current?.occasionTags ?? []} />
+          <Choices name="faceShapes" legend="Suits these face shapes (leave empty if not decided)" options={faceShapeOptions}
+            selected={current?.faceShapes ?? []} />
         </fieldset>
 
         <fieldset>
-          <legend>Spesifikasi (isi jika sudah diperiksa)</legend>
+          <legend>Specifications (fill in once checked)</legend>
           <div className="form-grid">
-            <Select name="material" label="Bahan" options={materialOptions} value={current?.material ?? ""} />
-            <Text name="purity" label="Kadar emas" value={current?.purity ?? ""} maxLength={40} list="purity-values" />
-            <Text name="size" label="Ukuran" value={current?.size ?? ""} maxLength={60} hint="Contoh: 45 cm, ukuran 7" />
-            <Text name="lengthMm" label="Panjang (mm)" value={current?.lengthMm ?? ""} inputMode="decimal" pattern="\d{1,5}(\.\d{1,2})?" />
-            <Text name="widthMm" label="Lebar (mm)" value={current?.widthMm ?? ""} inputMode="decimal" pattern="\d{1,5}(\.\d{1,2})?" />
-            <Text name="weightGrams" label="Berat (gram)" value={current?.weightGrams ?? ""} inputMode="decimal" pattern="\d{1,7}(\.\d{1,3})?" />
-            <Text name="gemstones" label="Jenis dan keterangan batu" value={current?.gemstones ?? ""} maxLength={250}
-              hint="Contoh: zirkonia, 4 mm" />
+            <Select name="material" label="Material" options={materialOptions} value={current?.material ?? ""} />
+            <Text name="purity" label="Gold purity" value={current?.purity ?? ""} maxLength={40} list="purity-values" />
+            <Text name="size" label="Size" value={current?.size ?? ""} maxLength={60} hint="Example: 45 cm, size 7" />
+            <Text name="lengthMm" label="Length (mm)" value={current?.lengthMm ?? ""} inputMode="decimal" pattern="\d{1,5}(\.\d{1,2})?" />
+            <Text name="widthMm" label="Width (mm)" value={current?.widthMm ?? ""} inputMode="decimal" pattern="\d{1,5}(\.\d{1,2})?" />
+            <Text name="weightGrams" label="Weight (grams)" value={current?.weightGrams ?? ""} inputMode="decimal" pattern="\d{1,7}(\.\d{1,3})?" />
+            <Text name="gemstones" label="Stone type and details" value={current?.gemstones ?? ""} maxLength={250}
+              hint="Example: zirconia, 4 mm" />
           </div>
           <datalist id="purity-values">{puritySuggestions.map((p) => <option key={p} value={p} />)}</datalist>
         </fieldset>
 
         <fieldset>
-          <legend>Toko, harga dan foto</legend>
+          <legend>Store, price and photo</legend>
           <div className="form-grid">
-            <Text name="price" label="Harga (Rp)" value={current?.price ?? ""} inputMode="decimal"
-              pattern="(0|[1-9]\d{0,11})(\.\d{1,2})?" hint="Tanpa harga, produk tampil di daftar tetapi belum direkomendasikan." />
-            <Text name="onHand" label="Stok tersedia" value={current?.onHand ?? ""} type="number" min={0} />
-            <Text name="displayLocation" label="Lokasi pajang" value={current?.displayLocation ?? ""} maxLength={100} />
-            <Text name="productUrl" label="Link produk" value={current?.productUrl ?? ""} type="url" maxLength={500} />
+            <Text name="price" label="Price (IDR)" value={current?.price ?? ""} inputMode="decimal"
+              pattern="(0|[1-9]\d{0,11})(\.\d{1,2})?" hint="Optional. A piece without a price is quoted in store at the day's gold rate." />
+            <Text name="onHand" label="Stock on hand" value={current?.onHand ?? ""} type="number" min={0} />
+            <Text name="displayLocation" label="Display location" value={current?.displayLocation ?? ""} maxLength={100} />
+            <Text name="productUrl" label="Product link" value={current?.productUrl ?? ""} type="url" maxLength={500} />
             <label>
-              Unggah foto produk
+              Upload product photo
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -255,25 +258,25 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
                 }}
               />
             </label>
-            <input type="hidden" name="photoPath" value={photoPath} aria-label="Lokasi foto" readOnly />
+            <input type="hidden" name="photoPath" value={photoPath} aria-label="Photo location" readOnly />
             {photoPath && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="product-photo-preview" src={photoBase + photoPath} alt="Foto produk saat ini" />
+              <img className="product-photo-preview" src={photoBase + photoPath} alt="Current product photo" />
             )}
           </div>
         </fieldset>
 
         <details>
-          <summary>Lanjutan: warna aksen terverifikasi</summary>
+          <summary>Advanced: verified accent colors</summary>
           <ColorFields initial={current?.visibleColors ?? []} />
         </details>
 
         <div className="controls">
-          <Button type="submit" disabled={busy}>{current ? "Simpan perubahan" : "Tambah produk"}</Button>
+          <Button type="submit" disabled={busy}>{current ? "Save changes" : "Add product"}</Button>
           {current && !current.archived && (
             <button type="button" className="text-button" disabled={busy}
-              onClick={() => send({ action: "archive", sku: selected }, "Produk diarsipkan.")}>
-              Arsipkan produk
+              onClick={() => send({ action: "archive", sku: selected }, "Product archived.")}>
+              Archive product
             </button>
           )}
         </div>
@@ -286,7 +289,7 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
       </form>
 
       <details>
-        <summary>Kelola merek dan produsen</summary>
+        <summary>Manage brands and manufacturers</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -295,24 +298,24 @@ export function CatalogEditor({ rows, storeId, brands, makers, photoBase }: {
           }}
         >
           <label>
-            Jenis
+            Type
             <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-              <option value="brand">Merek</option>
-              <option value="manufacturer">Produsen</option>
+              <option value="brand">Brand</option>
+              <option value="manufacturer">Manufacturer</option>
             </select>
           </label>
           <label>
-            Data
+            Entry
             <select key={kind} name="id">
-              <option value="">Tambah baru</option>
+              <option value="">Add new</option>
               {(kind === "brand" ? brands : makers).map((p) => <option value={p.id} key={p.id}>{p.name}</option>)}
             </select>
           </label>
           <label>
-            Nama
+            Name
             <input name="name" required maxLength={90} />
           </label>
-          <Button type="submit" disabled={busy}>Simpan</Button>
+          <Button type="submit" disabled={busy}>Save</Button>
         </form>
       </details>
       <p role="status">{message}</p>

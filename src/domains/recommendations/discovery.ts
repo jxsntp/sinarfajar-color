@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { requireRegistration } from "../sessions/registration";
 import { db, transactionTime } from "@/lib/db";
 import { HttpError } from "@/lib/http";
+import { isSeason, isWarm, metalOrder } from "../color-analysis/seasons";
 import { readTrial } from "../color-analysis/result";
 import { reportScope } from "../sessions/service";
 import { ProductCatalogService, snapshot, type Tx } from "../catalog/service";
@@ -26,7 +27,7 @@ import {
   promptLabel,
   ProviderFailure,
 } from "./openrouter";
-import { explanationRequest, explanationSettings, storedExplanations, type Explanations } from "./explanations";
+import { explainBatch, explanationRequest, explanationSettings, storedExplanations, type Explanations } from "./explanations";
 import { reserveAttempt } from "./budget";
 import { resolvePaletteContext, storedPalette } from "./palette-evidence";
 
@@ -249,7 +250,7 @@ export async function readResult(token: string, runId: string) {
   const items = run.items.flatMap((item) => {
     const p = inventory.find((c) => c.sku === item.product.sku);
     if (!p) return [];
-    const reasons = evidence(p, input).reasons;
+    const { reasons, faceReason } = evidence(p, input);
     const { visibleColors: internalColors, ...publicProduct } = p;
     void internalColors;
     return [
@@ -257,6 +258,8 @@ export async function readResult(token: string, runId: string) {
         ...publicProduct,
         rank: item.rank,
         reason: groundedReason(item.reason, reasons) ? item.reason : reasons[0],
+        /** Set when the styling rules matched the piece to the customer's face. */
+        faceReason: faceReason ?? null,
         /** AI-written and fact-checked; the page shows it in place of the reason when present. */
         explanation: explained[p.sku] ?? null,
       },
@@ -266,6 +269,11 @@ export async function readResult(token: string, runId: string) {
     status: "complete" as const,
     runId,
     items,
+    /** The camera's estimate, shown with the reason a piece suits it. */
+    faceShape: palette?.faceShape ?? null,
+    warmColoring: isSeason(palette?.season) ? isWarm(palette.season) : null,
+    /** The season's best and second-best gold, shown once above the pieces. */
+    golds: isSeason(palette?.season) ? metalOrder(palette.season).slice(0, 2) : null,
     strategy: run.strategy,
     fallback: run.fallback,
     preferences: prefs,
@@ -304,16 +312,24 @@ export async function activate(
   if (owner && ranked.length && explain && providerEnabled()) {
     const picks = ranked.flatMap((r) => {
       const product = candidates.find((p) => p.sku === r.sku);
-      return product ? [{ product, reason: r.reason }] : [];
+      if (!product) return [];
+      return [{ product, reason: r.reason, faceReason: evidence(product, input).faceReason }];
     });
-    const request = explanationRequest(picks, palette, locale, explain);
-    try {
-      explanations = await paidRank(session.organizationId, run.id, settings, request.estimate, () => request.run(transport));
-      if (!Object.keys(explanations).length) explainFailure = "no_valid_explanation";
-    } catch (err) {
-      if (!(err instanceof ProviderFailure)) throw err;
-      explainFailure = err.category;
-    }
+    // A full report fits one request; a larger one is split and sent at once, and each part can fail alone.
+    const batches = Array.from({ length: Math.ceil(picks.length / explainBatch) }, (_, n) =>
+      picks.slice(n * explainBatch, (n + 1) * explainBatch));
+    const written = await Promise.all(batches.map(async (batch) => {
+      const request = explanationRequest(batch, palette, locale, explain);
+      try {
+        return await paidRank(session.organizationId, run.id, settings, request.estimate, () => request.run(transport));
+      } catch (err) {
+        if (!(err instanceof ProviderFailure)) throw err;
+        explainFailure ??= err.category;
+        return {};
+      }
+    }));
+    explanations = Object.assign({}, ...written);
+    if (!Object.keys(explanations).length) explainFailure ??= "no_valid_explanation";
   }
   await db.$transaction(async (tx) => {
     const [state] = await tx.$queryRaw<
@@ -368,8 +384,8 @@ export async function activate(
       },
     });
     if (failure) await event(tx, session, "recommendation_fallback", run.id);
-    if (explainFailure) await event(tx, session, "recommendation_explanation_fallback", run.id);
-    else if (Object.keys(explanations).length) await event(tx, session, "recommendation_explained", run.id);
+    if (Object.keys(explanations).length) await event(tx, session, "recommendation_explained", run.id);
+    else if (explainFailure) await event(tx, session, "recommendation_explanation_fallback", run.id);
     const outcome = items.length ? "recommendation_generated" : "recommendation_no_matches";
     await event(tx, session, outcome, run.id);
   }, discoveryWriteOptions);

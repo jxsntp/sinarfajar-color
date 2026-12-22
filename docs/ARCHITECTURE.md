@@ -50,7 +50,7 @@ flowchart TD
     J -->|Valid| W[Commit run, items, usage and events]
     R --> W
     W --> V
-    V --> M[Mobile selection, up to five products]
+    V --> M[Mobile selection, up to eight products]
 ```
 
 The claim commits before external I/O. A concurrent request can read progress without holding a database lock across inference. Known rate-limit responses may be retried once within quota and spend limits. Ambiguous transport failures use rules and retain the cost reservation. The admin lab exercises retrieval and validation locally.

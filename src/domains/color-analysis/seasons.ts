@@ -52,12 +52,6 @@ const familyBase: Record<SeasonFamily, SeasonAxes> = {
 const variantShift: Record<SeasonVariant, Partial<SeasonAxes>> = {
   pure: { clarity: 0.7 }, tint: { depth: 0.7 }, tone: { clarity: -0.7 }, shade: { depth: -0.7 },
 };
-export const familyNames: Record<SeasonFamily, Text> = {
-  spring: { en: "Spring", id: "Musim Semi" },
-  summer: { en: "Summer", id: "Musim Panas" },
-  autumn: { en: "Autumn", id: "Musim Gugur" },
-  winter: { en: "Winter", id: "Musim Dingin" },
-};
 const c = (hex: string, en: string, id: string): SeasonColor => ({ hex, name: { en, id } });
 
 // Ten colors per season, ordered from the most characteristic.
@@ -372,6 +366,12 @@ export function classifySeason(input: SeasonInput): SeasonResult | null {
  * All three golds for a season, best first. Rose gold sits between the warm yellow and the cool white,
  * so it is second unless it is the best; a rose-gold season's warmth decides between yellow and white.
  */
+/** How well a gold color goes with the season: its best gold, its second best, or neither. */
+export function metalMatch(season: string | null | undefined, gold: string | null | undefined) {
+  if (!isSeason(season)) return null;
+  const place = metalOrder(season).findIndex((metal) => metal === gold);
+  return place === 0 ? "best" as const : place === 1 ? "second" as const : null;
+}
 export function metalOrder(id: SeasonId): Metal[] {
   const season = seasonFor(id);
   const warm = season.family === "spring" || season.family === "autumn";

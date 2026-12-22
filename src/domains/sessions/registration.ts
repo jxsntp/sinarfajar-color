@@ -5,8 +5,8 @@ import type { SessionScope } from "../analytics/events";
 import type { Tx } from "../catalog/service";
 import { reportScope } from "./service";
 
-/** The notice the customer agrees to when signing up to open the report (2026-12-16). */
-export const registrationNotice = "registration-2026-12-16";
+/** The notice the customer agrees to when signing up to open the report (short line plus full text, 2026-12-18). */
+export const registrationNotice = "registration-2026-12-18";
 
 export const registrationInput = z.object({
   name: z.string().trim().min(1).max(100),

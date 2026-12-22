@@ -4,7 +4,7 @@
   "products": [
     {
       "sku": "E01",
-      "name": "Anting Batu Panjang",
+      "name": "Long Stone Earrings",
       "category": "earring",
       "jewelryType": "drop",
       "goldColor": "yellow",
@@ -27,7 +27,7 @@
     },
     {
       "sku": "E02",
-      "name": "Anting Tetes Air",
+      "name": "Teardrop Earrings",
       "category": "earring",
       "jewelryType": "drop",
       "goldColor": "yellow",
@@ -49,7 +49,7 @@
     },
     {
       "sku": "E03",
-      "name": "Anting Oval Tipis",
+      "name": "Slim Oval Earrings",
       "category": "earring",
       "jewelryType": "hoop",
       "goldColor": "yellow",
@@ -71,7 +71,7 @@
     },
     {
       "sku": "E04",
-      "name": "Anting Batu Bulat",
+      "name": "Round Stone Earrings",
       "category": "earring",
       "jewelryType": "stud",
       "goldColor": "yellow",
@@ -94,7 +94,7 @@
     },
     {
       "sku": "E05",
-      "name": "Anting Rantai Oval",
+      "name": "Oval Link Earrings",
       "category": "earring",
       "jewelryType": "drop",
       "goldColor": "yellow",
@@ -110,7 +110,7 @@
     },
     {
       "sku": "E06",
-      "name": "Anting Lingkaran Bulat",
+      "name": "Round Hoop Earrings",
       "category": "earring",
       "jewelryType": "hoop",
       "goldColor": "yellow",
@@ -126,7 +126,7 @@
     },
     {
       "sku": "E07",
-      "name": "Anting Lingkaran Lebar",
+      "name": "Wide Hoop Earrings",
       "category": "earring",
       "jewelryType": "hoop",
       "goldColor": "yellow",
@@ -142,7 +142,7 @@
     },
     {
       "sku": "E08",
-      "name": "Anting Tetes Batu",
+      "name": "Stone Teardrop Earrings",
       "category": "earring",
       "jewelryType": "drop",
       "goldColor": "yellow",
@@ -159,7 +159,7 @@
     },
     {
       "sku": "E09",
-      "name": "Anting Bunga",
+      "name": "Flower Earrings",
       "category": "earring",
       "jewelryType": "stud",
       "goldColor": "yellow",
@@ -182,7 +182,7 @@
     },
     {
       "sku": "E10",
-      "name": "Anting Lingkaran Tebal",
+      "name": "Bold Hoop Earrings",
       "category": "earring",
       "jewelryType": "hoop",
       "goldColor": "yellow",
@@ -198,7 +198,7 @@
     },
     {
       "sku": "E11",
-      "name": "Anting Batu Oval Gantung",
+      "name": "Oval Stone Drop Earrings",
       "category": "earring",
       "jewelryType": "drop",
       "goldColor": "yellow",
@@ -215,7 +215,7 @@
     },
     {
       "sku": "E12",
-      "name": "Anting Tetes Kait",
+      "name": "Teardrop Hook Earrings",
       "category": "earring",
       "jewelryType": "drop",
       "goldColor": "yellow",
@@ -231,7 +231,7 @@
     },
     {
       "sku": "E13",
-      "name": "Anting Batu Persegi",
+      "name": "Square Stone Earrings",
       "category": "earring",
       "jewelryType": "stud",
       "goldColor": "yellow",
@@ -248,7 +248,7 @@
     },
     {
       "sku": "E14",
-      "name": "Anting Lingkaran Batu",
+      "name": "Stone Hoop Earrings",
       "category": "earring",
       "jewelryType": "hoop",
       "goldColor": "yellow",
@@ -265,7 +265,7 @@
     },
     {
       "sku": "E15",
-      "name": "Anting Oval Kecil",
+      "name": "Small Oval Earrings",
       "category": "earring",
       "jewelryType": "stud",
       "goldColor": "yellow",
@@ -281,7 +281,7 @@
     },
     {
       "sku": "N01",
-      "name": "Kalung Huruf V",
+      "name": "V-Shaped Necklace",
       "category": "necklace",
       "jewelryType": "pendant",
       "goldColor": "yellow",
@@ -303,7 +303,7 @@
     },
     {
       "sku": "N02",
-      "name": "Kalung Butiran",
+      "name": "Beaded Necklace",
       "category": "necklace",
       "jewelryType": "chain",
       "goldColor": "yellow",
@@ -319,7 +319,7 @@
     },
     {
       "sku": "N03",
-      "name": "Kalung Batu Bulat",
+      "name": "Round Stone Necklace",
       "category": "necklace",
       "jewelryType": "pendant",
       "goldColor": "yellow",
@@ -336,7 +336,7 @@
     },
     {
       "sku": "N04",
-      "name": "Kalung Hati",
+      "name": "Heart Necklace",
       "category": "necklace",
       "jewelryType": "pendant",
       "goldColor": "yellow",
@@ -358,7 +358,7 @@
     },
     {
       "sku": "N05",
-      "name": "Kalung Kaku",
+      "name": "Collar Necklace",
       "category": "necklace",
       "jewelryType": "collar",
       "goldColor": "yellow",
@@ -374,7 +374,7 @@
     },
     {
       "sku": "N06",
-      "name": "Kalung Lima Batu",
+      "name": "Five-Stone Necklace",
       "category": "necklace",
       "jewelryType": "stone-chain",
       "goldColor": "yellow",
@@ -397,7 +397,7 @@
     },
     {
       "sku": "N07",
-      "name": "Kalung Batu Persegi Panjang",
+      "name": "Rectangular Stone Necklace",
       "category": "necklace",
       "jewelryType": "pendant",
       "goldColor": "yellow",
@@ -414,7 +414,7 @@
     },
     {
       "sku": "N08",
-      "name": "Kalung Batu Kecil",
+      "name": "Small Stone Necklace",
       "category": "necklace",
       "jewelryType": "pendant",
       "goldColor": "yellow",
@@ -431,7 +431,7 @@
     },
     {
       "sku": "N09",
-      "name": "Kalung Liontin Oval",
+      "name": "Oval Pendant Necklace",
       "category": "necklace",
       "jewelryType": "pendant",
       "goldColor": "yellow",

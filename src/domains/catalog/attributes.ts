@@ -1,5 +1,5 @@
 /**
- * Standard product attribute values. Each list stores a stable English key and shows an Indonesian label to
+ * Standard product attribute values. Each list stores a stable English key and shows an English label to
  * staff. Products record only what can be seen or checked on the piece; compatibility with a customer's color
  * season is decided by the recommendation engine (see recommendations/style-fit.ts), never entered by staff.
  */
@@ -10,109 +10,129 @@ export const labelOf = (list: Options<string>, value: string | null | undefined)
   list.find((item) => item.value === value)?.label ?? value ?? "";
 
 export const categoryOptions = options([
-  { value: "earring", label: "Anting" },
-  { value: "necklace", label: "Kalung" },
-  { value: "ring", label: "Cincin" },
-  { value: "bracelet", label: "Gelang" },
+  { value: "earring", label: "Earrings" },
+  { value: "necklace", label: "Necklace" },
+  { value: "ring", label: "Ring" },
+  { value: "bracelet", label: "Bracelet" },
 ] as const);
 
-/** Jenis: how the piece is worn. `categories` limits the choice in the form. */
+/** Type: how the piece is worn. `categories` limits the choice in the form. */
 export const typeOptions = [
-  { value: "drop", label: "Gantung", categories: ["earring"] },
-  { value: "hoop", label: "Lingkaran", categories: ["earring"] },
-  { value: "stud", label: "Tusuk", categories: ["earring"] },
-  { value: "pendant", label: "Liontin", categories: ["necklace"] },
-  { value: "chain", label: "Rantai", categories: ["necklace", "bracelet"] },
-  { value: "stone-chain", label: "Rantai batu", categories: ["necklace", "bracelet"] },
-  { value: "collar", label: "Kalung kaku", categories: ["necklace"] },
-  { value: "bangle", label: "Gelang kaku", categories: ["bracelet"] },
-  { value: "band", label: "Cincin polos", categories: ["ring"] },
-  { value: "stone-ring", label: "Cincin batu", categories: ["ring"] },
+  { value: "drop", label: "Drop", categories: ["earring"] },
+  { value: "hoop", label: "Hoop", categories: ["earring"] },
+  { value: "stud", label: "Stud", categories: ["earring"] },
+  { value: "pendant", label: "Pendant", categories: ["necklace"] },
+  { value: "chain", label: "Chain", categories: ["necklace", "bracelet"] },
+  { value: "stone-chain", label: "Stone chain", categories: ["necklace", "bracelet"] },
+  { value: "collar", label: "Collar", categories: ["necklace"] },
+  { value: "bangle", label: "Bangle", categories: ["bracelet"] },
+  { value: "band", label: "Plain band", categories: ["ring"] },
+  { value: "stone-ring", label: "Stone ring", categories: ["ring"] },
 ] as const;
 
 export const goldColorOptions = options([
-  { value: "yellow", label: "Emas kuning" },
-  { value: "white", label: "Emas putih" },
-  { value: "rose", label: "Emas rose" },
-  { value: "mixed", label: "Campuran" },
+  { value: "yellow", label: "Yellow gold" },
+  { value: "white", label: "White gold" },
+  { value: "rose", label: "Rose gold" },
+  { value: "mixed", label: "Mixed" },
 ] as const);
 
 export const shapeOptions = options([
-  { value: "straight", label: "Lurus" },
-  { value: "teardrop", label: "Tetes air" },
+  { value: "straight", label: "Straight" },
+  { value: "teardrop", label: "Teardrop" },
   { value: "oval", label: "Oval" },
-  { value: "round", label: "Bulat" },
-  { value: "circle", label: "Lingkaran" },
-  { value: "square", label: "Persegi" },
-  { value: "rectangle", label: "Persegi panjang" },
-  { value: "heart", label: "Hati" },
-  { value: "flower", label: "Bunga" },
-  { value: "v", label: "Huruf V" },
-  { value: "link", label: "Mata rantai" },
-  { value: "beads", label: "Butiran" },
-  { value: "other", label: "Lainnya" },
+  { value: "round", label: "Round" },
+  { value: "circle", label: "Circle" },
+  { value: "square", label: "Square" },
+  { value: "rectangle", label: "Rectangle" },
+  { value: "heart", label: "Heart" },
+  { value: "flower", label: "Flower" },
+  { value: "v", label: "V shape" },
+  { value: "link", label: "Link" },
+  { value: "beads", label: "Beads" },
+  { value: "marquise", label: "Marquise" },
+  { value: "triangle", label: "Triangle" },
+  { value: "wave", label: "Wave" },
+  { value: "leaf", label: "Leaf" },
+  { value: "fan", label: "Fan" },
+  { value: "other", label: "Other" },
 ] as const);
 
-/** Tampilan: how much the piece shows. */
+/**
+ * Suits these faces: the face shapes a piece is styled for, as the supplier's styling guide sets them. When set,
+ * this decides the piece's face fit for every category; when empty, earrings and necklaces are judged from their
+ * line and shape (recommendations/face-fit.ts). The camera estimates all seven (face-shape-v2).
+ */
+export const faceShapeOptions = options([
+  { value: "oval", label: "Oval" },
+  { value: "round", label: "Round" },
+  { value: "square", label: "Square" },
+  { value: "heart", label: "Heart" },
+  { value: "long", label: "Long" },
+  { value: "diamond", label: "Diamond" },
+  { value: "pear", label: "Triangle" },
+] as const);
+
+/** Profile: how much the piece shows. */
 export const profileOptions = options([
-  { value: "thin", label: "Tipis" },
-  { value: "medium", label: "Sedang" },
-  { value: "bold", label: "Tebal" },
+  { value: "thin", label: "Thin" },
+  { value: "medium", label: "Medium" },
+  { value: "bold", label: "Bold" },
 ] as const);
 
-/** Arah bentuk: the line the piece makes. */
+/** Line direction: the line the piece makes. */
 export const directionOptions = options([
-  { value: "vertical", label: "Memanjang" },
-  { value: "balanced", label: "Seimbang" },
-  { value: "horizontal", label: "Melebar" },
+  { value: "vertical", label: "Vertical" },
+  { value: "balanced", label: "Balanced" },
+  { value: "horizontal", label: "Horizontal" },
 ] as const);
 
 export const finishOptions = options([
-  { value: "polished", label: "Mengilap" },
-  { value: "matte", label: "Doff" },
-  { value: "textured", label: "Bertekstur" },
-  { value: "mixed", label: "Campuran" },
+  { value: "polished", label: "Polished" },
+  { value: "matte", label: "Matte" },
+  { value: "textured", label: "Textured" },
+  { value: "mixed", label: "Mixed" },
 ] as const);
 
 export const stoneColorOptions = options([
-  { value: "clear", label: "Bening" },
-  { value: "white", label: "Putih" },
-  { value: "pink", label: "Merah muda" },
-  { value: "red", label: "Merah" },
-  { value: "blue", label: "Biru" },
-  { value: "green", label: "Hijau" },
-  { value: "black", label: "Hitam" },
-  { value: "multi", label: "Warna-warni" },
+  { value: "clear", label: "Clear" },
+  { value: "white", label: "White" },
+  { value: "pink", label: "Pink" },
+  { value: "red", label: "Red" },
+  { value: "blue", label: "Blue" },
+  { value: "green", label: "Green" },
+  { value: "black", label: "Black" },
+  { value: "multi", label: "Multicolor" },
 ] as const);
 
 export const materialOptions = options([
-  { value: "gold", label: "Emas" },
-  { value: "gold-plated", label: "Lapis emas" },
-  { value: "silver", label: "Perak" },
-  { value: "other", label: "Lainnya" },
+  { value: "gold", label: "Gold" },
+  { value: "gold-plated", label: "Gold-plated" },
+  { value: "silver", label: "Silver" },
+  { value: "other", label: "Other" },
 ] as const);
 
-/** Kesan: the impression the piece gives. Stored in styleTags. */
+/** Style: the impression the piece gives. Stored in styleTags. */
 export const styleOptions = options([
-  { value: "simple", label: "Simpel" },
-  { value: "graceful", label: "Anggun" },
+  { value: "simple", label: "Simple" },
+  { value: "graceful", label: "Graceful" },
   { value: "modern", label: "Modern" },
-  { value: "elegant", label: "Elegan" },
-  { value: "classic", label: "Klasik" },
-  { value: "feminine", label: "Feminin" },
-  { value: "luxurious", label: "Mewah" },
-  { value: "sweet", label: "Manis" },
+  { value: "elegant", label: "Elegant" },
+  { value: "classic", label: "Classic" },
+  { value: "feminine", label: "Feminine" },
+  { value: "luxurious", label: "Luxurious" },
+  { value: "sweet", label: "Sweet" },
 ] as const);
 
-/** Acara: where the piece suits. Stored in occasionTags. */
+/** Occasion: where the piece suits. Stored in occasionTags. */
 export const occasionOptions = options([
-  { value: "daily", label: "Sehari-hari" },
-  { value: "work", label: "Kerja" },
+  { value: "daily", label: "Daily" },
+  { value: "work", label: "Work" },
   { value: "formal", label: "Formal" },
   { value: "semi-formal", label: "Semi-formal" },
-  { value: "party", label: "Pesta" },
-  { value: "wedding", label: "Pernikahan" },
-  { value: "date", label: "Kencan" },
+  { value: "party", label: "Party" },
+  { value: "wedding", label: "Wedding" },
+  { value: "date", label: "Date" },
 ] as const);
 
 /** Common gold purities, offered as suggestions; any value can be entered. */

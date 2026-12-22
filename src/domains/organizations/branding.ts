@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 export const pilot = {
   slug: "sinar-fajar",
   name: "Sinar Fajar",
-  locale: "id-ID",
+  locale: "en-US",
   accent: "#861E2C",
   /** The script line under the wordmark. */
   tagline: "Signature",

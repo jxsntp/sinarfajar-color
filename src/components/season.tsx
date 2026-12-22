@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { FaceShape } from "@/domains/color-analysis/face-shape";
-import { avoidColors, familyNames, metalOrder, prototype, seasonFor, type Metal, type SeasonAxes, type SeasonColor, type SeasonId } from "@/domains/color-analysis/seasons";
+import { avoidColors, metalOrder, prototype, seasonFor, type Metal, type SeasonAxes, type SeasonColor, type SeasonId } from "@/domains/color-analysis/seasons";
 import { seasonCopy } from "@/domains/sessions/season-copy";
 
 const metalSwatch: Record<Metal, string> = { yellow: "#D6B04C", rose: "#D9A08B", white: "#D8DBDF" };
@@ -20,8 +20,8 @@ function Colors({ colors, locale, small = false }: { colors: SeasonColor[]; loca
 }
 
 /** The season result. `snapshot` is the kiosk's summary: the full report, with colors to avoid, is on the phone. */
-export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapshot = false, eyebrow = true, header = true }: {
-  season: SeasonId; locale: string; headingLevel?: 1 | 2; snapshot?: boolean; eyebrow?: boolean;
+export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapshot = false, header = true }: {
+  season: SeasonId; locale: string; headingLevel?: 1 | 2; snapshot?: boolean;
   /** False inside the phone's "full palette" section, where the summary above already names the season. */
   header?: boolean;
 }) {
@@ -31,12 +31,12 @@ export function SeasonResultCard({ season: id, locale, headingLevel = 2, snapsho
   const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
     <div className="season-card">
-      {header && eyebrow && <p className="eyebrow">{text.resultEyebrow} · {familyNames[season.family][l]}</p>}
       {header && <>
         <Heading className="season-name">{season.name.en}</Heading>
         {l === "id" && <p className="season-local">{season.name.id}</p>}
         <p className="season-description">{season.description[l]}</p>
       </>}
+      {!header && <p className="season-description">{season.description[l]}</p>}
       <section aria-label={text.palette}>
         <h3>{text.palette}</h3>
         <Colors colors={season.colors} locale={locale} />
@@ -161,7 +161,6 @@ export function SeasonSummary({ season: id, shape, gold, locale }: { season: Sea
       <ul className="summary-traits" aria-label={text.profileTitle}>
         {faceTraits(id, shape, locale).map((trait) => <li key={trait}>{trait}</li>)}
       </ul>
-      <p className="season-description">{season.description[l]}</p>
       <h2 className="summary-label">{text.summaryColors}</h2>
       {/* Every palette color, without words; the names are in the full palette section. */}
       <ul className="summary-colors">
@@ -171,18 +170,5 @@ export function SeasonSummary({ season: id, shape, gold, locale }: { season: Sea
       </ul>
       {gold && <p className="summary-gold"><span>{text.bestGold}</span> {gold}</p>}
     </section>
-  );
-}
-
-/** The face-shape conclusion for jewelry: the shape and what suits it. Only earrings and necklaces use it. */
-export function FaceFitNote({ shape, locale }: { shape?: FaceShape; locale: string }) {
-  if (!shape) return null;
-  const text = seasonCopy(locale);
-  const name = text.faceTrait.replace("{shape}", text.faceShapes[shape]);
-  const tip = text.profile.shapes[shape].split(/(?<=\.)\s+/).slice(1).join(" ");
-  return (
-    <p className="face-fit-note">
-      <strong>{name[0].toUpperCase() + name.slice(1)}</strong> {tip} <small>{text.profile.estimate}</small>
-    </p>
   );
 }

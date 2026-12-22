@@ -1,9 +1,10 @@
 "use client";
 
 import { clearReportEvents } from "@/lib/client-events";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-export function PrivacyControls({ token, locale }: { token: string; locale: string }) {
+/** Everything about the customer's data in one closed section; `children` come first. */
+export function PrivacyControls({ token, locale, children }: { token: string; locale: string; children?: ReactNode }) {
   const id = locale.startsWith("id");
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,8 +33,9 @@ export function PrivacyControls({ token, locale }: { token: string; locale: stri
   }
 
   return (
-    <details>
+    <details className="report-section">
       <summary>{id ? "Privasi dan data" : "Privacy and data"}</summary>
+      {children}
       <div className="flex flex-wrap gap-3">
         <button type="button" className="text-button" disabled={busy} data-track="privacy-marketing" onClick={() => void update("marketing")}>{id ? "Tarik persetujuan pemasaran" : "Withdraw marketing consent"}</button>
         <button type="button" className="text-button" disabled={busy} data-track="privacy-camera" onClick={() => void update("local_camera")}>{id ? "Tarik persetujuan kamera" : "Withdraw camera consent"}</button>

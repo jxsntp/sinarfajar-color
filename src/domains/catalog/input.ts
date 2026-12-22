@@ -2,7 +2,7 @@ import { z } from "zod";
 import { hueFamilies } from "../color-analysis/swatches";
 import { visibleColorsInput } from "./visible-colors";
 import {
-  directionOptions, finishOptions, materialOptions, profileOptions, shapeOptions, stoneColorOptions, typeOptions, values,
+  directionOptions, faceShapeOptions, finishOptions, materialOptions, profileOptions, shapeOptions, stoneColorOptions, typeOptions, values,
 } from "./attributes";
 const label = z.string().trim().min(1).max(90);
 export const tag = z
@@ -35,6 +35,7 @@ export const productInput = z
     shape: z.enum(values(shapeOptions)).optional(),
     profile: z.enum(values(profileOptions)).optional(),
     direction: z.enum(values(directionOptions)).optional(),
+    faceShapes: z.array(z.enum(values(faceShapeOptions))).max(7).default([]).transform((v) => [...new Set(v)].sort()),
     hasStone: z.boolean().optional(),
     stoneColor: z.enum(values(stoneColorOptions)).optional(),
     finish: z.enum(values(finishOptions)).optional(),

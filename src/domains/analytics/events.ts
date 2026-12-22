@@ -34,7 +34,7 @@ export const eventInput = z
     ]),
     runId: z.uuid().optional(),
     sku: z.string().min(1).max(64).optional(),
-    rank: z.number().int().min(1).max(5).optional(),
+    rank: z.number().int().min(1).max(8).optional(),
     /** The control a ui_interaction records: a fixed slug from the interface, never user text. */
     target: z.string().regex(/^[a-z0-9][a-z0-9-]{0,47}$/).optional(),
     occurredAt: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),

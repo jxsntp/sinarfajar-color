@@ -48,7 +48,7 @@ export default async function Product({
         className="text-button"
         href={"/results/" + token + "#perhiasan"}
       >
-        {text.jewelryTitle}
+        {text.backToAll}
       </Link>
       <h1>{p.name}</h1>
       {p.photoPath && (

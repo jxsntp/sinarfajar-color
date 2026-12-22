@@ -8,10 +8,15 @@ import type { FeatureSummary } from "./face-geometry";
  * chin 0.30, jaw angle 132°. That average face reads as oval; the other shapes are clear departures from it.
  * They are provisional styling categories, not validated measurements, and are to be tuned with staff
  * judgements during UAT (the localhost readout shows the measured proportions).
+ *
+ * v2 (2026-12-17) adds diamond (cheekbones clearly widest, forehead and jaw both narrower, narrow chin) and pear
+ * (a jaw clearly wider than the forehead), to match the supplier's styling sets. The forehead is measured at the
+ * brow line, not the hairline, so pear and heart are the least certain calls. Reports read with v1 stay valid.
  */
-export const faceShapes = ["oval", "round", "square", "heart", "long"] as const;
+export const faceShapes = ["oval", "round", "square", "heart", "long", "diamond", "pear"] as const;
 export type FaceShape = (typeof faceShapes)[number];
-export const faceShapeMethod = "face-shape-v1";
+export const faceShapeMethod = "face-shape-v2";
+export const faceShapeMethods = ["face-shape-v1", faceShapeMethod] as const;
 
 export const faceShapeLimits = {
   /** Fewest neutral, steady frames before a shape is estimated. */
@@ -27,6 +32,11 @@ export const faceShapeLimits = {
   /** Forehead width over jaw width at or above this, with a narrow chin, reads as heart. */
   heartTaper: 1.18,
   narrowChin: 0.3,
+  /** Jaw width over forehead width at or above this reads as pear (triangle). */
+  pearFlare: 1.12,
+  /** Forehead and jaw (fractions of cheekbone width) both at or below these, with a narrow chin, read as diamond. */
+  diamondForehead: 0.76,
+  diamondJaw: 0.74,
 } as const;
 
 type Proportions = { length: number; jaw: number; forehead: number; chin: number; jawAngle: number };
@@ -38,8 +48,10 @@ const keys: Record<keyof Proportions, string> = {
 export function classifyProportions(p: Proportions): FaceShape {
   const l = faceShapeLimits;
   if (p.length >= l.long) return "long";
+  if (p.jaw / p.forehead >= l.pearFlare) return "pear";
   if (p.jaw >= l.squareJaw && p.jawAngle < l.softJaw) return "square";
   if (p.forehead / p.jaw >= l.heartTaper && p.chin <= l.narrowChin) return "heart";
+  if (p.forehead <= l.diamondForehead && p.jaw <= l.diamondJaw && p.chin <= l.narrowChin) return "diamond";
   if (p.length <= l.round && p.jawAngle >= l.softJaw) return "round";
   return "oval";
 }

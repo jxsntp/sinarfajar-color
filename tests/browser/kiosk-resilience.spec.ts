@@ -103,6 +103,8 @@ test("the kiosk shows a season result, retries a failed handoff and resets an un
   }
   await expect(page.getByRole("heading", { name: "Light Spring", level: 1 })).toBeVisible();
   await expect(page.getByText("Chosen by comparing colors on your own face", { exact: false })).toBeVisible();
+  // The season name stands alone, with no line above it.
+  await expect(page.getByText("Your color season", { exact: false })).toHaveCount(0);
   // The kiosk is in English, so the Indonesian season name is not shown.
   await expect(page.getByText("Musim Semi Terang", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Your best colors" })).toBeVisible();

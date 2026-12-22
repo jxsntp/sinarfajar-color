@@ -234,9 +234,28 @@ it("hands off ranked camera colors and keeps three-field registration for follow
   await db.inventory.createMany({ data: products.map((product) => ({
     organizationId: org.id, storeId: store.id, productId: product.id, onHand: 2, price: "500",
   })) });
-  const response = await activate(token, requestId, {});
+  // One request writes for every piece.
+  vi.stubEnv("OPENROUTER_API_KEY", "test-only");
+  // Each text is different: a phrase repeated across one customer's texts is not used.
+  const texts = ["This piece brings out the soft warmth of your best colors.", "Its gentle curve looks graceful and easy to wear.",
+    "The soft shine adds a quiet glow for every day.", "Its simple form feels light and elegant.", "The delicate design catches the light beautifully."];
+  const written = (i: number) => texts[i];
+  const transport = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const { pieces } = JSON.parse(JSON.parse(String(init?.body)).messages[1].content) as { pieces: { sku: string }[] };
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({ explanations: pieces.map(({ sku }, i) => ({ sku, text: written(i) })) }) } }],
+      usage: { prompt_tokens: 100, completion_tokens: 20, cost: 0.0001 },
+    });
+  });
+  const response = await activate(token, requestId, {}, transport);
+  vi.stubEnv("OPENROUTER_API_KEY", "");
+  expect(transport).toHaveBeenCalledTimes(1);
+  expect(response.items.map(({ explanation }) => explanation)).toEqual([0, 1, 2, 3, 4].map(written));
+  expect(await db.interactionEvent.count({ where: { ...scope, name: "recommendation_explained" } })).toBe(1);
   expect(response).toMatchObject({ status: "complete", preferences: { preferredGold: result.gold } });
-  expect(response.items.map(({ sku }) => sku).sort()).toEqual(["TEST-BRACELET", "TEST-EARRING", "TEST-NECKLACE", "TEST-RING"]);
+  expect(response.items.map(({ sku }) => sku).sort()).toEqual(["TEST-BRACELET", "TEST-EARRING", "TEST-NECKLACE", "TEST-RING", "TEST-RING-ALT"]);
+  // Two of a category when the catalog has them, the result's gold first.
+  expect(response.items[0].sku).toBe("TEST-RING");
   const run = await db.recommendationRun.findFirstOrThrow({ where: scope });
   expect(run.colorContext).toMatchObject({
     source: "camera_trial",

@@ -24,34 +24,34 @@ test("admin imports a mapped CSV, edits inventory, and uploads a photo without r
   await page.getByRole("button",{name:"Preview CSV"}).click();
   await page.getByRole("button",{name:"Import products"}).click();
   await expect(page.getByText("Imported 1 products")).toBeVisible();
-  // The Indonesian product form: pick the product tile, then standard choices.
+  // The product form: pick the product tile, then standard choices.
   await page.getByRole("button",{name:"UI-1 · Browser Band"}).click();
-  await expect(page.getByRole("heading",{name:"Ubah produk UI-1"})).toBeVisible();
-  await page.locator("select[name=profile]").selectOption({label:"Tebal"});
-  await page.locator("select[name=hasStone]").selectOption({label:"Tidak ada"});
-  await page.getByRole("checkbox",{name:"Klasik"}).check();
-  await page.getByRole("checkbox",{name:"Kerja"}).check();
-  await page.getByLabel("Stok tersedia").fill("7");
-  await page.getByLabel("Lokasi pajang").fill("Case 4");
+  await expect(page.getByRole("heading",{name:"Edit product UI-1"})).toBeVisible();
+  await page.locator("select[name=profile]").selectOption({label:"Bold"});
+  await page.locator("select[name=hasStone]").selectOption({label:"None"});
+  await page.getByRole("checkbox",{name:"Classic"}).check();
+  await page.getByRole("checkbox",{name:"Work"}).check();
+  await page.getByLabel("Stock on hand").fill("7");
+  await page.getByLabel("Display location").fill("Case 4");
   const bytes=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKXkAAAAASUVORK5CYII=","base64");
-  await page.getByLabel("Unggah foto produk").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:bytes});
+  await page.getByLabel("Upload product photo").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:bytes});
   await expect(page.locator('input[name="photoPath"]')).toHaveValue(/\.png$/);
-  await page.getByRole("button",{name:"Simpan perubahan"}).click();
-  await expect(page.getByText("Perubahan tersimpan.")).toBeVisible();
+  await page.getByRole("button",{name:"Save changes"}).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
   await expect.poll(()=>db.inventory.count({where:{organizationId:org.id,onHand:7,displayLocation:"Case 4"}})).toBe(1);
   expect(await db.product.findFirstOrThrow({where:{organizationId:org.id,sku:"UI-1"}})).toMatchObject({
     profile:"bold", hasStone:false, styleTags:["classic"], occasionTags:["work"], purity:"18k",
   });
   // A new product can be catalogued without a price; it is listed but has no store stock yet.
-  await page.getByRole("button",{name:"+ Produk baru"}).click();
+  await page.getByRole("button",{name:"+ New product"}).click();
   await page.locator("form.product-form input[name=sku]").fill("UI-2");
-  await page.locator("form.product-form input[name=name]").fill("Anting Uji");
+  await page.locator("form.product-form input[name=name]").fill("Test Earrings");
   await page.locator("form.product-form input[name=brand]").fill("Dawn");
-  await page.locator("select[name=category]").selectOption({label:"Anting"});
-  await page.locator("select[name=jewelryType]").selectOption({label:"Tusuk"});
-  await page.locator("select[name=goldColor]").selectOption({label:"Emas kuning"});
-  await page.getByRole("button",{name:"Tambah produk"}).click();
-  await expect(page.getByText("Produk ditambahkan.")).toBeVisible();
+  await page.locator("select[name=category]").selectOption({label:"Earrings"});
+  await page.locator("select[name=jewelryType]").selectOption({label:"Stud"});
+  await page.locator("select[name=goldColor]").selectOption({label:"Yellow gold"});
+  await page.getByRole("button",{name:"Add product"}).click();
+  await expect(page.getByText("Product added.")).toBeVisible();
   const draft = await db.product.findFirstOrThrow({where:{organizationId:org.id,sku:"UI-2"},include:{stock:true}});
   expect(draft).toMatchObject({category:"earring",jewelryType:"stud",goldColor:"yellow",purity:null});
   expect(draft.stock).toHaveLength(0);

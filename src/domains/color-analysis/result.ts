@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { paletteSnapshot, tones } from "./swatches";
 import { seasonIds } from "./seasons";
-import { faceShapes, faceShapeMethod } from "./face-shape";
+import { faceShapes, faceShapeMethods } from "./face-shape";
 
 const revision = z.string().regex(/^[a-z0-9-]{1,64}$/);
 export const toneInput = z.enum(tones);
@@ -44,7 +44,7 @@ export const snapshotInput = z.array(z.object({
 const savedTrial = z.object({
   kind: z.literal("camera-trial"), swatches: snapshotInput.length(3), gold: suggestedGold,
   season: z.enum(seasonIds).optional(),
-  face: z.object({ shape: z.enum(faceShapes), method: z.literal(faceShapeMethod) }).strict().optional(),
+  face: z.object({ shape: z.enum(faceShapes), method: z.enum(faceShapeMethods) }).strict().optional(),
 }).strict();
 export function readTrial(snapshot: unknown) {
   const parsed = savedTrial.safeParse(snapshot);

@@ -127,23 +127,23 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   expect(response?.headers()["cache-control"]).toContain("no-store");
   expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
   // Sinar Fajar collects contact details before the result opens; nothing of the result is on the page yet.
-  await expect(mobile.getByRole("heading", { name: "Satu langkah lagi" })).toBeVisible();
-  await expect(mobile.getByRole("heading", { name: "Palet pribadi Anda" })).toHaveCount(0);
+  await expect(mobile.getByRole("heading", { name: "One more step" })).toBeVisible();
+  await expect(mobile.getByRole("heading", { name: "Your personal palette" })).toHaveCount(0);
   expect((await request.get(reportPath + "/product/" + fixtureSku, { maxRedirects: 0 })).status()).toBe(307);
-  await mobile.getByLabel("Nama", { exact: true }).fill("Rina Putri");
+  await mobile.getByLabel("Name", { exact: true }).fill("Rina Putri");
   await mobile.getByLabel("Email", { exact: true }).fill("rina@example.test");
-  await mobile.getByLabel("Nomor telepon", { exact: true }).fill("0812 555 0199");
-  await mobile.getByRole("button", { name: "Buka hasil saya" }).click();
-  await expect(mobile.getByText("Periksa kembali data Anda", { exact: false })).toHaveCount(0);
+  await mobile.getByLabel("Phone number", { exact: true }).fill("0812 555 0199");
+  await mobile.getByRole("button", { name: "Open my result" }).click();
+  await expect(mobile.getByText("Please check your details", { exact: false })).toHaveCount(0);
   await mobile.getByRole("checkbox").check();
-  await mobile.getByRole("button", { name: "Buka hasil saya" }).click();
+  await mobile.getByRole("button", { name: "Open my result" }).click();
   await expect(
-    mobile.getByRole("heading", { name: "Palet pribadi Anda" }),
+    mobile.getByRole("heading", { name: "Your personal palette" }),
   ).toBeVisible();
   await expect(
-    mobile.getByRole("heading", { name: "Belum yakin", exact: true }),
+    mobile.getByRole("heading", { name: "Unsure", exact: true }),
   ).toBeVisible();
-  await expect(mobile.getByRole("listitem").filter({ hasText: "Putih lembut" })).toBeVisible();
+  await expect(mobile.getByRole("listitem").filter({ hasText: "Soft white" })).toBeVisible();
   await expect
     .poll(() =>
       db.interactionEvent.count({
@@ -176,29 +176,29 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
     }),
   ).toBe(0);
   // Phones get the card as an image to press and hold, so it can go to Photos rather than Files.
-  await mobile.getByRole("button", { name: "Simpan kartu palet" }).click();
-  const saved = mobile.getByRole("dialog", { name: "Simpan kartu palet" });
+  await mobile.getByRole("button", { name: "Save palette card" }).click();
+  const saved = mobile.getByRole("dialog", { name: "Save palette card" });
   expect(await saved.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1080);
-  await saved.getByRole("button", { name: "Tutup" }).click();
+  await saved.getByRole("button", { name: "Close" }).click();
   await expect.poll(() => db.interactionEvent.count({ where: { sessionId: session.sessionId, name: "results_saved" } })).toBe(1);
-  await mobile.getByText("Preferensi pemasaran", { exact: true }).click();
-  await mobile.getByRole("button", { name: "Izinkan pemasaran" }).click();
-  await expect(mobile.getByText("Pilihan tersimpan.")).toBeVisible();
+  await mobile.getByText("Privacy and data", { exact: true }).click();
+  await mobile.getByRole("button", { name: "Allow marketing" }).click();
+  await expect(mobile.getByText("Preference saved.")).toBeVisible();
   expect(await db.consent.count({ where: { sessionId: session.sessionId, purpose: "marketing", granted: true } })).toBe(1);
   // Jewelry is on the report itself; nothing runs until the customer asks.
   expect(await db.recommendationRun.count({ where: { sessionId: session.sessionId } })).toBe(0);
   // The jewelry section starts closed.
-  await expect(mobile.getByRole("button", { name: "Temukan perhiasan saya" })).toBeHidden();
-  await mobile.getByText("Perhiasan pilihan untuk Anda", { exact: true }).click();
-  await mobile.getByLabel("Kategori", { exact: true }).fill("necklace");
+  await expect(mobile.getByRole("button", { name: "Find my jewelry" })).toBeHidden();
+  await mobile.getByText("Jewelry picked for you", { exact: true }).click();
+  await mobile.getByLabel("Required category", { exact: true }).fill("necklace");
   // The real necklaces are recommendable too; the brand keeps the test on its own piece.
-  await mobile.getByLabel("Merek", { exact: true }).fill(fixtureBrand);
-  await mobile.getByRole("button", { name: "Temukan perhiasan saya" }).click();
+  await mobile.getByLabel("Required brand", { exact: true }).fill(fixtureBrand);
+  await mobile.getByRole("button", { name: "Find my jewelry" }).click();
   await expect(
-    mobile.getByRole("heading", { name: "Pilihan Anda" }),
+    mobile.getByRole("heading", { name: "Your selection" }),
   ).toBeVisible();
   await phone.setOffline(true);
-  await expect(mobile.getByText("Rekomendasi belum dapat diperbarui.", { exact: false })).toBeVisible();
+  await expect(mobile.getByText("Recommendations cannot be refreshed.", { exact: false })).toBeVisible();
   await expect(mobile.getByRole("link", { name: fixtureName })).toHaveCount(0);
   await phone.setOffline(false);
   await mobile.getByRole("link", { name: fixtureName }).click();
@@ -216,13 +216,13 @@ test("registered kiosk hands off a private mobile report and staff can retrieve 
   await expect(mobile.getByRole("heading", { name: fixtureName })).toHaveCount(0);
   await phone.setOffline(false);
   await expect(mobile.getByRole("heading", { name: fixtureName })).toBeVisible();
-  await mobile.getByText("Minta dihubungi nanti", { exact: true }).click();
-  await mobile.getByLabel("Hubungi saya lewat").selectOption("email");
+  await mobile.getByText("Contact me later", { exact: true }).click();
+  await mobile.getByLabel("Contact me by").selectOption("email");
   await mobile
-    .getByLabel("Email untuk tindak lanjut")
+    .getByLabel("Email for follow-up")
     .fill("customer@example.test");
-  await mobile.getByRole("button", { name: "Kirim permintaan" }).click();
-  await expect(mobile.getByText("Permintaan tersimpan.")).toBeVisible();
+  await mobile.getByRole("button", { name: "Send request" }).click();
+  await expect(mobile.getByText("Request saved.")).toBeVisible();
   expect(
     await db.productInquiry.count({
       where: { sessionId: session.sessionId, status: "contact_later" },
