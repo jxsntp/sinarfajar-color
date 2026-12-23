@@ -55,7 +55,8 @@ export function resolvePaletteContext(preferences: Preferences, analysis: Analys
       ? record.filter(({ id, tone }) => tone !== null && !removed.has(id) && available.some((swatch) => swatch.id === id))
         .map(({ id }) => ({ id, evidence: "curated_by_tone" }))
       : [];
-  if (!swatches.length && !preferences.accentFamily) return null;
+  // Production leaves out unapproved sample colors; the season and face shape still decide the pieces.
+  if (!swatches.length && !preferences.accentFamily && !(trial && trial.season)) return null;
   return {
     version, swatches, accentFamily: preferences.accentFamily,
     method: useProfile ? analysis?.methodVersion ?? null : null,
