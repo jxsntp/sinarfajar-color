@@ -53,6 +53,8 @@ it("rejects production configuration on Preview and accepts UAT", () => {
 
 it("uses no age cutoff when explicitly turned off and preserves numeric cutoffs", () => {
   for (const [name, value] of Object.entries(hosted)) vi.stubEnv(name, value);
+  // CI passes this as an empty string when the repository has no Supabase secrets.
+  vi.stubEnv("SUPABASE_STORAGE_KEY", "sb_storage_fixture");
   expect(parseEnvironment(hosted).INVENTORY_MAX_AGE_MINUTES).toBe("off");
   expect(verifiedInventory()).toEqual({});
   vi.stubEnv("INVENTORY_MAX_AGE_MINUTES", "5");
